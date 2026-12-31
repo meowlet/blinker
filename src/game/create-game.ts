@@ -10,6 +10,7 @@ import { createGuideView } from "@/game/render/guide-view";
 import { installLabelFont } from "@/game/render/label-font";
 import { COLOR } from "@/game/render/palette";
 import { createVehiclesView } from "@/game/render/vehicles-view";
+import { createWalkersView } from "@/game/render/walkers-view";
 import { createWorldView } from "@/game/render/world-view";
 import type { Replay } from "@/game/sim/commands";
 import type { Level } from "@/game/sim/level";
@@ -63,12 +64,15 @@ function start(
   const guide = createGuideView(level, font.family);
   const vehicles = createVehiclesView(font.family);
   release.afterApp.push(() => vehicles.destroy());
+  const walkers = createWalkersView(level);
+  release.afterApp.push(() => walkers.destroy());
   const scene = new Container({ isRenderGroup: true });
   scene.addChild(
     world.roads,
     guide.route,
     world.markings,
     guide.root,
+    walkers.root,
     vehicles.root,
     world.signs,
   );
@@ -106,6 +110,7 @@ function start(
     else camera.follow(pose, deltaMs);
     world.setUpright(-camera.rotation);
     world.drawLights(state.tick);
+    walkers.draw(state.tick);
     guide.draw(state.car, camera.rotation);
     vehicles.draw(level, previous, state, blend, pose, camera);
     const hud = hudOf(level, state);

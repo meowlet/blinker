@@ -16,6 +16,7 @@ export const COLOR = {
   halt: 0xff5a4d,
   player: 0xffffff,
   npc: 0x7d8ca3,
+  walker: 0xffb86b,
   glass: 0x1b2430,
   indicator: 0xffa726,
   brake: 0xff3b30,
