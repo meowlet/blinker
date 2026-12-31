@@ -71,8 +71,7 @@ function start(
   const guide = createGuideView(level, font.family);
   const vehicles = createVehiclesView(level, font.family, book);
   release.afterApp.push(() => vehicles.destroy());
-  const walkers = createWalkersView(level);
-  release.afterApp.push(() => walkers.destroy());
+  const walkers = createWalkersView(level, book);
   const scene = new Container({ isRenderGroup: true });
   scene.addChild(
     world.roads,
