@@ -18,7 +18,7 @@ export const IDLE_HUD: HudValues = {
   signal: "off",
 };
 
-function Record({ hud }: { hud: HudValues }) {
+function RunRecord({ hud }: { hud: HudValues }) {
   const charged = hud.penaltySeconds > 0;
   return (
     <dl className="plate hud-record">
@@ -74,7 +74,7 @@ export function Hud({
 }) {
   return (
     <div className="hud" data-paused={paused} inert={inert}>
-      <Record hud={hud} />
+      <RunRecord hud={hud} />
       <Notices hud={hud} />
       <DriveCluster hud={hud} />
       <KeysLegend />
