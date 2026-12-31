@@ -151,7 +151,7 @@ describe("standing on a kerb where stopping is barred", () => {
     const out = drive(ending, script, LANE_CHANGE_TICKS - 1, start);
     expect(out.car.speed).toBe(0);
     expect(out.car.laneChange).not.toBeNull();
-    expect(out.car.place.lane).toBe(KERB_LANE);
+    expect(out.car.place).toMatchObject({ lane: KERB_LANE });
     expect(codesOf(out)).toEqual(["NO_SIGNAL"]);
     const early: ScriptEntry[] = [
       [0, "throttle", "press"],
