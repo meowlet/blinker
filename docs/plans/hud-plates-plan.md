@@ -65,14 +65,15 @@ Thứ tự: plan → font → token và biển → hình → component và CSS �
 | Việc | Quyết định |
 |---|---|
 | Câu trong thông báo phạt | Câu chung theo mã lỗi (tên lỗi, một dòng "làm đúng là thế nào", số giây). Không dùng biến thể "Biển 50: bạn đang chạy 57 km/h" |
-| Dữ liệu | Không đổi sim, không thêm trường vào `GameEvents` |
+| Dữ liệu | Không đổi sim. `Hud` có thêm `signalLit` (đèn đang sáng hay tắt, chỉ phát khi đổi) và `bonusSeconds` (tổng giây thưởng) |
 | HUD khi lượt đã kết thúc | Ẩn cụm lái, thông báo và bảng phím; ở màn hẹp bảng kết quả đè lên chúng |
 | Màu đỏ | Chỉ có trong hình biển báo chính thức (`#f00a0a`) và bóng đèn trong hình minh họa. Nhãn "QUÁ n" không tô đỏ: chữ trắng trên đỏ của biển chỉ đạt 4,0:1, và đỏ `#d9342b` cạnh đỏ biển thành hai màu đỏ |
 | Quá tốc độ | Vẫn là giọng của tài xế, nên vẫn màu vàng: gờ trong của biển tốc độ dày lên, biển giới hạn phóng 1,16 lần, nhãn "QUÁ n" là một biển vàng nhỏ chữ mực |
-| Xi nhan | Mũi tên đặc suốt nửa chu kỳ bật, rỗng ở nửa tắt (nháy theo bước); chỉ quầng sáng được mờ dần |
-| Nút đóng mở bảng phím | Chỉ bấm bằng chuột, như trước: mọi phím đều là của xe, nên nút không nhận focus bàn phím |
+| Xi nhan | Đèn trên HUD sáng và tắt cùng lúc với đèn trên xe: cả hai hỏi `lampLit` trong `src/game/signal-blink.ts` (20 bước sáng, 20 bước tắt theo `signalTicks`). Mũi tên đặc khi sáng, rỗng khi tắt; chỉ quầng sáng được mờ dần. Bật giảm chuyển động thì đèn HUD sáng đứng yên |
+| Tốc độ | Chỉ còn trên biển vàng dưới xe; bỏ nhãn tốc độ vẽ cạnh xe trên canvas (dòng "Tốc độ hiện cạnh xe" ở mục 6 của thiết kế cần sửa theo) |
+| Biển ngoài đường nằm sau cụm lái | Không đổi gì. Cụm lái nằm dưới xe, tức là phía sau xe: biển nào tới đó thì xe đã đi qua, và biển giới hạn trên HUD luôn là giới hạn đang áp dụng. Biển vàng đặc nên vẫn đọc rõ, không cần dải nền |
 | Hàng sao | Một dải ba ô liền nhau, mỗi ô là sao đứng ngay trước điều kiện của nó, không xuống dòng: "Giao tới nơi", "Kịp hạn giao", "Và không bị phạt" |
-| Bảng phím | Giữ hành vi cũ: mở sẵn, người chơi tự bấm đóng mở. Không tự đóng |
+| Bảng phím | Mở sẵn, không tự đóng. Đóng mở bằng chuột hoặc phím **K** ở bất cứ lúc nào (K không phải phím lái; H để dành cho còi theo mục 13.2 của thiết kế). Nút không nhận focus, nên Tab và Space vẫn là của xe |
 | Danh sách dài ở 800×500 | Sắp theo số giây giảm dần; cuộn được bằng chuột hoặc phím ↑ ↓; có dòng nhắc "còn nữa" dính ở đáy cho tới khi cuộn hết |
 | "Không nhường đường" | Sim chỉ có một mã cho cả giao lộ lẫn người đi bộ, nên chưa dùng W.208; dùng hình trung tính tự vẽ |
 | "Quá tốc độ" | Lúc đang lái: biển P.127 đúng giới hạn tại lúc phạm lỗi. Bảng kết quả: hình chung, vì một lượt có thể phạm ở nhiều giới hạn |
@@ -105,10 +106,7 @@ Lý do kết thúc: va chạm "Xe đã va chạm. Đơn bị hủy, lượt này
 ## Để sau
 
 - Biến thể câu có số liệu ("Biển 50: bạn đang chạy 57 km/h") và biển đúng giới hạn trong bảng kết quả: cần sim ghi giới hạn kèm mỗi lỗi.
-- Dòng "Thưởng" trên biển ghi tính bằng số lần thưởng × số giây của mã thưởng cuối; đúng khi chỉ có một mã thưởng. Thêm mã thứ hai thì `Hud` cần `bonusSeconds`.
 - Điều kiện sao suy ra từ `stars`; nếu luật sao đổi thì để sim trả từng điều kiện.
 - W.208 cho trường hợp giao lộ, khi sim tách mã "không nhường đường".
 - Màn hình dọc và điện thoại; biển phóng to ở góc phải khi đến gần (mục 6 của thiết kế).
-- Pha nháy của xi nhan trên HUD chưa khớp pha của đèn trên xe: `Hud` chưa mang pha nháy của sim.
-- Một phím riêng để đóng mở bảng phím.
 - `DESIGN.md` và `PRODUCT.md` của impeccable.
