@@ -5,6 +5,7 @@ import { lightAt, type Light } from "@/game/sim/lights";
 
 import { LANE_WIDTH_M } from "./geometry";
 import { COLOR } from "./palette";
+import { givesWay } from "./sign-places";
 import { edgePoint, lengthM, outerEdgeM, posToM } from "./road-shapes";
 
 const RADIUS = 24;
@@ -98,10 +99,6 @@ export function createSignsView(level: Level, fontFamily: string): SignsView {
 
   for (const segment of level.segments) {
     const end = lengthM(segment);
-    const leaving =
-      level.junctions[segment.to]?.connectors.filter(
-        (c) => c.from === segment.id,
-      ) ?? [];
     if (!segment.ring)
       for (const limit of segment.limits) {
         const sign = place(
@@ -118,8 +115,7 @@ export function createSignsView(level: Level, fontFamily: string): SignsView {
         );
       }
     if (segment.noEntry) place(segment, 5, face.noEntry);
-    if (leaving.some((c) => c.yieldTo.length > 0))
-      place(segment, end - 7, face.giveWay);
+    if (givesWay(level, segment)) place(segment, end - 7, face.giveWay);
     for (const kerb of segment.kerb)
       if (kerb.noStopping)
         place(segment, posToM(segment, kerb.from) + 5, face.noStopping);
