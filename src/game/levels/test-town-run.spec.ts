@@ -45,6 +45,7 @@ describe("the test town driven by the rules", () => {
   });
 
   describe("and against the rules", () => {
+    const fast = (overKmh: number): Habits => ({ ...LAWFUL, overKmh });
     const cases: [string, Habits, string[]][] = [
       [
         "running the lights, speeding and never signalling",
@@ -53,6 +54,16 @@ describe("the test town driven by the rules", () => {
       ],
       ["running the lights", { ...LAWFUL, lights: false }, ["RED_LIGHT"]],
       ["never signalling", { ...LAWFUL, signals: false }, ["NO_SIGNAL"]],
+      ["speeding by 10 km/h", fast(10), ["SPEEDING"]],
+      ["speeding by 20 km/h", fast(20), ["SPEEDING"]],
+      ["speeding by 30 km/h", fast(30), ["SPEEDING"]],
+      ["speeding by 40 km/h", fast(40), ["SPEEDING"]],
+      ["speeding by 50 km/h", fast(50), ["SPEEDING"]],
+      [
+        "running the lights and speeding by 30 km/h",
+        { ...fast(30), lights: false },
+        ["RED_LIGHT", "SPEEDING"],
+      ],
     ];
 
     it.each(cases)("scores worse when %s", (_, habits, codes) => {
@@ -60,7 +71,8 @@ describe("the test town driven by the rules", () => {
       const score = scoreRun(town, reckless.end);
       expect(reckless.end.status).toBe("delivered");
       expect(codesIn(reckless)).toEqual(codes);
-      expect(score.ticks).toBeLessThanOrEqual(result.ticks);
+      if (habits.signals) expect(score.ticks).toBeLessThan(result.ticks);
+      else if (habits.lights) expect(score.ticks).toBe(result.ticks);
       expect(score.totalMs).toBeGreaterThan(result.totalMs);
       expect(score.stars).toBeLessThan(result.stars);
     });

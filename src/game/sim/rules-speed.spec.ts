@@ -8,7 +8,7 @@ import { checkRules, limitAt } from "./rules";
 import type { RunState } from "./run-state";
 import { step } from "./step";
 import { drive, startInLane } from "./testing";
-import { SPEEDING_TICKS } from "./tuning";
+import { SPEEDING_REPEAT_TICKS, SPEEDING_TICKS } from "./tuning";
 import { kmh, metres } from "./units";
 
 const CHANGE_AT = metres(500);
@@ -81,8 +81,35 @@ describe("SPEEDING", () => {
     expect(state.penalties).toEqual([{ code: "SPEEDING", tick: 72 }]);
   });
 
-  it("is given once however long the car stays over the limit", () => {
-    expect(codes(cruiseAt(kmh(60), { ticks: 600 }))).toEqual(["SPEEDING"]);
+  it("is given again every 5 seconds the car stays over the limit", () => {
+    const first = SPEEDING_TICKS + 1;
+    const again = first + SPEEDING_REPEAT_TICKS;
+    expect(SPEEDING_REPEAT_TICKS).toBe(300);
+    expect(codes(cruiseAt(kmh(60), { ticks: again - 2 }))).toHaveLength(1);
+    expect(codes(cruiseAt(kmh(60), { ticks: again - 1 }))).toHaveLength(1);
+    expect(cruiseAt(kmh(60), { ticks: again }).penalties).toEqual([
+      { code: "SPEEDING", tick: first - 1 },
+      { code: "SPEEDING", tick: again - 1 },
+    ]);
+    expect(codes(cruiseAt(kmh(60), { ticks: again + 1 }))).toHaveLength(2);
+    expect(
+      cruiseAt(kmh(60), { ticks: again + SPEEDING_REPEAT_TICKS }).penalties.map(
+        (penalty) => penalty.tick,
+      ),
+    ).toEqual([72, 372, 672]);
+  });
+
+  it("starts the 5 seconds anew after the car has been back under the limit", () => {
+    const over = cruiseAt(kmh(60), { ticks: 300 });
+    const legal = drive(level, [], 1, {
+      ...over,
+      car: { ...over.car, speed: kmh(50) },
+    });
+    const again = { ...legal, car: { ...legal.car, speed: kmh(60) } };
+    expect(
+      drive(level, [], 373, again).penalties.map((penalty) => penalty.tick),
+    ).toEqual([72, 373, 673]);
+    expect(codes(drive(level, [], 372, again))).toHaveLength(2);
   });
 
   it("is not given when the car slows down in time", () => {
@@ -126,7 +153,7 @@ describe("SPEEDING", () => {
   });
 
   it("stays one offence when a speeding car enters a lower limit", () => {
-    expect(codes(passLimitChangeAt(kmh(60), 600))).toEqual(["SPEEDING"]);
+    expect(codes(passLimitChangeAt(kmh(60), 372))).toEqual(["SPEEDING"]);
   });
 
   it("carries the count across a limit change while still over", () => {

@@ -15,6 +15,7 @@ import {
   LANE_CHANGE_TICKS,
   SIGNAL_MIN_TICKS,
   SPEEDING_MARGIN,
+  SPEEDING_REPEAT_TICKS,
   SPEEDING_TICKS,
   type BonusCode,
   type PenaltyCode,
@@ -169,7 +170,9 @@ export function checkRules(
   const ticks = speedingTicks(level, car);
   if (ticks !== car.speedingTicks) {
     next = { ...next, speedingTicks: ticks };
-    if (ticks === SPEEDING_TICKS + 1) codes.push("SPEEDING");
+    const beyond = ticks - SPEEDING_TICKS - 1;
+    if (beyond >= 0 && beyond % SPEEDING_REPEAT_TICKS === 0)
+      codes.push("SPEEDING");
   }
   const fault = tooFastForCurve(level, next);
   if (fault !== next.curveFault) {
