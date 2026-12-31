@@ -3,7 +3,13 @@ import { describe, expect, it } from "vitest";
 import { buildLevel } from "@/game/levels/build/build";
 import { straightRoad } from "@/game/levels/src/fixtures";
 
-import { segmentOf, type Level, type Segment } from "./level";
+import {
+  connectorOf,
+  junctionOf,
+  segmentOf,
+  type Level,
+  type Segment,
+} from "./level";
 import type { Car, RunState } from "./run-state";
 import { drive, hold, patchSegment, startInLane } from "./testing";
 import { LANE_CHANGE_TICKS } from "./tuning";
@@ -110,26 +116,38 @@ describe("the end of the segment", () => {
     expect(state.car.laneChange).toMatchObject({ to: 1 });
   });
 
-  function reachEndMidChange(o: { ticksLeft: number }): RunState {
+  function midChangeAtEnd(o: { ticksLeft: number; exit: number | null }) {
     const from = startInLane(level, { speed: kmh(50), pos: LENGTH - 100 });
     const car: Car = {
       ...from.car,
+      exit: o.exit,
       signal: "right",
       signalTicks: 80,
       laneChange: { to: 1, ticksLeft: o.ticksLeft + 1, solidCrossed: true },
     };
-    const state = drive(level, [], 1, { ...from, car });
-    expect(posOf(state)).toBe(LENGTH);
-    return state;
+    return drive(level, [], 1, { ...from, car });
   }
 
-  it("puts a car that reaches it mid-change in the nearer lane", () => {
-    const near = reachEndMidChange({ ticksLeft: 45 });
-    expect(laneOf(near)).toBe(1);
+  function laneLeftFrom(state: RunState): number {
+    const { place } = state.car;
+    if (place.kind !== "connector") throw new Error("the car did not cross");
+    return connectorOf(junctionOf(level, place.junctionId), place.id).fromLane;
+  }
+
+  it("puts a car that crosses it mid-change in the nearer lane", () => {
+    const near = midChangeAtEnd({ ticksLeft: 45, exit: 0 });
+    expect(laneLeftFrom(near)).toBe(1);
     expect(near.car).toMatchObject({ laneChange: null, signal: "off" });
-    const far = reachEndMidChange({ ticksLeft: 46 });
-    expect(laneOf(far)).toBe(0);
+    const far = midChangeAtEnd({ ticksLeft: 46, exit: 0 });
+    expect(laneLeftFrom(far)).toBe(0);
     expect(far.car).toMatchObject({ laneChange: null, signal: "off" });
+  });
+
+  it("lets the change go on while the car waits at it with no exit chosen", () => {
+    const state = midChangeAtEnd({ ticksLeft: 45, exit: null });
+    expect(posOf(state)).toBe(LENGTH);
+    expect(laneOf(state)).toBe(0);
+    expect(state.car.laneChange).toMatchObject({ to: 1, ticksLeft: 45 });
   });
 
   it("leaves a change alone before the car reaches it", () => {

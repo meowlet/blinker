@@ -155,7 +155,9 @@ describe("SPEEDING", () => {
       place: { kind: "connector" as const, id: 0, junctionId: 0, pos: 0 },
       speedingTicks: 50,
     };
-    expect(checkRules(level, car)).toEqual({ car, codes: [] });
+    const judged = checkRules(level, car);
+    expect(judged.car.speedingTicks).toBe(50);
+    expect(judged.codes).not.toContain("SPEEDING");
   });
 
   it("leaves the state it was given untouched", () => {

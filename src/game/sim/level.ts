@@ -87,3 +87,16 @@ export function segmentOf(level: Level, id: number): Segment {
   if (!segment) throw new Error(`no segment ${id}`);
   return segment;
 }
+
+export function junctionOf(level: Level, id: number): Junction {
+  const junction = level.junctions[id];
+  if (!junction) throw new Error(`no junction ${id}`);
+  return junction;
+}
+
+export function connectorOf(junction: Junction, id: number): Connector {
+  const connector = junction.connectors[id];
+  if (!connector)
+    throw new Error(`no connector ${id} at junction ${junction.id}`);
+  return connector;
+}

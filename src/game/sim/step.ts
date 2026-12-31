@@ -1,10 +1,12 @@
 import { COMMANDS, type Command, type InputEvent } from "./commands";
-import { roomBeforeLaneEnd, settleAtEnd, steerLanes } from "./lane-change";
+import { chooseExit } from "./exits";
+import { steerLanes } from "./lane-change";
 import type { Level } from "./level";
-import { advance, roomAhead } from "./path";
-import { checkRules } from "./rules";
+import { roomAhead, travel } from "./path";
+import { checkRules, judgeCrossing } from "./rules";
 import type { RunState } from "./run-state";
 import { capBeforeObstacle, controlSpeed } from "./speed";
+import type { PenaltyCode } from "./tuning";
 
 export const TIMEOUT_PARS = 4;
 
@@ -31,30 +33,34 @@ export function step(
 ): RunState {
   if (state.status !== "running") return state;
   const { held, presses } = applyEvents(state.held, events);
-  const steered = steerLanes(level, state.car, presses);
+  const hardStop = presses.includes("emergencyBrake") && state.car.speed > 0;
+  const chosen = chooseExit(level, state.car, presses);
+  const steered = steerLanes(level, chosen, presses);
   const control = controlSpeed(steered.car, held, level.grip);
-  const room = roomBeforeLaneEnd(
-    level,
-    steered.car,
-    roomAhead(level, steered.car.place),
-  );
+  const room = roomAhead(level, steered.car);
   const speed = capBeforeObstacle(control.speed, room, level.grip);
-  const place = advance(level, steered.car.place, Math.min(speed, room));
-  const judged = checkRules(
+  const moved = travel(
     level,
-    settleAtEnd(level, {
-      ...steered.car,
-      place,
-      speed,
-      brakeTicks: control.brakeTicks,
-    }),
+    { ...steered.car, speed, brakeTicks: control.brakeTicks },
+    Math.min(speed, room),
   );
-  const codes = [...steered.codes, ...judged.codes];
+  const crossed = moved.crossings.map((crossing) =>
+    judgeCrossing(level, crossing),
+  );
+  const judged = checkRules(level, moved.car);
+  const codes: PenaltyCode[] = [
+    ...(hardStop ? (["CARGO_EMERGENCY"] as const) : []),
+    ...steered.codes,
+    ...crossed.flatMap((outcome) => outcome.codes),
+    ...judged.codes,
+  ];
+  const bonuses = crossed.flatMap((outcome) => outcome.bonuses);
   const tick = state.tick + 1;
+  const timedOut = tick >= level.parTicks * TIMEOUT_PARS;
   return {
     ...state,
     tick,
-    status: tick >= level.parTicks * TIMEOUT_PARS ? "timedOut" : "running",
+    status: moved.voided ? "voided" : timedOut ? "timedOut" : "running",
     car: judged.car,
     held,
     penalties:
@@ -64,5 +70,12 @@ export function step(
             ...codes.map((code) => ({ code, tick: state.tick })),
           ]
         : state.penalties,
+    bonuses:
+      bonuses.length > 0
+        ? [
+            ...state.bonuses,
+            ...bonuses.map((code) => ({ code, tick: state.tick })),
+          ]
+        : state.bonuses,
   };
 }

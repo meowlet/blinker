@@ -1,6 +1,6 @@
 import type { Command, InputEvent } from "./commands";
-import type { Level, Segment } from "./level";
-import { initialState, type RunState } from "./run-state";
+import { segmentOf, type Connector, type Level, type Segment } from "./level";
+import { initialState, type Car, type RunState } from "./run-state";
 import { step } from "./step";
 
 export type ScriptEntry = [
@@ -68,4 +68,68 @@ export function drive(
     );
   }
   return state;
+}
+
+export function bonusesOf(state: RunState): string[] {
+  return state.bonuses.map((bonus) => bonus.code);
+}
+
+export function patchConnector(
+  level: Level,
+  junctionId: number,
+  id: number,
+  patch: Partial<Connector>,
+): Level {
+  return {
+    ...level,
+    junctions: level.junctions.map((junction) =>
+      junction.id === junctionId
+        ? {
+            ...junction,
+            connectors: junction.connectors.map((connector) =>
+              connector.id === id ? { ...connector, ...patch } : connector,
+            ),
+          }
+        : junction,
+    ),
+  };
+}
+
+export function nearEndOf(
+  level: Level,
+  segmentId: number,
+  o: { lane?: number; back?: number; speed?: number } & Partial<Car> = {},
+): RunState {
+  const { lane = 0, back = 1, speed = 0, ...car } = o;
+  const state = initialState(level);
+  const pos = segmentOf(level, segmentId).length - back;
+  return {
+    ...state,
+    car: {
+      ...state.car,
+      exit: null,
+      ...car,
+      speed,
+      place: { kind: "segment", id: segmentId, lane, pos },
+    },
+  };
+}
+
+export function driveUntil(
+  level: Level,
+  from: RunState,
+  done: (state: RunState) => boolean,
+  script: readonly ScriptEntry[] = [],
+  limit = 6000,
+): RunState {
+  let state = from;
+  for (let n = 0; n < limit && !done(state); n++)
+    state = drive(level, script, 1, state);
+  if (!done(state)) throw new Error(`not reached within ${limit} ticks`);
+  return state;
+}
+
+export function onSegment(state: RunState, id?: number): boolean {
+  const { place } = state.car;
+  return place.kind === "segment" && (id === undefined || place.id === id);
 }

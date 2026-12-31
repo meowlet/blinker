@@ -157,10 +157,9 @@ export function roomBeforeLaneEnd(
   return nearest;
 }
 
-export function settleAtEnd(level: Level, car: Car): Car {
+export function settleAtEnd(car: Car): Car {
   const { place, laneChange } = car;
   if (place.kind !== "segment" || laneChange === null) return car;
-  if (place.pos < segmentOf(level, place.id).length) return car;
   const nearer =
     laneChange.ticksLeft * 2 <= LANE_CHANGE_TICKS ? laneChange.to : place.lane;
   return settled(car, place, nearer);

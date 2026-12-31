@@ -1,5 +1,6 @@
 import type { Command } from "./commands";
 import { segmentOf, type Level } from "./level";
+import { defaultExit } from "./exits";
 import type { BonusCode, PenaltyCode } from "./tuning";
 
 export type Place =
@@ -15,6 +16,7 @@ export type Car = Vehicle & {
   exit: number | null;
   brakeTicks: number;
   speedingTicks: number;
+  curveFault: number | null;
 };
 
 export type RunState = {
@@ -43,9 +45,10 @@ export function initialState(level: Level): RunState {
       signal: "off",
       signalTicks: 0,
       laneChange: null,
-      exit: null,
+      exit: defaultExit(level, segmentId),
       brakeTicks: 0,
       speedingTicks: 0,
+      curveFault: null,
     },
     npcs: [],
     held: [],

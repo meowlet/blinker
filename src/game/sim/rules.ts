@@ -1,9 +1,17 @@
-import { segmentOf, type Level, type Segment } from "./level";
-import type { Car } from "./run-state";
+import {
+  connectorOf,
+  junctionOf,
+  segmentOf,
+  type Level,
+  type Segment,
+} from "./level";
+import type { Crossing } from "./path";
+import type { Car, Place } from "./run-state";
 import {
   SIGNAL_MIN_TICKS,
   SPEEDING_MARGIN,
   SPEEDING_TICKS,
+  type BonusCode,
   type PenaltyCode,
 } from "./tuning";
 
@@ -52,6 +60,65 @@ function crossesSolid(level: Level, car: Car): boolean {
   return onSolidLine(segmentOf(level, place.id), boundary, place.pos);
 }
 
+const FULL_GRIP = 1000;
+const ON_CONNECTOR = -1;
+
+function curveAt(
+  level: Level,
+  place: Place,
+): { key: number; safeMkmh: number } | null {
+  if (place.kind === "connector") {
+    const junction = junctionOf(level, place.junctionId);
+    const { safeMkmh } = connectorOf(junction, place.id);
+    return { key: ON_CONNECTOR, safeMkmh };
+  }
+  const { curves } = segmentOf(level, place.id);
+  const key = curves.findIndex(
+    (curve) => curve.from <= place.pos && place.pos <= curve.to,
+  );
+  const curve = curves[key];
+  return curve ? { key, safeMkmh: curve.safeMkmh } : null;
+}
+
+function curveFault(level: Level, car: Car): number | null {
+  const curve = curveAt(level, car.place);
+  if (curve === null) return null;
+  const safe = Math.floor((curve.safeMkmh * level.grip) / FULL_GRIP);
+  if (car.speed > safe) return curve.key;
+  return car.curveFault === curve.key ? curve.key : null;
+}
+
+export function judgeCrossing(
+  level: Level,
+  crossing: Crossing,
+): { codes: PenaltyCode[]; bonuses: BonusCode[] } {
+  const { junction, connector } = crossing;
+  if (crossing.kind === "leave") {
+    const barred = segmentOf(level, connector.to).noEntry;
+    return { codes: barred ? ["NO_ENTRY"] : [], bonuses: [] };
+  }
+  const codes: PenaltyCode[] = connector.legal ? [] : ["WRONG_LANE"];
+  const { turn } = connector;
+  if (junction.roundabout) {
+    const onRing = segmentOf(level, connector.from).ring;
+    const side: Side | null = !onRing
+      ? "left"
+      : turn === "right"
+        ? "right"
+        : null;
+    const shown = side !== null && signalPenalty(crossing, side) === null;
+    return { codes, bonuses: shown ? ["ROUNDABOUT_SIGNAL"] : [] };
+  }
+  if (turn === "straight") {
+    if (crossing.signal !== "off" && !crossing.changingLane)
+      codes.push("SIGNAL_NO_TURN");
+  } else {
+    const fault = signalPenalty(crossing, turn === "right" ? "right" : "left");
+    if (fault !== null) codes.push(fault);
+  }
+  return { codes, bonuses: [] };
+}
+
 export function checkRules(
   level: Level,
   car: Car,
@@ -62,6 +129,11 @@ export function checkRules(
   if (ticks !== car.speedingTicks) {
     next = { ...next, speedingTicks: ticks };
     if (ticks === SPEEDING_TICKS + 1) codes.push("SPEEDING");
+  }
+  const fault = curveFault(level, next);
+  if (fault !== next.curveFault) {
+    next = { ...next, curveFault: fault };
+    if (fault !== null) codes.push("CARGO_CURVE");
   }
   const { laneChange } = next;
   if (laneChange && !laneChange.solidCrossed && crossesSolid(level, next)) {
