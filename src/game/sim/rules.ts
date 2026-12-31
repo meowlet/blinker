@@ -9,6 +9,7 @@ import { lightAt } from "./lights";
 import type { JunctionEvent } from "./path";
 import type { Car, Place } from "./run-state";
 import {
+  LANE_CHANGE_TICKS,
   SIGNAL_MIN_TICKS,
   SPEEDING_MARGIN,
   SPEEDING_TICKS,
@@ -26,10 +27,22 @@ export function limitAt(segment: Segment, pos: number): number {
   return mkmh;
 }
 
+function laneOf({ place, laneChange }: Car): number | null {
+  if (place.kind !== "segment") return null;
+  const across =
+    laneChange !== null && laneChange.ticksLeft * 2 <= LANE_CHANGE_TICKS;
+  return across ? laneChange.to : place.lane;
+}
+
 function speedingTicks(level: Level, car: Car): number {
   const { place } = car;
   if (place.kind !== "segment") return car.speedingTicks;
-  const limit = limitAt(segmentOf(level, place.id), place.pos);
+  const road = segmentOf(level, place.id);
+  const oncoming =
+    laneOf(car) === -1 ? level.segments[road.oppositeId ?? -1] : undefined;
+  const limit = oncoming
+    ? limitAt(oncoming, Math.max(0, road.length - place.pos))
+    : limitAt(road, place.pos);
   return car.speed > limit + SPEEDING_MARGIN ? car.speedingTicks + 1 : 0;
 }
 

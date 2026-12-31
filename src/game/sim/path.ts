@@ -23,9 +23,18 @@ export type JunctionEvent =
     }
   | { kind: "leave"; junction: Junction; connector: Connector };
 
-type Heading = Pick<Car, "place" | "laneChange" | "exit">;
+export type Route = { exits: readonly number[]; used: number };
 
-const FAR = 1_000_000_000_000;
+export type Hazards = {
+  closed(ahead: Ahead, toLine: number): boolean;
+  blockedIn(place: Place): number;
+};
+
+type Heading = Pick<Car, "place" | "laneChange" | "exit"> & { route?: Route };
+
+export type Driver = Car & { route?: Route };
+
+export const FAR = 1_000_000_000_000;
 const MAX_CROSSINGS = 4;
 
 function laneAcross(level: Level, heading: Heading): number | null {
@@ -39,14 +48,28 @@ function laneAcross(level: Level, heading: Heading): number | null {
     : place.lane;
 }
 
-function roomFrom(level: Level, heading: Heading, reach: number): number {
-  const { place } = heading;
+function exitOnto(level: Level, route: Route | undefined, segmentId: number) {
+  return route
+    ? (route.exits[route.used] ?? null)
+    : defaultExit(level, segmentId);
+}
+
+function roomFrom(
+  level: Level,
+  heading: Heading,
+  reach: number,
+  hazards: Hazards | undefined,
+  gone: number,
+): number {
+  const { place, route } = heading;
+  const blocked = hazards ? hazards.blockedIn(place) : FAR;
   if (place.kind === "connector") {
     const connector = connectorOf(
       junctionOf(level, place.junctionId),
       place.id,
     );
     const toEnd = connector.length - place.pos;
+    if (blocked < toEnd) return blocked;
     if (toEnd >= reach) return toEnd;
     const onto: Heading = {
       place: {
@@ -56,18 +79,20 @@ function roomFrom(level: Level, heading: Heading, reach: number): number {
         pos: 0,
       },
       laneChange: null,
-      exit: defaultExit(level, connector.to),
+      exit: exitOnto(level, route, connector.to),
+      ...(route && { route }),
     };
-    return toEnd + roomFrom(level, onto, reach - toEnd);
+    return toEnd + roomFrom(level, onto, reach - toEnd, hazards, gone + toEnd);
   }
   const toEnd = segmentOf(level, place.id).length - place.pos;
-  const toLaneEnd = roomBeforeLaneEnd(level, heading, toEnd);
-  if (toLaneEnd < toEnd) return toLaneEnd;
+  const nearest = Math.min(blocked, roomBeforeLaneEnd(level, heading, toEnd));
+  if (nearest < toEnd) return nearest;
   const lane = laneAcross(level, heading);
   if (lane === -1) return FAR;
   const ahead =
     lane === null ? null : connectorAhead(level, place.id, lane, heading.exit);
-  if (!ahead || toEnd >= reach) return toEnd;
+  if (!ahead) return route ? FAR : toEnd;
+  if (toEnd >= reach || hazards?.closed(ahead, gone + toEnd)) return toEnd;
   const { junction, connector } = ahead;
   const onto: Heading = {
     place: {
@@ -78,30 +103,42 @@ function roomFrom(level: Level, heading: Heading, reach: number): number {
     },
     laneChange: null,
     exit: null,
+    ...(route && { route: { ...route, used: route.used + 1 } }),
   };
-  return toEnd + roomFrom(level, onto, reach - toEnd);
+  return toEnd + roomFrom(level, onto, reach - toEnd, hazards, gone + toEnd);
 }
 
-export function roomAhead(level: Level, car: Heading, reach: number): number {
-  return Math.min(FAR, roomFrom(level, car, reach));
+export function roomAhead(
+  level: Level,
+  car: Heading,
+  reach: number,
+  hazards?: Hazards,
+): number {
+  return Math.min(FAR, roomFrom(level, car, reach, hazards, 0));
 }
 
-function moved(car: Car, by: number): Car {
+function moved(car: Driver, by: number): Driver {
   if (by <= 0) return car;
   return { ...car, place: { ...car.place, pos: car.place.pos + by } };
 }
 
-function entered(car: Car, { junction, connector }: Ahead): Car {
+function entered(car: Driver, { junction, connector }: Ahead): Driver {
   const place: Place = {
     kind: "connector",
     id: connector.id,
     junctionId: junction.id,
     pos: 0,
   };
-  return { ...car, place, couldStopOnYellow: null };
+  const { route } = car;
+  return {
+    ...car,
+    place,
+    couldStopOnYellow: null,
+    ...(route && { route: { ...route, used: route.used + 1 } }),
+  };
 }
 
-function left(level: Level, car: Car, connector: Connector): Car {
+function left(level: Level, car: Driver, connector: Connector): Driver {
   return {
     ...car,
     place: {
@@ -112,7 +149,7 @@ function left(level: Level, car: Car, connector: Connector): Car {
     },
     signal: "off",
     signalTicks: 0,
-    exit: defaultExit(level, connector.to),
+    exit: exitOnto(level, car.route, connector.to),
   };
 }
 
@@ -127,9 +164,9 @@ function ranOffOncoming(level: Level, { place, laneChange }: Car): boolean {
 
 export function travel(
   level: Level,
-  car: Car,
+  car: Driver,
   distance: number,
-): { car: Car; events: JunctionEvent[]; voided: boolean } {
+): { car: Driver; events: JunctionEvent[]; voided: boolean } {
   const events: JunctionEvent[] = [];
   let next = car;
   let rest = distance;

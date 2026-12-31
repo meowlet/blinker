@@ -16,6 +16,7 @@ import {
   trafficErrors,
 } from "./checks/routes";
 import { fractions, shapeErrors } from "./checks/shapes";
+import { spawnErrors } from "./checks/spawns";
 
 const int = z.number().int();
 const range = { from: int, to: int };
@@ -128,6 +129,7 @@ export function validateLevel(level: Level): string[] {
     ...guideErrors(level),
     ...kerbErrors(level),
     ...trafficErrors(level),
+    ...spawnErrors(level),
     ...lightErrors(level),
   ];
 }

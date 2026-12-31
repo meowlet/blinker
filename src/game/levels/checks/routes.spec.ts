@@ -11,9 +11,9 @@ describe("validateLevel routes", () => {
   it("reports a traffic exit that does not exist at a junction on its way", () => {
     const level = broken((draft) => {
       draft.traffic.push({ ...spawn, exits: [2, 0, 0] });
-      draft.traffic.push({ ...spawn, exits: [2, 1] });
-      draft.traffic.push({ ...spawn, exits: [4] });
-      draft.traffic.push({ ...spawn, exits: [-1] });
+      draft.traffic.push({ ...spawn, tick: 1, exits: [2, 1] });
+      draft.traffic.push({ ...spawn, tick: 2, exits: [4] });
+      draft.traffic.push({ ...spawn, tick: 3, exits: [-1] });
     });
     expect(validateLevel(level)).toEqual([
       "traffic 1: exit 1 does not exist where segment 4 ends",

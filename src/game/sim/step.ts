@@ -1,4 +1,5 @@
 import { COMMANDS, type Command, type InputEvent } from "./commands";
+import { hitsTraffic } from "./collision";
 import { chooseExit } from "./exits";
 import { steerLanes } from "./lane-change";
 import type { Level } from "./level";
@@ -7,6 +8,7 @@ import { roomAhead, travel } from "./path";
 import { checkRules, judgeCrossing } from "./rules";
 import type { RunState } from "./run-state";
 import { capBeforeObstacle, controlSpeed, stopDistance } from "./speed";
+import { moveTraffic } from "./traffic";
 import type { PenaltyCode } from "./tuning";
 
 export const TIMEOUT_PARS = 4;
@@ -53,7 +55,9 @@ export function step(
   const crossed = moved.events.map((crossing) =>
     judgeCrossing(level, crossing, state.tick),
   );
+  const npcs = moveTraffic(level, state.npcs, moved.car, state.tick);
   const judged = checkRules(level, moved.car);
+  const crashed = hitsTraffic(level, judged.car, npcs);
   const codes: PenaltyCode[] = [
     ...(hardStop ? (["CARGO_EMERGENCY"] as const) : []),
     ...steered.codes,
@@ -66,8 +70,15 @@ export function step(
   return {
     ...state,
     tick,
-    status: moved.voided ? "voided" : timedOut ? "timedOut" : "running",
+    status: moved.voided
+      ? "voided"
+      : crashed
+        ? "crashed"
+        : timedOut
+          ? "timedOut"
+          : "running",
     car: judged.car,
+    npcs,
     held,
     penalties:
       codes.length > 0

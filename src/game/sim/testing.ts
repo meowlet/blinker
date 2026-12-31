@@ -1,7 +1,8 @@
 import type { Command, InputEvent } from "./commands";
 import { segmentOf, type Connector, type Level, type Segment } from "./level";
-import { initialState, type Car, type RunState } from "./run-state";
+import { initialState, type Car, type Place, type RunState } from "./run-state";
 import { step } from "./step";
+import { kmh } from "./units";
 
 export type ScriptEntry = [
   tick: number,
@@ -132,4 +133,54 @@ export function driveUntil(
 export function onSegment(state: RunState, id?: number): boolean {
   const { place } = state.car;
   return place.kind === "segment" && (id === undefined || place.id === id);
+}
+
+export type NpcSeed = {
+  segmentId: number;
+  pos: number;
+  kmh: number;
+  lane?: number;
+  exits?: number[];
+  speedKmh?: number;
+  place?: Place;
+};
+
+export function withNpcs(
+  level: Level,
+  state: RunState,
+  seeds: readonly NpcSeed[],
+): { level: Level; state: RunState } {
+  return {
+    level: {
+      ...level,
+      traffic: seeds.map((seed) => ({
+        tick: -1,
+        segmentId: seed.segmentId,
+        lane: seed.lane ?? 0,
+        pos: seed.pos,
+        mkmh: kmh(seed.kmh),
+        exits: seed.exits ?? [],
+      })),
+    },
+    state: {
+      ...state,
+      npcs: seeds.map((seed, spawn) => ({
+        place: seed.place ?? {
+          kind: "segment",
+          id: seed.segmentId,
+          lane: seed.lane ?? 0,
+          pos: seed.pos,
+        },
+        speed: kmh(seed.speedKmh ?? seed.kmh),
+        spawn,
+        exitIndex: 0,
+      })),
+    },
+  };
+}
+
+export function npcOf(state: RunState, index = 0): RunState["npcs"][number] {
+  const npc = state.npcs[index];
+  if (!npc) throw new Error(`no vehicle ${index}`);
+  return npc;
 }
