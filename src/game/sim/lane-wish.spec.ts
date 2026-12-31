@@ -100,16 +100,29 @@ describe("a second press of the same key during a lane change", () => {
     ]);
   });
 
-  it("runs out half a second after the change when there is no lane to take", () => {
+  it("is dropped at the end of the change when the next lane is not there", () => {
     const start2 = from(two, { lane: 0, pos: metres(100) });
     const ended = drive(two, twice, LANE_CHANGE_TICKS, start2);
     expect(laneOf(ended)).toBe(1);
-    expect(ended.car).toMatchObject({ laneChange: null, signal: "off" });
-    expect(ended.car.laneWish?.ticksLeft).toBe(LANE_WISH_TICKS - 1);
-    const later = drive(two, twice, LANE_CHANGE_TICKS + 29, start2);
-    expect(later.car.laneWish).toBeNull();
-    expect(laneOf(later)).toBe(1);
-    expect(later.penalties).toEqual([]);
+    expect(ended.car).toMatchObject({
+      laneChange: null,
+      laneWish: null,
+      signal: "off",
+    });
+  });
+
+  it("is dropped, not kept, when the next lane opens only a moment after the change", () => {
+    const opensIn = (ticks: number) =>
+      from(two, {
+        lane: 0,
+        pos: KERB.from - (LANE_CHANGE_TICKS - 1 + ticks) * SPEED,
+      });
+    const late = drive(two, twice, 300, opensIn(10));
+    expect(laneOf(late)).toBe(1);
+    expect(late.penalties).toEqual([]);
+    const inTime = drive(two, twice, 2 * LANE_CHANGE_TICKS, opensIn(0));
+    expect(laneOf(inTime)).toBe(KERB_LANE);
+    expect(inTime.penalties).toEqual([]);
   });
 
   it("is dropped by the opposite key, which takes the car back", () => {

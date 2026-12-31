@@ -136,10 +136,11 @@ function progressed(level: Level, car: Car): Outcome {
     place: { ...place, lane: laneChange.to },
     laneChange: null,
   };
-  const next = remembered(level, arrived);
-  if (next.car.laneChange !== null)
+  const next = car.speed > 0 ? granted(level, arrived) : null;
+  if (next && next.car.laneChange !== null)
     return { car: { ...next.car, signalTicks }, codes: next.codes };
-  return { car: settled(next.car, place, laneChange.to), codes: [] };
+  const done = settled(car, place, laneChange.to);
+  return { car: { ...done, laneWish: null }, codes: [] };
 }
 
 export function steerLanes(
