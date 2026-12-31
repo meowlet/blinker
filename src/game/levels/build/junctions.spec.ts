@@ -51,20 +51,49 @@ describe("giving way and conflicts", () => {
     expect(right.yieldTo).not.toContain(fromEast.id);
     const junction = junctionAhead(priority, STEM_IN);
     for (const c of junction.connectors) {
-      const minor = c.from === STEM_IN;
+      if (c.from !== STEM_IN) continue;
       const majorConflicts = c.conflicts.filter(
         (id) => junction.connectors[id]?.from !== STEM_IN,
       );
-      expect(c.yieldTo).toEqual(minor ? majorConflicts : []);
+      expect(c.yieldTo).toEqual(majorConflicts);
     }
-    expect(connector(priority, TEE_EAST_IN, 0, STEM_OUT).yieldTo).toEqual([]);
   });
 
-  it("has nobody give way at an uncontrolled junction", () => {
-    const tee = buildLevel(source);
-    expect(
-      tee.junctions[0]?.connectors.every((c) => c.yieldTo.length === 0),
-    ).toBe(true);
+  it("makes a left turn or a U-turn give way to conflicting traffic that goes straight on or right from another arm", () => {
+    for (const level of [buildLevel(crossroads()), buildLevel(source)]) {
+      const junction = junctionAhead(level, 0);
+      for (const c of junction.connectors) {
+        const ahead = c.conflicts.filter((id) => {
+          const other = junction.connectors[id];
+          return (
+            other !== undefined &&
+            other.from !== c.from &&
+            (other.turn === "straight" || other.turn === "right")
+          );
+        });
+        const across = c.turn === "left" || c.turn === "uturn";
+        expect(c.yieldTo).toEqual(across ? ahead : []);
+      }
+    }
+    const cross = buildLevel(crossroads({ lights: true }));
+    const left = connector(cross, SOUTH_IN, 0, WEST_OUT);
+    const oncoming = connector(cross, NORTH_IN, 0, SOUTH_OUT);
+    expect(left.yieldTo).toContain(oncoming.id);
+    expect(oncoming.yieldTo).toEqual([]);
+  });
+
+  it("does not make the priority road give way to the minor road, whatever the turn", () => {
+    const junction = junctionAhead(priority, STEM_IN);
+    const left = connector(priority, TEE_EAST_IN, 0, STEM_OUT);
+    const straight = connector(priority, TEE_WEST_IN, 0, TEE_EAST_OUT);
+    expect(left.turn).toBe("left");
+    const oncomingRight = connector(priority, TEE_WEST_IN, 0, STEM_OUT);
+    expect(left.yieldTo).toEqual([straight.id, oncomingRight.id]);
+    for (const c of junction.connectors) {
+      if (c.from === STEM_IN) continue;
+      for (const id of c.yieldTo)
+        expect(junction.connectors[id]?.from).not.toBe(STEM_IN);
+    }
   });
 
   it("marks connectors that cross or end in the same lane as conflicting", () => {

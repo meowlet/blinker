@@ -121,6 +121,10 @@ export function waysById(ways: (Carriageway | null)[]): Carriageway[] {
     .sort((a, b) => a.segment.id - b.segment.id);
 }
 
+function turnsAcross(turn: Turn): boolean {
+  return turn === "left" || turn === "uturn";
+}
+
 function exitsFor(way: Carriageway, departures: Carriageway[]): Carriageway[] {
   const heading = arrival(way).heading;
   const leftness = (to: Carriageway): number => {
@@ -169,11 +173,15 @@ export function buildJunction(
   return {
     id,
     roundabout: false,
-    connectors: finish(
-      drafts,
-      (self, other, conflicting) =>
-        conflicting && !onMajor(self) && onMajor(other),
-    ),
+    connectors: finish(drafts, (self, other, conflicting) => {
+      if (!conflicting || onMajor(self) !== onMajor(other))
+        return conflicting && onMajor(other);
+      return (
+        turnsAcross(self.connector.turn) &&
+        !turnsAcross(other.connector.turn) &&
+        self.connector.from !== other.connector.from
+      );
+    }),
     exits: routes.map(({ way, exits }) => ({
       from: way.segment.id,
       to: exits.map((to) => to.segment.id),
