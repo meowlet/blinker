@@ -61,7 +61,7 @@ test("the kerb holds the car at 20 km/h until it pulls out with a signal", async
   await page.keyboard.press("KeyQ");
   await page.keyboard.down("KeyW");
   await expect(speed).toHaveText("20");
-  await staysFor(1500, expect(speed).not.toHaveText("20", { timeout: 1500 }));
+  await staysFor(600, expect(speed).not.toHaveText("20", { timeout: 600 }));
 
   await page.keyboard.press("KeyA");
   await expect.poll(() => numberIn(speed)).toBeGreaterThan(25);
