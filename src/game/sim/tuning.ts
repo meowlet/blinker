@@ -11,6 +11,7 @@ export const CRUISE_STEP = kmh(10);
 export const CRUISE_SNAP = 2_500;
 export const STOP_BELOW = kmh(5);
 export const LANE_CHANGE_TICKS = 60;
+export const LANE_WISH_TICKS = 30;
 export const SIGNAL_MIN_TICKS = 60;
 export const SPEEDING_MARGIN = kmh(4);
 export const SPEEDING_TICKS = 72;

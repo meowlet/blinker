@@ -13,6 +13,7 @@ export type Car = Vehicle & {
   signal: "off" | "left" | "right";
   signalTicks: number;
   laneChange: { to: number; ticksLeft: number; solidCrossed: boolean } | null;
+  laneWish: { side: "left" | "right"; ticksLeft: number } | null;
   exit: number | null;
   brakeTicks: number;
   speedingTicks: number;
@@ -53,6 +54,7 @@ export function initialState(level: Level): RunState {
       signal: "off",
       signalTicks: 0,
       laneChange: null,
+      laneWish: null,
       exit: defaultExit(level, segmentId),
       brakeTicks: 0,
       speedingTicks: 0,

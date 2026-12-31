@@ -48,6 +48,8 @@ Chi tiết:
 - Khi thả W hoặc S: tốc độ lệch không quá 2,5 km/h so với bội số của 10 thì hút về số đó. Không hút theo biển báo.
 - Dưới 5 km/h thì dừng hẳn.
 - Chuyển làn mất 1 giây (trước 2027-01-01: 1,5 giây), bấm phím ngược lại để hủy. Xe đứng yên thì không sang làn được.
+- Phím chuyển làn được nhớ 0,5 giây (2027-01-01): bấm lúc chưa chuyển được (chưa đủ chỗ phía trước, hoặc làn lề sẽ mở trong vòng 0,5 giây nữa) thì xe tự chuyển ngay khi được phép; quá 0,5 giây thì bỏ. Bấm lần hai cùng hướng khi đang chuyển làn là sang tiếp một làn nữa ngay khi xong làn đầu, xi nhan giữ nguyên tới hết làn thứ hai.
+- Lệnh đang nhớ bị bỏ khi: bấm hướng ngược lại, xe vào nút giao, xe dừng hẳn, hoặc lần chuyển làn đó sẽ đè vạch liền (lệnh nhớ không bao giờ tự gây lỗi đè vạch). Lỗi xi nhan xét lúc xe thật sự bắt đầu chuyển làn, không phải lúc bấm.
 - Xi nhan phải bật ít nhất 1 giây trước khi chuyển làn hoặc rẽ. Con số này của game, không phải của luật.
 - Mặc định đi thẳng. Lối ra chọn được từ xa. Rẽ xong xi nhan tự tắt, chuyển làn xong phải tự tắt.
 - Quay đầu là lối ngoài cùng bên trái.

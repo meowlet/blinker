@@ -32,6 +32,7 @@ const IDLE = {
   signal: "off",
   signalTicks: 0,
   laneChange: null,
+  laneWish: null,
   brakeTicks: 0,
   speedingTicks: 0,
   curveFault: false,

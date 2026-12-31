@@ -1,5 +1,6 @@
 import { connectorAhead, defaultExit, type Ahead } from "./exits";
-import { roomBeforeLaneEnd, settleAtEnd } from "./lane-change";
+import { settleAtEnd } from "./lane-change";
+import { roomBeforeLaneEnd } from "./lane-room";
 import {
   connectorOf,
   junctionOf,
@@ -133,6 +134,7 @@ function entered(car: Driver, { junction, connector }: Ahead): Driver {
   return {
     ...car,
     place,
+    laneWish: null,
     couldStopOnYellow: null,
     ...(route && { route: { ...route, used: route.used + 1 } }),
   };

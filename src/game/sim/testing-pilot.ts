@@ -2,7 +2,7 @@ import { frontOn } from "./collision";
 import type { Command, InputEvent } from "./commands";
 import { connectorAhead, type Ahead } from "./exits";
 import { boxTaken, crossedByCommitted, mustYield } from "./gates";
-import { laneExists } from "./lane-change";
+import { laneExists } from "./lane-room";
 import { segmentOf, type Level } from "./level";
 import { lightAt } from "./lights";
 import { limitAt, type Side } from "./rules";

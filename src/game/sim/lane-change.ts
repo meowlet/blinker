@@ -1,4 +1,12 @@
 import type { Command } from "./commands";
+import { endOfLane, fitsLane } from "./lane-room";
+import {
+  fresh,
+  laneBeside,
+  solidInChange,
+  waited,
+  wishAfterRefusal,
+} from "./lane-wish";
 import { segmentOf, type Level, type Segment } from "./level";
 import { onSolidLine, signalPenalty, type Side } from "./rules";
 import type { Car, Place } from "./run-state";
@@ -6,45 +14,6 @@ import { LANE_CHANGE_TICKS, type PenaltyCode } from "./tuning";
 
 type Outcome = { car: Car; codes: PenaltyCode[] };
 type OnSegment = Extract<Place, { kind: "segment" }>;
-
-function kerbEnd(road: Segment, pos: number): number | null {
-  let end: number | null = null;
-  let reached = pos;
-  let grew = true;
-  while (grew) {
-    grew = false;
-    for (const kerb of road.kerb) {
-      if (kerb.from > reached || kerb.to < reached) continue;
-      if (end !== null && kerb.to <= end) continue;
-      end = kerb.to;
-      reached = kerb.to;
-      grew = true;
-    }
-  }
-  return end;
-}
-
-function endOfLane(road: Segment, lane: number, pos: number): number | null {
-  if (lane === road.lanes) return kerbEnd(road, pos);
-  let nearest: number | null = null;
-  for (const end of road.laneEnds) {
-    if (end.lane !== lane || end.at < pos) continue;
-    if (nearest === null || end.at < nearest) nearest = end.at;
-  }
-  return nearest;
-}
-
-export function laneExists(road: Segment, lane: number, pos: number): boolean {
-  if (lane === -1) return !road.median && road.oppositeId !== null;
-  if (lane === road.lanes) return kerbEnd(road, pos) !== null;
-  return lane >= 0 && lane < road.lanes;
-}
-
-function fitsLane(road: Segment, lane: number, pos: number, reach: number) {
-  if (!laneExists(road, lane, pos)) return false;
-  if (lane === road.lanes) return (kerbEnd(road, pos) ?? pos) >= reach;
-  return !road.laneEnds.some((end) => end.lane === lane && end.at < reach);
-}
 
 function settled(car: Car, place: OnSegment, lane: number): Car {
   return {
@@ -61,18 +30,19 @@ function started(
   place: OnSegment,
   road: Segment,
   side: Side,
-): Outcome {
-  const to = place.lane + (side === "left" ? -1 : 1);
+): Outcome | null {
+  const to = laneBeside(place.lane, side);
   const reach = place.pos + car.speed * LANE_CHANGE_TICKS;
   const stuck =
     car.speed === 0 && endOfLane(road, place.lane, place.pos) === null;
   if (stuck || reach > road.length || !fitsLane(road, to, place.pos, reach))
-    return { car, codes: [] };
+    return null;
   const signal = signalPenalty(car, side);
   const solidCrossed = onSolidLine(road, Math.max(place.lane, to), place.pos);
   return {
     car: {
       ...car,
+      laneWish: null,
       laneChange: { to, ticksLeft: LANE_CHANGE_TICKS, solidCrossed },
     },
     codes: [
@@ -86,13 +56,23 @@ function steered(level: Level, car: Car, side: Side): Outcome {
   const { place, laneChange } = car;
   if (place.kind !== "segment") return { car, codes: [] };
   const road = segmentOf(level, place.id);
-  if (laneChange === null) return started(car, place, road, side);
+  if (laneChange === null) {
+    const laneWish = wishAfterRefusal(road, car, place.lane, place.pos, side);
+    return (
+      started(car, place, road, side) ?? {
+        car: { ...car, laneWish },
+        codes: [],
+      }
+    );
+  }
   const heading: Side = laneChange.to < place.lane ? "left" : "right";
-  if (side === heading) return { car, codes: [] };
+  if (side === heading)
+    return { car: { ...car, laneWish: fresh(car, side) }, codes: [] };
   return {
     car: {
       ...car,
       place: { ...place, lane: laneChange.to },
+      laneWish: null,
       laneChange: {
         ...laneChange,
         to: place.lane,
@@ -103,21 +83,59 @@ function steered(level: Level, car: Car, side: Side): Outcome {
   };
 }
 
+function granted(level: Level, car: Car): Outcome | null {
+  const { place, laneWish } = car;
+  if (laneWish === null || place.kind !== "segment") return null;
+  const road = segmentOf(level, place.id);
+  const outcome = started(car, place, road, laneWish.side);
+  if (outcome === null) return null;
+  const boundary = Math.max(place.lane, laneBeside(place.lane, laneWish.side));
+  if (solidInChange(road, boundary, place.pos, car.speed))
+    return { car: { ...car, laneWish: null }, codes: [] };
+  return outcome;
+}
+
+function remembered(level: Level, car: Car): Outcome {
+  const { laneWish } = car;
+  if (laneWish === null) return { car, codes: [] };
+  if (car.place.kind !== "segment" || car.speed === 0)
+    return { car: { ...car, laneWish: null }, codes: [] };
+  if (car.laneChange !== null) return { car, codes: [] };
+  return (
+    granted(level, car) ?? {
+      car: { ...car, laneWish: waited(laneWish) },
+      codes: [],
+    }
+  );
+}
+
 function toggled(car: Car, side: Side): Car {
   return { ...car, signal: car.signal === side ? "off" : side, signalTicks: 0 };
 }
 
-function progressed(car: Car): Car {
+function progressed(level: Level, car: Car): Outcome {
   const { place, laneChange } = car;
   const signalTicks = car.signal === "off" ? 0 : car.signalTicks + 1;
   if (laneChange === null || place.kind !== "segment")
-    return { ...car, signalTicks };
-  if (laneChange.ticksLeft <= 1) return settled(car, place, laneChange.to);
-  return {
+    return { car: { ...car, signalTicks }, codes: [] };
+  if (laneChange.ticksLeft > 1)
+    return {
+      car: {
+        ...car,
+        signalTicks,
+        laneChange: { ...laneChange, ticksLeft: laneChange.ticksLeft - 1 },
+      },
+      codes: [],
+    };
+  const arrived: Car = {
     ...car,
-    signalTicks,
-    laneChange: { ...laneChange, ticksLeft: laneChange.ticksLeft - 1 },
+    place: { ...place, lane: laneChange.to },
+    laneChange: null,
   };
+  const next = remembered(level, arrived);
+  if (next.car.laneChange !== null)
+    return { car: { ...next.car, signalTicks }, codes: next.codes };
+  return { car: settled(next.car, place, laneChange.to), codes: [] };
 }
 
 export function steerLanes(
@@ -126,6 +144,7 @@ export function steerLanes(
   presses: readonly Command[],
 ): Outcome {
   let next = car;
+  let pressed = false;
   const codes: PenaltyCode[] = [];
   for (const command of presses) {
     if (command === "signalLeft") next = toggled(next, "left");
@@ -135,26 +154,16 @@ export function steerLanes(
       const outcome = steered(level, next, side);
       next = outcome.car;
       codes.push(...outcome.codes);
+      pressed = true;
     }
   }
-  return { car: progressed(next), codes };
-}
-
-export function roomBeforeLaneEnd(
-  level: Level,
-  car: Pick<Car, "place" | "laneChange">,
-  room: number,
-): number {
-  const { place, laneChange } = car;
-  if (place.kind !== "segment") return room;
-  const road = segmentOf(level, place.id);
-  let nearest = room;
-  for (const lane of [place.lane, laneChange?.to]) {
-    if (lane === undefined) continue;
-    const end = endOfLane(road, lane, place.pos);
-    if (end !== null) nearest = Math.min(nearest, end - place.pos);
+  if (!pressed) {
+    const outcome = remembered(level, next);
+    next = outcome.car;
+    codes.push(...outcome.codes);
   }
-  return nearest;
+  const moved = progressed(level, next);
+  return { car: moved.car, codes: [...codes, ...moved.codes] };
 }
 
 export function settleAtEnd(car: Car): Car {

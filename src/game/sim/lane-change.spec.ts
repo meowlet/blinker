@@ -120,7 +120,7 @@ describe("a lane change", () => {
     expect(change({ speed: 0, after: 1 }).car.laneChange).toBeNull();
   });
 
-  it("ignores a second press of the same key", () => {
+  it("does not start over on a second press of the same key", () => {
     const again: ScriptEntry[] = [
       [10, "laneRight", "press"],
       [10, "laneRight", "release"],
