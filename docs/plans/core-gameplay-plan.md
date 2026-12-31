@@ -22,7 +22,8 @@ Nhánh `feat/core-gameplay`, chưa push. Cách làm đã chọn: **subagent**. M
 | 2 | xong, đã soát hai vòng, đã sửa | `19309e8`, `7820862`, `4d2abe9`, `ff35727` |
 | 3 | xong, đã soát, đã sửa | `80713dd`, `5fecb47` |
 | 4 | xong, đã soát, đã sửa | `62902cd`, `563c2a8` |
-| 5–15 | chưa bắt đầu | |
+| 5 | xong, đã soát, đã sửa | `86f3860`, `20171c1`, `7a86e0d`, `ec741b8` |
+| 6–15 | chưa bắt đầu | |
 
 Khác với phần mô tả task bên dưới, cần biết trước khi làm tiếp:
 
@@ -38,12 +39,19 @@ Khác với phần mô tả task bên dưới, cần biết trước khi làm ti
 - Schema: `grip` 100–1000, `parTicks` dương. `runReplay` từ chối danh sách sự kiện dài hơn `parTicks * 4 * 9 * 2`.
 - Lỗi phạt ghi `tick` là số bước đang chạy (`state.tick` trước khi cộng 1). `checkRules` trong `rules.ts` nhận xe sau khi tiến và trả về `{ car, codes }`.
 - `SPEEDING`: giới hạn lấy tại đầu xe sau khi tiến; bộ đếm giữ nguyên khi đổi giới hạn mà vẫn quá, và không đếm cũng không về 0 khi xe ở trên lối nối.
+- **Khác luật trong plan, cần duyệt:** được bắt đầu chuyển làn khi đứng yên nếu làn đang đi hết ở phía trước (có `laneEnds` phía trước, hoặc xe đang ở trên lề). Không có ngoại lệ này thì xe dừng sát chỗ hết làn sẽ kẹt tới hết giờ. Hệ quả: xe rời lề được từ lúc đứng yên.
+- Cuối khoảng `kerb` là vật cản như chỗ hết làn; các khoảng `kerb` chạm hoặc chồng nhau tính là một lề. Không tấp vào lề được nếu lề không phủ tới `pos + speed * 90`.
+- Chuyển làn: bước nhấn phím là bước 1 trên 90. Khi hủy, hai làn đổi chỗ: `place.lane` là làn đang rời, `laneChange.to` là làn đang tới, xe ở cách `to` một phần `ticksLeft / 90`. `laneChange` có thêm `solidCrossed`. Chuyển làn vẫn tiến theo bước khi xe đứng yên.
+- `solid[].boundary` b là vạch giữa làn b-1 và làn b (0 là vạch tim). `SOLID_LINE` xét cả vị trí lúc nhấn phím.
+- `applyEvents` trả về `{ held, presses }`; `signalPenalty(car, side)` trong `rules.ts` là hàm xét xi nhan dùng lại cho Task 6. `signalTicks` về 0 mỗi lần bật hoặc đổi bên.
 - Một bản dựng thử của thị trấn (Task 11) đã qua `validateLevel`: tuyến 3443 m kể cả lối nối, N4 có 2 nhóm đèn (8/3/11 giây), N10 có 4 nhóm (4/2/18 giây).
 
 Việc để lại cho task sau:
 
 - **Task 3, 7:** `brakeDistance` là công thức liên tục. Chạy từng bước thì xe lố khoảng `speed / 2` đơn vị (0,12 m ở 50 km/h) nếu cộng vị trí trước khi giảm tốc. Chốt thứ tự trong `step` (giảm tốc rồi mới tiến) và có test xe không vượt vật cản.
-- **Task 5, 6:** `applyEvents` trong `step.ts` chưa trả về "cạnh nhấn". Quy tắc: một lần nhấn là sự kiện `press` của lệnh chưa được giữ tại thời điểm đó trong danh sách sự kiện, kể cả khi lệnh được thả ngay trong cùng bước.
+- **Task 6:** quy tắc cạnh nhấn (đã làm ở Task 5): một lần nhấn là sự kiện `press` của lệnh chưa được giữ tại thời điểm đó trong danh sách sự kiện, kể cả khi lệnh được thả ngay trong cùng bước.
+- **Task 6:** `settleAtEnd` đang chạy mỗi bước khi `pos >= length`; chuyển nó tới lúc xe chọn lối nối. Chuyển làn xong sát nút thì xi nhan tắt, người chơi phải bật lại trước khi rẽ. Xe trên lề tới cuối đoạn không có lối nối.
+- **Task 6, 8:** luật nào dựa vào `place.lane` (hủy lượt ở làn `-1`, va chạm) phải chạy sau `settleAtEnd` hoặc xét cả hai làn khi đang chuyển.
 - **Task 12:** recorder dừng ghi khi lượt đã kết thúc (`runReplay` từ chối sự kiện sau bước cuối), và gắn số bước theo `state.tick`.
 - **Server (plan sau):** route nhận replay phải kiểm dạng của cả đối tượng `Replay` trước khi gọi `runReplay`.
 - **Mỗi task từ 5 tới 10:** luật nào đọc dữ liệu nào của màn thì thêm kiểm tra cho dữ liệu đó vào `levels/checks/`. Hiện chưa kiểm: `curves` chồng nhau hoặc `safeMkmh <= 0` (Task 6), `safeMkmh` của lối nối (Task 6), `kerb` chồng nhau khác `noStopping` (Task 10), nhiều `laneEnds` cùng làn (Task 5), `mkmh` của xe khác (Task 8), `period`/`wait`/`cross` của vạch đi bộ (Task 9).
