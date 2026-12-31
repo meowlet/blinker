@@ -32,7 +32,7 @@ import {
   drawCrossings,
   drawStopLine,
   STOP_LINE_M,
-  stopLineOf,
+  hasStopLine,
 } from "./stop-lines";
 
 const CROSSING_CLEAR_M = 0.5;
@@ -71,7 +71,7 @@ function drawLaneLines(level: Level, target: Graphics, segment: Segment) {
   const end = lengthM(segment);
   const inner = innerEdgeM(segment);
   const gaps = crossingGaps(level, segment);
-  const held = stopLineOf(level, segment) ? STOP_LINE_M : 0;
+  const held = hasStopLine(level, segment) ? STOP_LINE_M : 0;
   for (let boundary = 1; boundary < segment.lanes; boundary++)
     mixedLine(
       target,
