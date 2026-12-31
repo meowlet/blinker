@@ -16,6 +16,7 @@ export const SPEEDING_MARGIN = kmh(4);
 export const SPEEDING_TICKS = 72;
 export const CAR_LENGTH = metres(4.5);
 export const YIELD_GAP_TICKS = 120;
+export const YELLOW_REACTION_TICKS = 45;
 
 export type PenaltyCode =
   | "NO_SIGNAL"

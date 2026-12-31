@@ -37,6 +37,26 @@ describe("validateLevel lights", () => {
     ]);
   });
 
+  it("reports a negative red", () => {
+    const level = broken((draft) => {
+      const phase = pick(phases(draft), 0);
+      phase.green += phase.red + 60;
+      phase.red = -60;
+    });
+    expect(validateLevel(level)).toEqual([
+      "junction 0: the light for segment 0 needs a green longer than 0 and no negative time",
+    ]);
+  });
+
+  it("reports two phases for one segment", () => {
+    const level = broken((draft) => {
+      phases(draft).push({ ...pick(phases(draft), 0) });
+    });
+    expect(validateLevel(level)).toEqual([
+      "junction 0: segment 0 has more than one light phase",
+    ]);
+  });
+
   it("reports an incoming segment of a lit junction without a phase", () => {
     const level = broken((draft) => {
       phases(draft).splice(3, 1);

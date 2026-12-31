@@ -8,6 +8,7 @@ import { lightAt } from "./lights";
 import { initialState, type Car, type RunState } from "./run-state";
 import { stopDistance } from "./speed";
 import { codesOf, drive, driveUntil, nearEndOf, onSegment } from "./testing";
+import { YELLOW_REACTION_TICKS } from "./tuning";
 import { kmh, metres, seconds } from "./units";
 
 const lit = buildLevel(crossroads({ lights: true }));
@@ -17,7 +18,8 @@ const STRAIGHT = 2;
 const ONSET = seconds(8);
 const RED = seconds(11);
 const CYCLE = seconds(22);
-const STOP_AT_50 = stopDistance(kmh(50), lit.grip);
+const LIMIT_AT_50 =
+  stopDistance(kmh(50), lit.grip) + kmh(50) * YELLOW_REACTION_TICKS;
 
 type Approach = { tick: number; back: number; kmh: number } & Partial<Car>;
 
@@ -56,12 +58,12 @@ describe("crossing on yellow", () => {
     );
   });
 
-  it("is free at 25 m for 90 km/h and penalised at 25 m for 50 km/h", () => {
-    expect(codesOf(crossOnYellow({ distanceAtOnsetM: 25, kmh: 50 }))).toEqual([
+  it("is free at 35 m for 90 km/h and penalised at 35 m for 50 km/h", () => {
+    expect(codesOf(crossOnYellow({ distanceAtOnsetM: 35, kmh: 50 }))).toEqual([
       "YELLOW_LIGHT",
     ]);
     expect(
-      codesOf(crossOnYellow({ distanceAtOnsetM: 25, kmh: 90 })).filter((code) =>
+      codesOf(crossOnYellow({ distanceAtOnsetM: 35, kmh: 90 })).filter((code) =>
         code.endsWith("_LIGHT"),
       ),
     ).toEqual([]);
@@ -76,16 +78,16 @@ describe("couldStopOnYellow", () => {
     expect(flagAfter(ONSET, cruising)).toBeNull();
   });
 
-  it("compares the stopping distance with the room left before this tick's move", () => {
-    expect(STOP_AT_50).toBe(5_208_333);
-    const exact = approach({ tick: ONSET, back: STOP_AT_50, kmh: 50 });
+  it("compares the stopping distance plus a reaction margin with the room left before this tick's move", () => {
+    expect(LIMIT_AT_50).toBe(5_208_333 + 45 * 50_000);
+    const exact = approach({ tick: ONSET, back: LIMIT_AT_50, kmh: 50 });
     expect(flagAfter(1, exact)).toBe(true);
-    const short = approach({ tick: ONSET, back: STOP_AT_50 - 1, kmh: 50 });
+    const short = approach({ tick: ONSET, back: LIMIT_AT_50 - 1, kmh: 50 });
     expect(flagAfter(1, short)).toBe(false);
   });
 
   it("reads the speed before this tick's throttle or brake", () => {
-    const from = approach({ tick: ONSET, back: STOP_AT_50 - 1, kmh: 50 });
+    const from = approach({ tick: ONSET, back: LIMIT_AT_50 - 1, kmh: 50 });
     const braking = drive(lit, [[ONSET, "brake", "press"]], 1, from);
     expect(braking.car.speed).toBeLessThan(kmh(50));
     expect(braking.car.couldStopOnYellow).toBe(false);
@@ -95,7 +97,7 @@ describe("couldStopOnYellow", () => {
     const far = approach({ tick: ONSET - 1, back: metres(100), kmh: 0 });
     expect(flagAfter(1, far)).toBeNull();
     expect(flagAfter(2, far)).toBe(true);
-    const close = approach({ tick: ONSET, back: STOP_AT_50 - 1, kmh: 50 });
+    const close = approach({ tick: ONSET, back: LIMIT_AT_50 - 1, kmh: 50 });
     const braked = drive(lit, [[ONSET, "emergencyBrake", "press"]], 120, close);
     expect(braked.car.speed).toBe(0);
     expect(onSegment(braked, SOUTH)).toBe(true);
@@ -154,16 +156,21 @@ describe("couldStopOnYellow", () => {
     expect(flagAfter(1, changing)).toBe(false);
   });
 
-  it("holds a driver who braked from the threshold short of the line at 50 km/h", () => {
-    const from = approach({ tick: ONSET, back: STOP_AT_50, kmh: 50 });
-    const stopped = drive(
-      lit,
-      [[ONSET, "brake", "press"]],
-      RED - ONSET + 60,
-      from,
-    );
-    expect(stopped.car.speed).toBe(0);
-    expect(onSegment(stopped, SOUTH)).toBe(true);
-    expect(stopped.penalties).toEqual([]);
+  it("leaves a driver who brakes 20 ticks after the onset room to stop before the line", () => {
+    for (const speed of [10, 20, 30, 50]) {
+      const back =
+        stopDistance(kmh(speed), lit.grip) + kmh(speed) * YELLOW_REACTION_TICKS;
+      const from = approach({ tick: ONSET, back, kmh: speed });
+      expect(flagAfter(1, from)).toBe(true);
+      const stopped = drive(
+        lit,
+        [[ONSET + 20, "brake", "press"]],
+        RED - ONSET + 120,
+        from,
+      );
+      expect(stopped.car.speed).toBe(0);
+      expect(onSegment(stopped, SOUTH)).toBe(true);
+      expect(stopped.penalties).toEqual([]);
+    }
   });
 });

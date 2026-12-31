@@ -1,4 +1,5 @@
 import type { Junction, Level, LightPhase, Segment } from "@/game/sim/level";
+import { lightAt } from "@/game/sim/lights";
 import { PENALTY_SECONDS } from "@/game/sim/tuning";
 import { seconds } from "@/game/sim/units";
 
@@ -24,9 +25,7 @@ function cycleOf(phase: LightPhase): number {
 }
 
 function notRed(junction: Junction, phase: LightPhase, tick: number): boolean {
-  const cycle = cycleOf(phase);
-  const shifted = tick - (junction.lights?.offset ?? 0) - phase.offset;
-  return ((shifted % cycle) + cycle) % cycle < phase.green + phase.yellow;
+  return lightAt(junction, phase.segmentId, tick) !== "red";
 }
 
 function conflict(junction: Junction, a: number, b: number): boolean {
@@ -64,23 +63,30 @@ export function lightErrors(level: Level): string[] {
     const { phases } = junction.lights;
     const lit = new Set(phases.map((phase) => phase.segmentId));
     const cycles = new Set(phases.map(cycleOf));
-    const sound = cycles.size === 1 && !cycles.has(0);
+    const twice = [...lit].filter(
+      (id) => phases.filter((phase) => phase.segmentId === id).length > 1,
+    );
+    const mistimed = phases.filter(
+      (phase) => phase.green <= 0 || phase.yellow < 0 || phase.red < 0,
+    );
+    const sound =
+      cycles.size === 1 &&
+      !cycles.has(0) &&
+      twice.length === 0 &&
+      mistimed.length === 0;
     return [
-      ...phases
-        .filter(
-          (phase) => phase.green <= 0 || phase.yellow < 0 || phase.red < 0,
-        )
-        .map(
-          (phase) =>
-            `the light for segment ${phase.segmentId} needs a green longer than 0 and no negative time`,
-        ),
+      ...twice.map((id) => `segment ${id} has more than one light phase`),
+      ...mistimed.map(
+        (phase) =>
+          `the light for segment ${phase.segmentId} needs a green longer than 0 and no negative time`,
+      ),
       ...phases
         .filter((phase) => phase.red > longest)
         .map(
           (phase) =>
             `red for segment ${phase.segmentId} lasts longer than ${PENALTY_SECONDS.RED_LIGHT} s`,
         ),
-      ...(sound || phases.length === 0
+      ...(cycles.size <= 1 && !cycles.has(0)
         ? []
         : ["its light cycles differ in length"]),
       ...level.segments

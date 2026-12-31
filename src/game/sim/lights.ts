@@ -1,6 +1,7 @@
 import { segmentOf, type Junction, type Level } from "./level";
 import type { Car } from "./run-state";
 import { stopDistance } from "./speed";
+import { YELLOW_REACTION_TICKS } from "./tuning";
 
 export type Light = "green" | "yellow" | "red";
 
@@ -34,7 +35,9 @@ export function watchYellow(level: Level, car: Car, tick: number): Car {
     else if (light === "yellow")
       could =
         car.couldStopOnYellow ??
-        stopDistance(car.speed, level.grip) <= road.length - place.pos;
+        stopDistance(car.speed, level.grip) +
+          car.speed * YELLOW_REACTION_TICKS <=
+          road.length - place.pos;
   }
   return could === car.couldStopOnYellow
     ? car
