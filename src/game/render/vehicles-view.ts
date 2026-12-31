@@ -7,6 +7,7 @@ import { aimedPose } from "./body-aim";
 import { blendPoses, laneOffsetM, type Pose } from "./geometry";
 import type { AssetBook } from "./asset-book";
 import { AMBER_GLOW, glowTexture, RED_GLOW } from "./glow-texture";
+import { npcSignal } from "./npc-signal";
 import {
   blinkGlow,
   brakeDip,
@@ -20,6 +21,7 @@ import { createVehicleSprite, type VehicleSprite } from "./vehicle-sprite";
 
 const YAW_TIME_MS = 90;
 const DIP_TIME_MS = 110;
+const BLINK_SHIFT_TICKS = 7;
 
 export type VehiclesFrame = {
   previous: RunState;
@@ -120,13 +122,21 @@ export function createVehiclesView(
             ? 0
             : brakeLampMs(drawn.brakeMs, slowed, vehicle.speed, frame.deltaMs);
         settle(drawn, 0, brakeDip(slowed), frame);
+        const side = npcSignal(level, vehicle);
+        const blink =
+          side === "off"
+            ? 0
+            : blinkGlow(
+                state.tick + vehicle.spawn * BLINK_SHIFT_TICKS,
+                frame.calm,
+              );
         drawn.show(
           before ? blendPoses(aimedPose(level, before), now, blend) : now,
           0,
           drawn.dip,
           {
-            left: 0,
-            right: 0,
+            left: side === "left" ? blink : 0,
+            right: side === "right" ? blink : 0,
             brake: drawn.brakeMs > 0 ? 1 : 0,
           },
         );
