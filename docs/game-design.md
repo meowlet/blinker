@@ -138,6 +138,13 @@ Cần kiểm tra bằng văn bản luật trước khi code thành lỗi phạt:
 - Mức phạt đã đủ để chạy ẩu không có lợi chưa?
 - ~~Tên game?~~ Đã chốt 2026-12-31: **Blinker**.
 
+Ghi sau khi canh lại giờ xe của thị trấn thử (2026-12-31). Đây là kết quả chạy máy và một đoạn lái bằng script, **chưa có người chơi thử**, nên bốn câu hỏi về cảm giác phím ở trên vẫn mở.
+
+- Hạn giao 330 giây quá sát: lượt đúng luật do máy lái mất 309,25 giây. Ở trạm 9, nhường một xe trên đường ưu tiên thì xe đó đứng trước mình ở đèn trạm 10 (xanh 3 giây), lỡ một pha và về đích ở khoảng 333 giây, mất sao thứ hai. Vì vậy lượt mẫu đúng luật không gặp xe cắt ngang. Cần chọn: nới hạn giao, hoặc kéo dài đèn xanh ở trạm 10.
+- Vượt đèn đỏ (+20 giây) vẫn có thể có lợi khi nhờ đó bắt kịp pha xanh trước ở trạm 10 (chu kỳ 24 giây). Giờ xe hiện tại che được lỗ này ở lượt mẫu, mức phạt thì chưa.
+- Người đi bộ ở trạm 1 nay sang đường đúng lúc xe chạy 40 km/h tới nơi (giây 12 tới 21). Chạy thẳng vào là hủy đơn ở giây 16, trước khi người chơi kịp học gì khác: cần báo trước rõ hơn.
+- Xe tải trên quốc lộ chạy 40 km/h (không còn 30), nếu không thì bám sau nó hết khúc cua là quá hạn giao.
+
 ## 12. Ghi chú về bản thử
 
 `prototype/index.html` là một file duy nhất, mở bằng trình duyệt là chạy. **File này chưa có trong repo** (2026-12-31): cần chép vào `prototype/` trước Bước 1. Có chế độ **Xem mẫu** và **Tự lái**.
