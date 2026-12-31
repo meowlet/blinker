@@ -164,14 +164,27 @@ export function flowSpawns(flow: Flow): Spawn[];
 
 | Task | Trạng thái | Commit |
 |---|---|---|
-| 1 | xong, đang soát | `a368552` |
-| 2 | xong, đang soát | `d5b6fa4` |
-| 3 | đang làm | |
-| 4–6 | chưa bắt đầu | |
+| 1 | xong, đã soát | `a368552` |
+| 2 | xong, đã soát và sửa | `d5b6fa4`, `7bd8cf5`, `b85275a`, `e788bd4`, `82c7049` |
+| 3 | xong, đang soát | `c63e6e5`, `3696571`, `4882214`, `2fb4ce2`, `a03e2a1` |
+| 4 | đang làm | |
+| 5–6 | chưa bắt đầu | |
 
 Q1–Q9 đã được duyệt như đề xuất (2027-01-01).
 
-Số đo sau Task 1: 0 → 50 km/h trong 250 bước (4,17 s); quãng dừng 11,96 m ở 40, 18,20 m ở 50, 25,72 m ở 60 km/h; chuyển làn 60 bước. Lượt đúng luật 332,35 s, tổng 328,35 s (thị trấn chưa thu ngắn).
+Số đo sau Task 1: 0 → 50 km/h trong 250 bước (4,17 s); quãng dừng 11,96 m ở 40, 18,20 m ở 50, 25,72 m ở 60 km/h; chuyển làn 60 bước.
+
+Số đo sau Task 3 (`SIM_VERSION` 8), giây, thời gian chạy / tổng điểm:
+
+| Cách lái | Có xe | Đường trống |
+|---|---|---|
+| Đúng luật | 152,48 / 148,48 (3 sao) | 126,88 / 122,88 |
+| Phạm mọi luật | 137,45 / 212,45 | 117,17 / 222,17 |
+| Vượt đèn | 137,75 / 163,75 | 120,10 / 176,10 |
+| Không xi nhan | 152,48 / 182,48 | 126,88 / 156,88 |
+| Quá 10 km/h | 152,48 / 158,48 | 126,28 / 132,28 |
+
+Tuyến dài khoảng 1,2 km (trước 3,1 km); mốc giao 190 s. Giới hạn: đại lộ 60, đường giao hàng 60, đường nhanh 80, theo Thông tư 38/2024/TT-BGTVT điều 6 (đọc trên luatvietnam.vn; chưa so với TT 09/2025/TT-BXD và văn bản hợp nhất).
 
 Tự quyết trong lúc chủ dự án vắng, đổi lại được:
 
@@ -179,6 +192,10 @@ Tự quyết trong lúc chủ dự án vắng, đổi lại được:
 - Lần bấm thứ hai không bắt đầu được ngay khi lần chuyển đầu kết thúc thì bị bỏ, để không sinh `NO_SIGNAL` ngoài ý người chơi.
 - Lệnh đang nhớ bị bỏ nếu vạch liền nằm trong tầm xe có thể tới trong lúc chuyển (chặt hơn luật 3 của Task 2).
 - Bấm đúp giữ xi nhan bật qua hai lần chuyển.
-- Replay phạm luật giờ vượt đèn vàng thay vì đèn đỏ.
+- `CRUISE_SNAP` 2 500 → 4 000: nhả ga trong khoảng giới hạn + 4 km/h thì xe về đúng giới hạn. Hệ quả: nhả phanh ở 6–7,5 km/h thì xe lên 10; 54–56 km/h vẫn giữ nguyên và bị tính quá tốc.
+- `CARGO_CURVE` chỉ phạt sau 24 bước liên tục vượt tốc độ an toàn.
+- Thị trấn thu ngắn hơn mức ×0,5 (×0,5 cho lượt trống 166 s, ngoài mục tiêu); vòng xuyến r 30 m và khúc cua r 50 m giữ nguyên.
+- Đèn vàng 3,5 s (đường 60 km/h cần); N4 xanh 6 s; N10 chu kỳ 26 s.
+- Test "nhường xe ở chỗ khúc cua gặp đường ưu tiên" tạm để `todo`: xe được nhường sẽ xếp hàng ở N10 (xanh 3 s) làm lượt đúng luật lên 178 s. Task 4 phải giải.
 
-Còn mở: xe bốc hơn nên dễ lố giới hạn (giữ ga 0,33 s quá giới hạn là hết biên 4 km/h, trước là 0,55 s); bấm chuyển làn khi đang ở trong nút giao thì bị bỏ.
+Còn mở: lượt trống đúng luật chỉ dưới trần 130 s có 3 s; xe buýt xuất hiện cách 25 m ngay khi xe người chơi vào đại lộ (Task 4 dời điểm sinh xe ra đầu đường); chưa ai lái thử bằng tay hết tuyến mới.
