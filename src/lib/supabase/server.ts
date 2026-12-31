@@ -20,7 +20,7 @@ export async function createClient() {
               cookieStore.set(name, value, options);
             }
           } catch {
-            // A Server Component cannot write cookies; the proxy refreshes the session instead.
+            // A Server Component cannot write cookies; the browser client keeps the session fresh.
           }
         },
       },
