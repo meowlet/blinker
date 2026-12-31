@@ -26,6 +26,41 @@ export function encodeReplay(
   };
 }
 
+function isRow(row: unknown): row is Replay["events"][number] {
+  if (!Array.isArray(row) || row.length !== 3) return false;
+  const [tick, index, kind]: unknown[] = row;
+  return (
+    Number.isInteger(tick) &&
+    Number.isInteger(index) &&
+    (kind === 0 || kind === 1)
+  );
+}
+
+export function readReplay(value: unknown): Replay {
+  if (
+    typeof value !== "object" ||
+    value === null ||
+    !("levelId" in value) ||
+    !("simVersion" in value) ||
+    !("seed" in value) ||
+    !("events" in value)
+  )
+    throw new ReplayError("not a replay");
+  const { levelId, simVersion, seed, events } = value;
+  if (typeof levelId !== "string")
+    throw new ReplayError("the level id is not text");
+  if (typeof simVersion !== "number" || !Number.isInteger(simVersion))
+    throw new ReplayError("the sim version is not a whole number");
+  if (typeof seed !== "number" || !Number.isInteger(seed))
+    throw new ReplayError("the seed is not a whole number");
+  const rows: unknown = events;
+  if (!Array.isArray(rows)) throw new ReplayError("events is not a list");
+  const list: unknown[] = rows;
+  if (!list.every(isRow))
+    throw new ReplayError("an event is not [tick, command, kind]");
+  return { levelId, simVersion, seed, events: list };
+}
+
 function decode(row: unknown, notBefore: number): InputEvent {
   if (!Array.isArray(row) || row.length !== 3)
     throw new ReplayError("an event is not [tick, command, kind]");
