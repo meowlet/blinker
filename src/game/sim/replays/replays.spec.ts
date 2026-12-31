@@ -1,0 +1,67 @@
+import { describe, expect, it } from "vitest";
+
+import { loadLevel } from "@/game/levels";
+
+import { SIM_VERSION } from "../commands";
+import { runReplay } from "../replay";
+import { scoreRun } from "../score";
+
+import { SAMPLES, type Sample } from "./index";
+
+const town = loadLevel("test-town");
+
+function sample(name: string): Sample {
+  const found = SAMPLES.find((entry) => entry.name === name);
+  if (!found) throw new Error(`no sample ${name}`);
+  return found;
+}
+
+function codesOf(penalties: { code: string }[]): string[] {
+  return [...new Set(penalties.map(({ code }) => code))].sort();
+}
+
+describe("the stored sample replays", () => {
+  const clean = sample("test-town-clean");
+  const reckless = sample("test-town-reckless");
+  const end = runReplay(town, clean.replay);
+  const wild = runReplay(town, reckless.replay);
+
+  it.each(SAMPLES)("$name was recorded with this sim version", ({ replay }) => {
+    expect(replay.simVersion).toBe(SIM_VERSION);
+    expect(replay.levelId).toBe(town.id);
+  });
+
+  it.each(SAMPLES)(
+    "$name ends in the stored state: a change here is a change of SIM_VERSION",
+    ({ replay, expected }) => {
+      expect(JSON.stringify(runReplay(town, replay))).toBe(expected);
+    },
+  );
+
+  it("has a clean run that delivers with no penalty and three stars", () => {
+    expect(end.status).toBe("delivered");
+    expect(end.penalties).toEqual([]);
+    expect(scoreRun(town, end).stars).toBe(3);
+  });
+
+  it("has a reckless run that delivers after running a red light, speeding and never signalling", () => {
+    expect(wild.status).toBe("delivered");
+    expect(codesOf(wild.penalties)).toEqual([
+      "NO_SIGNAL",
+      "RED_LIGHT",
+      "SPEEDING",
+    ]);
+  });
+
+  it("scores the reckless run worse than the clean one although it is faster", () => {
+    const lawful = scoreRun(town, end);
+    const fast = scoreRun(town, wild);
+    expect(fast.ticks).toBeLessThan(lawful.ticks);
+    expect(fast.totalMs).toBeGreaterThan(lawful.totalMs);
+    expect(fast.stars).toBeLessThan(lawful.stars);
+  });
+
+  it("keeps the two runs apart", () => {
+    expect(reckless.expected).not.toBe(clean.expected);
+  });
+});

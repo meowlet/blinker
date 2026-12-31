@@ -15,6 +15,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "levels:build": "bun scripts/build-levels.ts",
+    "replays:build": "bun scripts/build-replays.ts",
     "assets:build": "bun scripts/build-assets.ts",
     "signs:fetch": "node scripts/fetch-signs.ts",
     "db:start": "mise exec -- supabase start",
