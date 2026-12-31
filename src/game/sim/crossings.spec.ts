@@ -47,9 +47,29 @@ describe("crossingPhase", () => {
         expect(crossingPhase({ ...crossing, period }, tick)).toBe("clear");
   });
 
-  it("depends on nothing but the crossing and the tick", () => {
-    const frozen = Object.freeze({ ...crossing });
-    expect(crossingPhase(frozen, 100)).toBe(crossingPhase(frozen, 100));
+  it("reads the period, offset, wait and walk of the crossing it is given", () => {
+    const other = { ...crossing, period: 600, offset: 0, wait: 60, cross: 60 };
+    const ticks = [0, 59, 60, 119, 120, 599, 600, 660];
+    expect(ticks.map((tick) => crossingPhase(other, tick))).toEqual([
+      "waiting",
+      "waiting",
+      "crossing",
+      "crossing",
+      "clear",
+      "clear",
+      "waiting",
+      "crossing",
+    ]);
+    expect(ticks.map((tick) => crossingPhase(crossing, tick))).toEqual([
+      "clear",
+      "clear",
+      "waiting",
+      "waiting",
+      "waiting",
+      "crossing",
+      "clear",
+      "clear",
+    ]);
   });
 });
 
