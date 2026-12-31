@@ -35,7 +35,7 @@ const IDLE = {
   laneWish: null,
   brakeTicks: 0,
   speedingTicks: 0,
-  curveFault: false,
+  curveTicks: 0,
   couldStopForCrossing: null,
 } as const;
 

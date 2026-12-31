@@ -19,7 +19,7 @@ import {
   startInLane,
   type ScriptEntry,
 } from "./testing";
-import { SPEEDING_MARGIN } from "./tuning";
+import { CARGO_CURVE_GRACE_TICKS, SPEEDING_MARGIN } from "./tuning";
 import { kmh, metres } from "./units";
 
 const road = buildLevel(straightRoad({ limitKmh: 90 }));
@@ -29,6 +29,7 @@ const curve = (fromM: number, toM: number, safeKmh = 40) => ({
   safeMkmh: kmh(safeKmh),
 });
 const bend = patchSegment(road, 0, { curves: [curve(200, 300)] });
+const long = patchSegment(road, 0, { curves: [curve(200, 900)] });
 const bends = patchSegment(road, 0, {
   curves: [curve(200, 300), curve(300, 350), curve(500, 600)],
 });
@@ -55,7 +56,9 @@ describe("CARGO_CURVE on a bend of a segment", () => {
   it("is given once to a car above the safe speed and its margin", () => {
     const state = through(bend, 50);
     expect(codesOf(state)).toEqual(["CARGO_CURVE"]);
-    expect(state.penalties[0]?.tick).toBe(Math.ceil(metres(50) / kmh(50)) - 1);
+    expect(state.penalties[0]?.tick).toBe(
+      Math.ceil(metres(50) / kmh(50)) - 1 + CARGO_CURVE_GRACE_TICKS - 1,
+    );
     expect(codesOf(through(bend, 44.001))).toEqual(["CARGO_CURVE"]);
   });
 
@@ -66,12 +69,37 @@ describe("CARGO_CURVE on a bend of a segment", () => {
     expect(codesOf(through(road, 50))).toEqual([]);
   });
 
-  it("reaches to the last unit of the bend and no further", () => {
+  it("takes 24 ticks in a row above the safe speed, to the last unit of the bend", () => {
     const end = metres(300);
-    const landing = (pos: number) =>
-      drive(bend, [], 1, startInLane(bend, { speed: kmh(50), pos }));
-    expect(codesOf(landing(end - kmh(50)))).toEqual(["CARGO_CURVE"]);
-    expect(codesOf(landing(end - kmh(50) + 1))).toEqual([]);
+    const last = (ticks: number, off = 0) =>
+      drive(
+        bend,
+        [],
+        ticks + 5,
+        startInLane(bend, { speed: kmh(50), pos: end - ticks * kmh(50) + off }),
+      );
+    expect(CARGO_CURVE_GRACE_TICKS).toBe(24);
+    expect(last(24).penalties).toEqual([{ code: "CARGO_CURVE", tick: 23 }]);
+    expect(codesOf(last(24, 1))).toEqual([]);
+    expect(codesOf(last(23))).toEqual([]);
+  });
+
+  it("forgives a moment above the safe speed that ends within 23 ticks", () => {
+    const braked = (at: number) => {
+      const script: ScriptEntry[] = [[at, "brake", "press"]];
+      let state = startInLane(long, { speed: kmh(45), pos: metres(250) });
+      let over = 0;
+      while (state.car.speed > 0) {
+        state = drive(long, script, 1, state);
+        if (state.car.speed > kmh(44)) over++;
+      }
+      return { over, codes: codesOf(state) };
+    };
+    const runs = Array.from({ length: 12 }, (_, at) => braked(at + 12));
+    expect(runs.find(({ over }) => over === 23)?.codes).toEqual([]);
+    expect(runs.find(({ over }) => over === 24)?.codes).toEqual([
+      "CARGO_CURVE",
+    ]);
   });
 
   it("uses a safe speed that shrinks with the grip of the level", () => {
@@ -101,7 +129,7 @@ describe("CARGO_CURVE on a bend of a segment", () => {
     expect(slowed.car.place.pos).toBeLessThan(metres(300));
     const state = through(bend, 50, script);
     expect(codesOf(state)).toEqual(["CARGO_CURVE", "CARGO_CURVE"]);
-    expect(state.penalties[0]?.tick).toBe(215);
+    expect(state.penalties[0]?.tick).toBe(238);
     expect(state.penalties[1]?.tick).toBeGreaterThan(290);
   });
 
@@ -110,7 +138,7 @@ describe("CARGO_CURVE on a bend of a segment", () => {
       [300, "throttle", "press"],
       [340, "throttle", "release"],
     ]);
-    expect(state.penalties).toEqual([{ code: "CARGO_CURVE", tick: 320 }]);
+    expect(state.penalties).toEqual([{ code: "CARGO_CURVE", tick: 343 }]);
   });
 });
 
@@ -127,7 +155,7 @@ describe("CARGO_CURVE at a junction", () => {
 
   it("is given once to a car above the safe speed of the turn and its margin", () => {
     expect(take(1, kmh(40), "left").penalties).toEqual([
-      { code: "CARGO_CURVE", tick: 0 },
+      { code: "CARGO_CURVE", tick: CARGO_CURVE_GRACE_TICKS - 1 },
     ]);
     expect(codesOf(take(1, kmh(34) + 1, "left"))).toEqual(["CARGO_CURVE"]);
   });

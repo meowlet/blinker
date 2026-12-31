@@ -17,7 +17,7 @@ export type Car = Vehicle & {
   exit: number | null;
   brakeTicks: number;
   speedingTicks: number;
-  curveFault: boolean;
+  curveTicks: number;
   couldStopOnYellow: boolean | null;
   couldStopForCrossing: boolean | null;
 };
@@ -58,7 +58,7 @@ export function initialState(level: Level): RunState {
       exit: defaultExit(level, segmentId),
       brakeTicks: 0,
       speedingTicks: 0,
-      curveFault: false,
+      curveTicks: 0,
       couldStopOnYellow: null,
       couldStopForCrossing: null,
     },
