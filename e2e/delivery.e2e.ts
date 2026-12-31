@@ -49,6 +49,28 @@ test("driving moves the speed, R restarts, and leaving the kerb with no signal c
   expect(errors).toEqual([]);
 });
 
+test("the kerb holds the car at 20 km/h until it pulls out with a signal", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await openGame(page);
+
+  const speed = page.getByTestId("hud-speed");
+  await expect(speed).toHaveText("0");
+
+  await page.keyboard.press("KeyQ");
+  await page.keyboard.down("KeyW");
+  await expect(speed).toHaveText("20");
+  await staysFor(1500, expect(speed).not.toHaveText("20", { timeout: 1500 }));
+
+  await page.keyboard.press("KeyA");
+  await expect.poll(() => numberIn(speed)).toBeGreaterThan(25);
+  await expect(page.getByTestId("hud-penalty")).toHaveText("0");
+  await page.keyboard.up("KeyW");
+
+  expect(errors).toEqual([]);
+});
+
 test("Space still brakes after Tab, and the keys legend never takes the keyboard", async ({
   page,
 }) => {
