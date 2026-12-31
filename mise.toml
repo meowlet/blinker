@@ -1,0 +1,4 @@
+[tools]
+bun = "1.4.4"
+node = "26"
+supabase = "3.8.0"

@@ -1,0 +1,48 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "react", "jsx-a11y", "nextjs", "import"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "perf": "error"
+  },
+  "rules": {
+    "typescript/no-explicit-any": "error",
+    "typescript/no-floating-promises": "error",
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    "react/react-in-jsx-scope": "off",
+    "import/no-unassigned-import": "off"
+  },
+  "ignorePatterns": ["src/lib/supabase/database.types.ts"],
+  "env": {
+    "browser": true
+  },
+  "overrides": [
+    {
+      "files": ["src/game/sim/**", "src/game/loop/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "pixi.js",
+                  "pixi.js/*",
+                  "@pixi/*",
+                  "react",
+                  "react-dom",
+                  "next",
+                  "next/*",
+                  "@supabase/*"
+                ],
+                "message": "The simulation is plain TypeScript: no renderer, UI or network imports."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
