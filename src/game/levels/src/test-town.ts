@@ -113,7 +113,7 @@ const ONCOMING: Spawn[] = [60, 75, 110].map((atSecond) => ({
   road: "highway",
   direction: "backward",
   lane: 0,
-  atM: 0,
+  atM: 5,
   kmh: 60,
   exits: [0, 0, 1],
 }));
@@ -132,7 +132,7 @@ const CROSSING: Spawn[] = Array.from(
     road: "major-e",
     direction: "backward",
     lane: 0,
-    atM: 0,
+    atM: 5,
     kmh: 50,
     exits: [1, 3],
   }),

@@ -28,6 +28,7 @@ jobs:
         run: |
           bun run levels:build
           git diff --exit-code -- src/game/levels/
+          test -z "$(git status --porcelain -- src/game/levels/)"
       - name: Generated database types match the migrations
         run: |
           mise exec -- supabase db start
