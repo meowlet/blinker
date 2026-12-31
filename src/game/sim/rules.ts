@@ -5,7 +5,7 @@ import {
   type Level,
   type Segment,
 } from "./level";
-import type { Crossing } from "./path";
+import type { JunctionEvent } from "./path";
 import type { Car, Place } from "./run-state";
 import {
   SIGNAL_MIN_TICKS,
@@ -61,36 +61,28 @@ function crossesSolid(level: Level, car: Car): boolean {
 }
 
 const FULL_GRIP = 1000;
-const ON_CONNECTOR = -1;
 
-function curveAt(
-  level: Level,
-  place: Place,
-): { key: number; safeMkmh: number } | null {
+function safeSpeedAt(level: Level, place: Place): number | null {
   if (place.kind === "connector") {
     const junction = junctionOf(level, place.junctionId);
-    const { safeMkmh } = connectorOf(junction, place.id);
-    return { key: ON_CONNECTOR, safeMkmh };
+    return connectorOf(junction, place.id).safeMkmh;
   }
-  const { curves } = segmentOf(level, place.id);
-  const key = curves.findIndex(
-    (curve) => curve.from <= place.pos && place.pos <= curve.to,
+  const curve = segmentOf(level, place.id).curves.find(
+    (range) => range.from <= place.pos && place.pos <= range.to,
   );
-  const curve = curves[key];
-  return curve ? { key, safeMkmh: curve.safeMkmh } : null;
+  return curve?.safeMkmh ?? null;
 }
 
-function curveFault(level: Level, car: Car): number | null {
-  const curve = curveAt(level, car.place);
-  if (curve === null) return null;
-  const safe = Math.floor((curve.safeMkmh * level.grip) / FULL_GRIP);
-  if (car.speed > safe) return curve.key;
-  return car.curveFault === curve.key ? curve.key : null;
+function tooFastForCurve(level: Level, car: Car): boolean {
+  const safe = safeSpeedAt(level, car.place);
+  if (safe === null) return false;
+  const limit = Math.floor((safe * level.grip) / FULL_GRIP) + SPEEDING_MARGIN;
+  return car.speed > limit;
 }
 
 export function judgeCrossing(
   level: Level,
-  crossing: Crossing,
+  crossing: JunctionEvent,
 ): { codes: PenaltyCode[]; bonuses: BonusCode[] } {
   const { junction, connector } = crossing;
   if (crossing.kind === "leave") {
@@ -130,10 +122,10 @@ export function checkRules(
     next = { ...next, speedingTicks: ticks };
     if (ticks === SPEEDING_TICKS + 1) codes.push("SPEEDING");
   }
-  const fault = curveFault(level, next);
+  const fault = tooFastForCurve(level, next);
   if (fault !== next.curveFault) {
     next = { ...next, curveFault: fault };
-    if (fault !== null) codes.push("CARGO_CURVE");
+    if (fault) codes.push("CARGO_CURVE");
   }
   const { laneChange } = next;
   if (laneChange && !laneChange.solidCrossed && crossesSolid(level, next)) {

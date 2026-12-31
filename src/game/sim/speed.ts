@@ -11,7 +11,7 @@ import {
   MAX_SPEED,
   STOP_BELOW,
 } from "./tuning";
-import { speedToStopWithin } from "./units";
+import { brakeDistance, speedToStopWithin } from "./units";
 
 const FULL_GRIP = 1000;
 
@@ -50,11 +50,18 @@ export function controlSpeed(
   return { speed: coast(car.speed), brakeTicks };
 }
 
+function autoStopDecel(grip: number): number {
+  return Math.floor((AUTO_STOP_DECEL * grip) / FULL_GRIP);
+}
+
+export function stopDistance(speed: number, grip: number): number {
+  return brakeDistance(speed, autoStopDecel(grip));
+}
+
 export function capBeforeObstacle(
   speed: number,
   room: number,
   grip: number,
 ): number {
-  const decel = Math.floor((AUTO_STOP_DECEL * grip) / FULL_GRIP);
-  return Math.min(speed, speedToStopWithin(room, decel));
+  return Math.min(speed, speedToStopWithin(room, autoStopDecel(grip)));
 }

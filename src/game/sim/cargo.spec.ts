@@ -19,6 +19,7 @@ import {
   startInLane,
   type ScriptEntry,
 } from "./testing";
+import { SPEEDING_MARGIN } from "./tuning";
 import { kmh, metres } from "./units";
 
 const road = buildLevel(straightRoad({ limitKmh: 90 }));
@@ -51,43 +52,57 @@ function through(
 }
 
 describe("CARGO_CURVE on a bend of a segment", () => {
-  it("is given once to a car above the safe speed", () => {
+  it("is given once to a car above the safe speed and its margin", () => {
     const state = through(bend, 50);
     expect(codesOf(state)).toEqual(["CARGO_CURVE"]);
     expect(state.penalties[0]?.tick).toBe(Math.ceil(metres(50) / kmh(50)) - 1);
+    expect(codesOf(through(bend, 44.001))).toEqual(["CARGO_CURVE"]);
   });
 
-  it("is not given at the safe speed, nor outside the bend", () => {
+  it("is not given within the margin, nor outside the bend", () => {
+    expect(SPEEDING_MARGIN).toBe(kmh(4));
+    expect(codesOf(through(bend, 44))).toEqual([]);
     expect(codesOf(through(bend, 40))).toEqual([]);
     expect(codesOf(through(road, 50))).toEqual([]);
   });
 
+  it("reaches to the last unit of the bend and no further", () => {
+    const end = metres(300);
+    const landing = (pos: number) =>
+      drive(bend, [], 1, startInLane(bend, { speed: kmh(50), pos }));
+    expect(codesOf(landing(end - kmh(50)))).toEqual(["CARGO_CURVE"]);
+    expect(codesOf(landing(end - kmh(50) + 1))).toEqual([]);
+  });
+
   it("uses a safe speed that shrinks with the grip of the level", () => {
     const wet = { ...bend, grip: 700 };
-    expect(codesOf(through(wet, 30))).toEqual(["CARGO_CURVE"]);
-    expect(codesOf(through(wet, 25))).toEqual([]);
+    expect(codesOf(through(wet, 35))).toEqual(["CARGO_CURVE"]);
+    expect(codesOf(through(wet, 32))).toEqual([]);
+    expect(codesOf(through(bend, 35))).toEqual([]);
   });
 
-  it("is given once for each bend, touching or apart", () => {
-    expect(codesOf(through(bends, 50))).toEqual([
-      "CARGO_CURVE",
-      "CARGO_CURVE",
-      "CARGO_CURVE",
-    ]);
+  it("is given once for bends that touch, and again for a bend further on", () => {
+    const touching = patchSegment(road, 0, {
+      curves: [curve(200, 300), curve(300, 350)],
+    });
+    expect(codesOf(through(touching, 50))).toEqual(["CARGO_CURVE"]);
+    expect(codesOf(through(bends, 50))).toEqual(["CARGO_CURVE", "CARGO_CURVE"]);
   });
 
-  it("is given once to a car that slows down and speeds up again in one bend", () => {
-    const state = through(bend, 50, [
+  it("is given again to a car that slows to a safe speed and speeds up in the same bend", () => {
+    const script: ScriptEntry[] = [
       [230, "brake", "press"],
       [290, "brake", "release"],
       [290, "throttle", "press"],
       [410, "throttle", "release"],
-    ]);
-    expect(state.penalties).toEqual([{ code: "CARGO_CURVE", tick: 215 }]);
-    const slowed = drive(bend, [[230, "brake", "press"]], 290, startAt(50));
-    expect(slowed.car.speed).toBeLessThan(kmh(40));
+    ];
+    const slowed = drive(bend, script, 290, startAt(50, bend));
+    expect(slowed.car.speed).toBeLessThan(kmh(44));
     expect(slowed.car.place.pos).toBeLessThan(metres(300));
-    expect(state.car.speed).toBeGreaterThan(kmh(40));
+    const state = through(bend, 50, script);
+    expect(codesOf(state)).toEqual(["CARGO_CURVE", "CARGO_CURVE"]);
+    expect(state.penalties[0]?.tick).toBe(215);
+    expect(state.penalties[1]?.tick).toBeGreaterThan(290);
   });
 
   it("is given to a car that only speeds up inside the bend", () => {
@@ -95,39 +110,65 @@ describe("CARGO_CURVE on a bend of a segment", () => {
       [300, "throttle", "press"],
       [340, "throttle", "release"],
     ]);
-    expect(state.penalties).toEqual([{ code: "CARGO_CURVE", tick: 300 }]);
+    expect(state.penalties).toEqual([{ code: "CARGO_CURVE", tick: 333 }]);
   });
 });
 
-describe("CARGO_CURVE on a connector", () => {
+describe("CARGO_CURVE at a junction", () => {
   const cross = buildLevel(crossroads());
-  const left = (speedKmh: number): RunState => {
-    const from = nearEndOf(cross, 0, {
-      speed: kmh(speedKmh),
-      exit: 1,
-      signal: "left",
-      signalTicks: 80,
-    });
+  const take = (
+    exit: number,
+    speed: number,
+    signal: "off" | "left",
+  ): RunState => {
+    const from = nearEndOf(cross, 0, { speed, exit, signal, signalTicks: 80 });
     return driveUntil(cross, drive(cross, [], 1, from), (s) => onSegment(s));
   };
 
-  it("is given once to a car above the safe speed of the turn", () => {
-    expect(left(40).penalties).toEqual([{ code: "CARGO_CURVE", tick: 0 }]);
+  it("is given once to a car above the safe speed of the turn and its margin", () => {
+    expect(take(1, kmh(40), "left").penalties).toEqual([
+      { code: "CARGO_CURVE", tick: 0 },
+    ]);
+    expect(codesOf(take(1, kmh(34) + 1, "left"))).toEqual(["CARGO_CURVE"]);
   });
 
-  it("is not given at the safe speed", () => {
-    expect(codesOf(left(30))).toEqual([]);
-    expect(codesOf(left(25))).toEqual([]);
+  it("is not given within the margin", () => {
+    expect(codesOf(take(1, kmh(34), "left"))).toEqual([]);
+    expect(codesOf(take(1, kmh(30), "left"))).toEqual([]);
   });
 
-  it("is given again on the arc after the connector into a roundabout", () => {
-    const ring = buildLevel(roundabout());
-    const enter = (speedKmh: number): RunState => {
-      const from = nearEndOf(ring, 0, { speed: kmh(speedKmh), exit: 0 });
-      return driveUntil(ring, from, (s) => onSegment(s, 8));
-    };
-    expect(codesOf(enter(30))).toEqual(["CARGO_CURVE", "CARGO_CURVE"]);
-    expect(codesOf(enter(20))).toEqual([]);
+  it("lets a car go straight on at any speed the limit allows", () => {
+    expect(codesOf(take(2, kmh(54), "off"))).toEqual([]);
+    expect(codesOf(take(2, kmh(54) + 1, "off"))).toEqual(["CARGO_CURVE"]);
+  });
+});
+
+describe("CARGO_CURVE on a roundabout", () => {
+  const ring = buildLevel(roundabout());
+  const SECOND_ARC = 9;
+  const round = (script: ScriptEntry[], speedKmh: number): RunState => {
+    const from = nearEndOf(ring, 0, { speed: kmh(speedKmh), exit: 0 });
+    return driveUntil(ring, from, (s) => onSegment(s, SECOND_ARC), script);
+  };
+
+  it("is given once for a steady pass above the safe speed", () => {
+    expect(codesOf(round([], 35))).toEqual(["CARGO_CURVE"]);
+  });
+
+  it("is not given at a safe speed", () => {
+    expect(codesOf(round([], 25))).toEqual([]);
+  });
+
+  it("is given again after the car has slowed to a safe speed in between", () => {
+    const script: ScriptEntry[] = [
+      [20, "brake", "press"],
+      [70, "brake", "release"],
+      [70, "throttle", "press"],
+      [170, "throttle", "release"],
+    ];
+    const state = round(script, 35);
+    expect(codesOf(state)).toEqual(["CARGO_CURVE", "CARGO_CURVE"]);
+    expect(state.penalties[1]?.tick).toBeGreaterThan(70);
   });
 });
 

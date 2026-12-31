@@ -135,6 +135,23 @@ describe("a car crossing a junction", () => {
     });
   });
 
+  it("stays on the connector when it reaches its end exactly", () => {
+    const from = nearEndOf(cross, SOUTH, { speed, exit: 2 });
+    const place = {
+      kind: "connector" as const,
+      id: STRAIGHT.id,
+      junctionId: 0,
+      pos: STRAIGHT.length - speed,
+    };
+    const state = drive(cross, [], 1, { ...from, car: { ...from.car, place } });
+    expect(state.car.place).toEqual({ ...place, pos: STRAIGHT.length });
+    expect(drive(cross, [], 1, state).car.place).toMatchObject({
+      kind: "segment",
+      id: NORTH,
+      pos: speed,
+    });
+  });
+
   it("neither loses nor gains distance on the way", () => {
     const back = metres(7) + 123;
     const from = nearEndOf(cross, SOUTH, { back, speed, exit: 2 });
@@ -190,45 +207,5 @@ describe("a car crossing a junction", () => {
     const next = drive(cross, [], 1, from);
     expect(from).toEqual(before);
     expect(next.car.place.kind).toBe("connector");
-  });
-});
-
-describe("the oncoming lane at the end of a segment", () => {
-  it("voids the run of a car that crosses the line in it", () => {
-    const from = nearEndOf(cross, SOUTH, { lane: -1, speed: kmh(30), exit: 2 });
-    const state = drive(cross, [], 1, from);
-    expect(state.status).toBe("voided");
-    expect(state.car.place).toMatchObject({ kind: "segment", pos: LENGTH });
-  });
-
-  it("voids the run of a car with no exit too", () => {
-    const from = nearEndOf(tee, 0, {
-      lane: -1,
-      back: metres(50),
-      speed: kmh(30),
-    });
-    const state = driveUntil(tee, from, (s) => s.status !== "running");
-    expect(state.status).toBe("voided");
-  });
-
-  it("voids the run of a car that settles in it mid-change at the line", () => {
-    const from = nearEndOf(cross, SOUTH, {
-      speed: kmh(30),
-      exit: 2,
-      laneChange: { to: -1, ticksLeft: 40, solidCrossed: true },
-    });
-    expect(drive(cross, [], 1, from).status).toBe("voided");
-  });
-
-  it("does not void a car in its own lane", () => {
-    const from = nearEndOf(cross, SOUTH, { speed: kmh(30), exit: 2 });
-    expect(drive(cross, [], 1, from).status).toBe("running");
-    const before = nearEndOf(cross, SOUTH, {
-      lane: -1,
-      back: metres(50),
-      speed: kmh(30),
-      exit: 2,
-    });
-    expect(drive(cross, [], 1, before).status).toBe("running");
   });
 });

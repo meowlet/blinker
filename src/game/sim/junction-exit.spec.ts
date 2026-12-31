@@ -62,8 +62,8 @@ describe("the exit a car is heading for", () => {
     expect(press(tee, "exitLeft", 2).car.exit).toBe(0);
   });
 
-  it("reaches a lone U-turn only from the right", () => {
-    expect(press(road, "exitLeft").car.exit).toBeNull();
+  it("goes from none to a lone U-turn from either side", () => {
+    expect(press(road, "exitLeft").car.exit).toBe(0);
     expect(press(road, "exitRight").car.exit).toBe(0);
   });
 

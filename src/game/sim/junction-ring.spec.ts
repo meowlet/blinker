@@ -36,7 +36,7 @@ function cross(
     speed: kmh(20),
     exit: o.exit,
     signal: o.signal ?? "off",
-    signalTicks: o.signal ? (o.ticks ?? 60) - 1 : 0,
+    signalTicks: o.signal ? (o.ticks ?? 60) : 0,
   });
   const entered = drive(level, [], 1, start);
   expect(entered.car.place.kind).toBe("connector");

@@ -45,7 +45,7 @@ function approach(o: Turning): RunState {
     speed: kmh(o.kmh ?? 25),
     exit: EXITS[o.exit],
     signal: o.signal ?? "off",
-    signalTicks: o.signal ? (o.ticks ?? 60) - 1 : 0,
+    signalTicks: o.signal ? (o.ticks ?? 60) : 0,
     laneChange: o.laneChange ?? null,
   });
 }
@@ -129,7 +129,7 @@ describe("a turn at a junction", () => {
   it("switches the indicator off after the turn and keeps it on during it", () => {
     const from = approach({ lane: 0, exit: "left", signal: "left" });
     const entered = drive(cross, [], 1, from);
-    expect(entered.car).toMatchObject({ signal: "left", signalTicks: 60 });
+    expect(entered.car).toMatchObject({ signal: "left", signalTicks: 61 });
     const done = driveUntil(cross, entered, (s) => onSegment(s));
     expect(done.car).toMatchObject({ signal: "off", signalTicks: 0 });
   });

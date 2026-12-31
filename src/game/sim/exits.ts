@@ -32,7 +32,7 @@ function shifted(
         (c) => c.from === segmentId && c.to === to && c.turn === "uturn",
       ),
   );
-  return leftmost === -1 ? null : leftmost;
+  return leftmost === -1 ? 0 : leftmost;
 }
 
 export function chooseExit(

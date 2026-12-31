@@ -5,7 +5,7 @@ import type { Level } from "./level";
 import { roomAhead, travel } from "./path";
 import { checkRules, judgeCrossing } from "./rules";
 import type { RunState } from "./run-state";
-import { capBeforeObstacle, controlSpeed } from "./speed";
+import { capBeforeObstacle, controlSpeed, stopDistance } from "./speed";
 import type { PenaltyCode } from "./tuning";
 
 export const TIMEOUT_PARS = 4;
@@ -37,14 +37,18 @@ export function step(
   const chosen = chooseExit(level, state.car, presses);
   const steered = steerLanes(level, chosen, presses);
   const control = controlSpeed(steered.car, held, level.grip);
-  const room = roomAhead(level, steered.car);
+  const reach = Math.max(
+    control.speed,
+    stopDistance(control.speed, level.grip) + 1,
+  );
+  const room = roomAhead(level, steered.car, reach);
   const speed = capBeforeObstacle(control.speed, room, level.grip);
   const moved = travel(
     level,
     { ...steered.car, speed, brakeTicks: control.brakeTicks },
     Math.min(speed, room),
   );
-  const crossed = moved.crossings.map((crossing) =>
+  const crossed = moved.events.map((crossing) =>
     judgeCrossing(level, crossing),
   );
   const judged = checkRules(level, moved.car);

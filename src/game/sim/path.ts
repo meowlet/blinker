@@ -11,7 +11,7 @@ import {
 import type { Car, Place } from "./run-state";
 import { LANE_CHANGE_TICKS } from "./tuning";
 
-export type Crossing =
+export type JunctionEvent =
   | {
       kind: "enter";
       junction: Junction;
@@ -25,24 +25,28 @@ export type Crossing =
 type Heading = Pick<Car, "place" | "laneChange" | "exit">;
 
 const FAR = 1_000_000_000_000;
-const LOOKAHEAD_CONNECTORS = 3;
 const MAX_CROSSINGS = 4;
 
-function nearerLane({ place, laneChange }: Heading): number | null {
+function laneAcross(level: Level, heading: Heading): number | null {
+  const { place, laneChange } = heading;
   if (place.kind !== "segment") return null;
-  if (laneChange === null) return place.lane;
+  const kerb = segmentOf(level, place.id).lanes;
+  if (laneChange === null) return place.lane < kerb ? place.lane : null;
+  if (place.lane >= kerb || laneChange.to >= kerb) return null;
   return laneChange.ticksLeft * 2 <= LANE_CHANGE_TICKS
     ? laneChange.to
     : place.lane;
 }
 
-function roomFrom(level: Level, heading: Heading, connectors: number): number {
+function roomFrom(level: Level, heading: Heading, reach: number): number {
   const { place } = heading;
   if (place.kind === "connector") {
     const connector = connectorOf(
       junctionOf(level, place.junctionId),
       place.id,
     );
+    const toEnd = connector.length - place.pos;
+    if (toEnd >= reach) return toEnd;
     const onto: Heading = {
       place: {
         kind: "segment",
@@ -53,17 +57,16 @@ function roomFrom(level: Level, heading: Heading, connectors: number): number {
       laneChange: null,
       exit: defaultExit(level, connector.to),
     };
-    return connector.length - place.pos + roomFrom(level, onto, connectors);
+    return toEnd + roomFrom(level, onto, reach - toEnd);
   }
   const toEnd = segmentOf(level, place.id).length - place.pos;
   const toLaneEnd = roomBeforeLaneEnd(level, heading, toEnd);
   if (toLaneEnd < toEnd) return toLaneEnd;
-  const lane = nearerLane(heading);
+  const lane = laneAcross(level, heading);
   if (lane === -1) return FAR;
   const ahead =
     lane === null ? null : connectorAhead(level, place.id, lane, heading.exit);
-  if (!ahead) return toEnd;
-  if (connectors === 0) return FAR;
+  if (!ahead || toEnd >= reach) return toEnd;
   const { junction, connector } = ahead;
   const onto: Heading = {
     place: {
@@ -75,11 +78,11 @@ function roomFrom(level: Level, heading: Heading, connectors: number): number {
     laneChange: null,
     exit: null,
   };
-  return toEnd + roomFrom(level, onto, connectors - 1);
+  return toEnd + roomFrom(level, onto, reach - toEnd);
 }
 
-export function roomAhead(level: Level, car: Heading): number {
-  return Math.min(FAR, roomFrom(level, car, LOOKAHEAD_CONNECTORS));
+export function roomAhead(level: Level, car: Heading, reach: number): number {
+  return Math.min(FAR, roomFrom(level, car, reach));
 }
 
 function moved(car: Car, by: number): Car {
@@ -94,7 +97,7 @@ function entered(car: Car, { junction, connector }: Ahead): Car {
     junctionId: junction.id,
     pos: 0,
   };
-  return { ...car, place, curveFault: null };
+  return { ...car, place };
 }
 
 function left(level: Level, car: Car, connector: Connector): Car {
@@ -109,7 +112,6 @@ function left(level: Level, car: Car, connector: Connector): Car {
     signal: "off",
     signalTicks: 0,
     exit: defaultExit(level, connector.to),
-    curveFault: null,
   };
 }
 
@@ -126,13 +128,13 @@ export function travel(
   level: Level,
   car: Car,
   distance: number,
-): { car: Car; crossings: Crossing[]; voided: boolean } {
-  const crossings: Crossing[] = [];
+): { car: Car; events: JunctionEvent[]; voided: boolean } {
+  const events: JunctionEvent[] = [];
   let next = car;
   let rest = distance;
   for (;;) {
     const { place } = next;
-    const spent = crossings.length >= MAX_CROSSINGS;
+    const spent = events.length >= MAX_CROSSINGS;
     if (place.kind === "connector") {
       const junction = junctionOf(level, place.junctionId);
       const connector = connectorOf(junction, place.id);
@@ -143,7 +145,7 @@ export function travel(
       }
       rest -= room;
       next = left(level, next, connector);
-      crossings.push({ kind: "leave", junction, connector });
+      events.push({ kind: "leave", junction, connector });
       continue;
     }
     const room = segmentOf(level, place.id).length - place.pos;
@@ -151,7 +153,7 @@ export function travel(
       next = moved(next, Math.min(rest, room));
       break;
     }
-    const lane = nearerLane(next);
+    const lane = laneAcross(level, next);
     const ahead =
       lane === null || lane === -1
         ? null
@@ -160,15 +162,15 @@ export function travel(
       next = moved(lane === -1 ? settleAtEnd(next) : next, room);
       break;
     }
-    crossings.push({
+    events.push({
       kind: "enter",
       ...ahead,
       signal: next.signal,
-      signalTicks: next.signalTicks,
+      signalTicks: Math.max(0, next.signalTicks - 1),
       changingLane: next.laneChange !== null,
     });
     rest -= room;
     next = entered(settleAtEnd(next), ahead);
   }
-  return { car: next, crossings, voided: ranOffOncoming(level, next) };
+  return { car: next, events, voided: ranOffOncoming(level, next) };
 }
