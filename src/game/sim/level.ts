@@ -81,3 +81,9 @@ export type Level = {
   goal: Range & { segmentId: number };
   guide: number[];
 };
+
+export function segmentOf(level: Level, id: number): Segment {
+  const segment = level.segments[id];
+  if (!segment) throw new Error(`no segment ${id}`);
+  return segment;
+}

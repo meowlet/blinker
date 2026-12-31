@@ -1,0 +1,55 @@
+import type { Command } from "./commands";
+import { segmentOf, type Level } from "./level";
+import type { BonusCode, PenaltyCode } from "./tuning";
+
+export type Place =
+  | { kind: "segment"; id: number; lane: number; pos: number }
+  | { kind: "connector"; id: number; junctionId: number; pos: number };
+
+export type Vehicle = { place: Place; speed: number };
+
+export type Car = Vehicle & {
+  signal: "off" | "left" | "right";
+  signalTicks: number;
+  laneChange: { to: number; ticksLeft: number } | null;
+  exit: number | null;
+  brakeTicks: number;
+  speedingTicks: number;
+};
+
+export type RunState = {
+  tick: number;
+  status: "running" | "delivered" | "crashed" | "voided" | "timedOut";
+  car: Car;
+  npcs: (Vehicle & { spawn: number; exitIndex: number })[];
+  held: Command[];
+  penalties: { code: PenaltyCode; tick: number }[];
+  bonuses: { code: BonusCode; tick: number }[];
+};
+
+export function initialState(level: Level): RunState {
+  const { segmentId, pos } = level.start;
+  return {
+    tick: 0,
+    status: "running",
+    car: {
+      place: {
+        kind: "segment",
+        id: segmentId,
+        lane: segmentOf(level, segmentId).lanes,
+        pos,
+      },
+      speed: 0,
+      signal: "off",
+      signalTicks: 0,
+      laneChange: null,
+      exit: null,
+      brakeTicks: 0,
+      speedingTicks: 0,
+    },
+    npcs: [],
+    held: [],
+    penalties: [],
+    bonuses: [],
+  };
+}
