@@ -19,7 +19,7 @@ Nhánh `feat/core-gameplay`, chưa push. Cách làm đã chọn: **subagent**. M
 | Task | Trạng thái | Commit |
 |---|---|---|
 | 1 | xong, đã soát | `7feba3d`, `67021ca` |
-| 2 | xong, đã soát, đã sửa theo kết quả soát; **bản sửa chưa được soát lại** | `19309e8`, `7820862`, `4d2abe9` |
+| 2 | xong, đã soát hai vòng, đã sửa | `19309e8`, `7820862`, `4d2abe9`, `ff35727` |
 | 3–15 | chưa bắt đầu | |
 
 Khác với phần mô tả task bên dưới, cần biết trước khi làm tiếp:
@@ -28,6 +28,7 @@ Khác với phần mô tả task bên dưới, cần biết trước khi làm ti
 - Hình của một đoạn (`shape`) là tim đường theo chiều đi; làn `l` lệch sang phải `(có dải phân cách ? 1 m : 0) + (l + 0,5) × 3,5 m`.
 - `id` của đoạn, nút và lối nối bằng chỉ số trong mảng; `yieldTo` và `conflicts` chứa id lối nối trong cùng nút.
 - Đường một làn vào vòng xuyến ở làn ngoài (làn 1).
+- `centreSolidM` có điểm cuối vượt quá đoạn thì được cắt về cuối đoạn (không ném lỗi), để nguồn viết được "liền tới cuối"; điểm đầu ngoài đoạn vẫn ném lỗi.
 - Một bản dựng thử của thị trấn (Task 11) đã qua `validateLevel`: tuyến 3443 m kể cả lối nối, N4 có 2 nhóm đèn (8/3/11 giây), N10 có 4 nhóm (4/2/18 giây).
 
 Việc để lại cho task sau:
