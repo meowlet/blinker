@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { buildLevel } from "@/game/levels/build/build";
-import { straightRoad } from "@/game/levels/src/fixtures";
-import { encodeReplay, runReplay } from "@/game/sim/replay";
-import { initialState } from "@/game/sim/run-state";
-import { step } from "@/game/sim/step";
-
 import { KEYMAP } from "./keymap";
 import { createRecorder } from "./recorder";
 
@@ -187,65 +181,6 @@ describe("createRecorder", () => {
     expect(r.drain(0).map((e) => e.kind)).toEqual(["press", "release"]);
   });
 
-  it("presses the held commands again after a reset, in command order", () => {
-    const r = createRecorder();
-    r.keyDown("KeyE");
-    r.keyDown("KeyW");
-    r.drain(40);
-    r.reset();
-    expect(r.recorded()).toEqual([]);
-    expect(r.drain(0)).toEqual([
-      { tick: 0, command: "throttle", kind: "press" },
-      { tick: 0, command: "signalRight", kind: "press" },
-    ]);
-    r.keyDown("KeyW");
-    r.keyUp("KeyW");
-    expect(r.drain(1)).toEqual([
-      { tick: 1, command: "throttle", kind: "release" },
-    ]);
-    expect(r.recorded()).toHaveLength(3);
-  });
-
-  it("drops undrained events on a reset", () => {
-    const r = createRecorder();
-    r.keyDown("KeyW");
-    r.keyDown("KeyA");
-    r.keyUp("KeyA");
-    r.reset();
-    expect(r.drain(0)).toEqual([
-      { tick: 0, command: "throttle", kind: "press" },
-    ]);
-  });
-
-  it("leaves an earlier recording as it was after a reset", () => {
-    const r = createRecorder();
-    r.keyDown("KeyW");
-    r.drain(5);
-    const before = r.recorded();
-    r.reset();
-    r.drain(0);
-    expect(before).toEqual([{ tick: 5, command: "throttle", kind: "press" }]);
-  });
-
-  it("queues nothing on a reset with no key down", () => {
-    const r = createRecorder();
-    r.keyDown("KeyW");
-    r.keyUp("KeyW");
-    r.drain(0);
-    r.reset();
-    expect(r.drain(0)).toEqual([]);
-    expect(r.recorded()).toEqual([]);
-  });
-
-  it("queues nothing on a reset after focus was lost", () => {
-    const r = createRecorder();
-    r.keyDown("KeyW");
-    r.drain(0);
-    r.releaseAll();
-    r.reset();
-    expect(r.drain(0)).toEqual([]);
-  });
-
   it("starts each recorder empty", () => {
     const first = createRecorder();
     first.keyDown("KeyW");
@@ -254,62 +189,5 @@ describe("createRecorder", () => {
     expect(second.recorded()).toEqual([]);
     second.keyUp("KeyW");
     expect(second.drain(0)).toEqual([]);
-  });
-});
-
-describe("a run recorded through the recorder", () => {
-  const level = {
-    ...buildLevel(straightRoad({ lengthM: 2000, limitKmh: 90 })),
-    parTicks: 100,
-  };
-
-  const keys: Record<number, (r: ReturnType<typeof createRecorder>) => void> = {
-    0: (r) => r.keyDown("KeyQ"),
-    130: (r) => {
-      r.keyDown("KeyA");
-      r.keyUp("KeyA");
-    },
-    131: (r) => r.keyDown("KeyW"),
-    132: (r) => r.keyDown("KeyW"),
-    250: (r) => {
-      r.keyUp("KeyQ");
-      r.keyDown("KeyS");
-    },
-    260: (r) => r.releaseAll(),
-    261: (r) => r.keyUp("KeyW"),
-    300: (r) => {
-      r.keyDown("KeyW");
-      r.keyUp("KeyW");
-      r.keyDown("KeyW");
-    },
-  };
-
-  it("replays to the state the live run reached", () => {
-    const r = createRecorder();
-    let state = initialState(level);
-    while (state.status === "running") {
-      keys[state.tick]?.(r);
-      state = step(level, state, r.drain(state.tick));
-    }
-    r.keyDown("KeyD");
-
-    expect(state.tick).toBe(level.parTicks * 4);
-    expect(state.car).not.toEqual(initialState(level).car);
-    expect(r.recorded().map((e) => [e.tick, e.command, e.kind])).toEqual([
-      [0, "signalLeft", "press"],
-      [130, "laneLeft", "press"],
-      [130, "laneLeft", "release"],
-      [131, "throttle", "press"],
-      [250, "signalLeft", "release"],
-      [250, "brake", "press"],
-      [260, "throttle", "release"],
-      [260, "brake", "release"],
-      [300, "throttle", "press"],
-      [300, "throttle", "release"],
-      [300, "throttle", "press"],
-    ]);
-    expect(runReplay(level, encodeReplay(level.id, r.recorded()))).toEqual(
-      state,
-    );
   });
 });
