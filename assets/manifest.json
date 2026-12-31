@@ -582,6 +582,38 @@
       "status": "draft"
     },
     {
+      "id": "icon-turn-left",
+      "file": "ui/turn-left.svg",
+      "widthM": 0.32,
+      "lengthM": 0.32,
+      "anchor": [0.5, 0.5],
+      "status": "draft"
+    },
+    {
+      "id": "icon-turn-right",
+      "file": "ui/turn-right.svg",
+      "widthM": 0.32,
+      "lengthM": 0.32,
+      "anchor": [0.5, 0.5],
+      "status": "draft"
+    },
+    {
+      "id": "icon-turn-roundabout",
+      "file": "ui/turn-roundabout.svg",
+      "widthM": 0.32,
+      "lengthM": 0.32,
+      "anchor": [0.5, 0.5],
+      "status": "draft"
+    },
+    {
+      "id": "icon-turn-uturn",
+      "file": "ui/turn-uturn.svg",
+      "widthM": 0.32,
+      "lengthM": 0.32,
+      "anchor": [0.5, 0.5],
+      "status": "draft"
+    },
+    {
       "id": "icon-voided",
       "file": "ui/voided.svg",
       "widthM": 0.32,

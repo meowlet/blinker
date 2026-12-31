@@ -130,6 +130,8 @@ Shown in the DOM as plain images (`<img>` from `public/assets/ui/`), so their me
 - **End states** (`delivered`, `crashed`, `voided`, `timed-out`) have no tile; they sit on the result sheet's header.
 - **Glyphs** (`star-*`, `signal-*`, `chevron`, `key-*`): one shape each; a state that CSS used to tint is a second file
   (`signal-left.svg` off, `signal-left-on.svg` lit).
+- **Turn arrows** (`turn-*`): the arrow of a direction sign, `line` white with no outline, drawn for the blue plate of the
+  next-turn hint. The shaft is 5 units wide and enters from the bottom edge, the way the car arrives.
 - Offences that a road sign already stands for use the official sign from `signs/` and have no icon here: speed limit
   (`p-127-*`), no entry (`p-102`), no stopping (`p-130`).
 - Every scene must read at 28 px. No `transform`: a rotated part is drawn with its coordinates already rotated.
