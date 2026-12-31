@@ -117,13 +117,20 @@ describe("a spawn just past a crossroads", () => {
   const NORTH_OUT = 4;
   const LINE = segmentOf(plain, SOUTH_IN).length;
 
-  function appearsAt(exit: number, backM: number, speedKmh = 40): number {
+  function appearsAt(
+    exit: number,
+    backM: number,
+    speedKmh = 40,
+    o: { lane?: number; spawnKmh?: number; place?: Place } = {},
+  ): number {
     const placed = withNpcs(plain, initialState(plain), [
       {
         segmentId: SOUTH_IN,
         pos: LINE - metres(backM),
         kmh: speedKmh,
         exits: [exit],
+        lane: o.lane ?? 0,
+        ...(o.place && { place: o.place }),
       },
     ]);
     const level: Level = {
@@ -135,7 +142,7 @@ describe("a spawn just past a crossroads", () => {
           segmentId: NORTH_OUT,
           lane: 0,
           pos: metres(5),
-          mkmh: kmh(40),
+          mkmh: kmh(o.spawnKmh ?? 40),
           exits: [],
         },
       ],
@@ -147,6 +154,23 @@ describe("a spawn just past a crossroads", () => {
     }
     return -1;
   }
+
+  it("is not held by a vehicle that comes out into the lane beside it", () => {
+    expect(appearsAt(2, 3, 60, { lane: 1 })).toBe(0);
+    const beside: Place = { kind: "connector", junctionId: 0, id: 6, pos: 0 };
+    const inLane: Place = { ...beside, id: 2 };
+    expect(appearsAt(2, 3, 60, { lane: 1, place: beside })).toBe(0);
+    expect(appearsAt(2, 3, 60, { place: inLane })).toBeGreaterThan(0);
+  });
+
+  it("is held only for the stopping distance when the vehicle behind is the faster one", () => {
+    const quick = appearsAt(2, 3, 60, { spawnKmh: 60 });
+    const slow = appearsAt(2, 3, 60, { spawnKmh: 20 });
+    expect(quick).toBeGreaterThan(60);
+    expect(appearsAt(2, 25, 60, { spawnKmh: 60 })).toBeGreaterThan(0);
+    expect(appearsAt(2, 25, 60, { spawnKmh: 20 })).toBe(0);
+    expect(slow).toBeGreaterThan(60);
+  });
 
   it("is not held by a vehicle that turns off to another road", () => {
     expect(appearsAt(1, 3, 60)).toBe(0);
