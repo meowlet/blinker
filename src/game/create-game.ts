@@ -123,10 +123,8 @@ function start(
   function setPaused(next: boolean): void {
     if (paused === next) return;
     paused = next;
-    if (paused) {
-      recorder.releaseAll();
-      app.ticker.stop();
-    } else app.ticker.start();
+    if (paused) app.ticker.stop();
+    else app.ticker.start();
     events.onPause(paused);
   }
 
@@ -154,14 +152,18 @@ function start(
   const togglePause = () => {
     if (paused || state.status === "running") setPaused(!paused);
   };
-  const onVisibility = () => {
-    if (document.visibilityState === "hidden" && state.status === "running")
-      setPaused(true);
+  const pauseRun = () => {
+    if (state.status === "running") setPaused(true);
   };
+  const onVisibility = () => {
+    if (document.visibilityState === "hidden") pauseRun();
+  };
+  window.addEventListener("blur", pauseRun);
   document.addEventListener("visibilitychange", onVisibility);
-  release.beforeApp.push(() =>
-    document.removeEventListener("visibilitychange", onVisibility),
-  );
+  release.beforeApp.push(() => {
+    window.removeEventListener("blur", pauseRun);
+    document.removeEventListener("visibilitychange", onVisibility);
+  });
   release.beforeApp.push(
     bindKeyboard(recorder, {
       onRestart: restart,

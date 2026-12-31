@@ -10,6 +10,7 @@ test("the game mounts with its hud and the car speeds up while W is held", async
   });
 
   await page.goto("/");
+  await expect(page.locator(".stage")).toHaveAttribute("data-ready", "true");
 
   const speed = page.getByTestId("hud-speed");
   await expect(page.locator(".stage-canvas canvas")).toBeVisible();

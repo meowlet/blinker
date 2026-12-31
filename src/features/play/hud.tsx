@@ -1,14 +1,9 @@
-"use client";
-
-import { useEffect, useState } from "react";
-
 import type { Hud as HudValues } from "@/game/hud";
-import { PENALTY_SECONDS, type PenaltyCode } from "@/game/sim/tuning";
+import { BONUS_SECONDS, PENALTY_SECONDS } from "@/game/sim/tuning";
 
+import { clockText } from "./format";
 import { KeysLegend } from "./keys-legend";
-import { clockText, PENALTY_TEXT } from "./penalty-text";
-
-const FLASH_MS = 3000;
+import { BONUS_TEXT, PENALTY_TEXT } from "./penalty-text";
 
 const SIGNAL_TEXT: Record<HudValues["signal"], string> = {
   off: "Xi nhan tắt",
@@ -23,27 +18,22 @@ export const IDLE_HUD: HudValues = {
   penaltySeconds: 0,
   penaltyCount: 0,
   lastPenalty: null,
+  bonusCount: 0,
+  lastBonus: null,
   signal: "off",
 };
 
-function PenaltyFlash({ code }: { code: PenaltyCode }) {
-  const [shown, setShown] = useState(true);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setShown(false), FLASH_MS);
-    return () => clearTimeout(timer);
-  }, []);
-
-  return shown ? (
-    <span className="hud-flash-text">
-      {PENALTY_TEXT[code]} +{PENALTY_SECONDS[code]} giây
-    </span>
-  ) : null;
-}
-
-export function Hud({ hud }: { hud: HudValues }) {
+export function Hud({
+  hud,
+  paused,
+  inert,
+}: {
+  hud: HudValues;
+  paused: boolean;
+  inert: boolean;
+}) {
   return (
-    <div className="hud">
+    <div className="hud" data-paused={paused} inert={inert}>
       <div className="hud-panel hud-drive">
         <span
           className="hud-signal"
@@ -94,8 +84,20 @@ export function Hud({ hud }: { hud: HudValues }) {
       </dl>
 
       <output className="hud-flash">
+        {hud.lastBonus === null ? null : (
+          <span
+            key={`bonus-${hud.bonusCount}`}
+            className="hud-flash-text"
+            data-bonus
+          >
+            {BONUS_TEXT[hud.lastBonus]} −{BONUS_SECONDS[hud.lastBonus]} giây
+          </span>
+        )}
         {hud.lastPenalty === null ? null : (
-          <PenaltyFlash key={hud.penaltyCount} code={hud.lastPenalty} />
+          <span key={`penalty-${hud.penaltyCount}`} className="hud-flash-text">
+            {PENALTY_TEXT[hud.lastPenalty]} +{PENALTY_SECONDS[hud.lastPenalty]}{" "}
+            giây
+          </span>
         )}
       </output>
 

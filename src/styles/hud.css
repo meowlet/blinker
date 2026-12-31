@@ -1,9 +1,6 @@
 .hud {
   position: absolute;
   inset: 0;
-  padding: max(12px, env(safe-area-inset-top))
-    max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom))
-    max(12px, env(safe-area-inset-left));
   font-size: clamp(14px, 2.2vmin, 18px);
   pointer-events: none;
 }
@@ -22,7 +19,7 @@
 
 .hud-unit {
   color: var(--color-muted);
-  font-size: 0.8em;
+  font-size: max(12px, 0.8em);
 }
 
 .hud-drive {
@@ -42,7 +39,7 @@
 }
 
 .hud-speed .hud-unit {
-  font-size: 0.4em;
+  font-size: max(12px, 0.4em);
   font-weight: 400;
 }
 
@@ -90,7 +87,7 @@
 
 .hud-score dt {
   color: var(--color-muted);
-  font-size: 0.8em;
+  font-size: max(12px, 0.8em);
 }
 
 .hud-score dd {
@@ -107,8 +104,8 @@
   position: absolute;
   inset: auto 0 max(14px, 5%);
   display: flex;
-  justify-content: center;
-  margin: 0;
+  flex-direction: column;
+  align-items: center;
 }
 
 .hud-flash-text {
@@ -116,16 +113,28 @@
   border: 2px solid var(--color-danger);
   border-radius: 999px;
   background: var(--color-panel);
+  max-height: 3em;
+  margin-top: 6px;
   font-size: 1.15em;
   font-weight: 600;
-  animation: hud-pop 0.25s ease-out;
+  animation:
+    hud-pop 0.25s ease-out,
+    hud-expire 3s step-end forwards;
+}
+
+.hud-flash-text[data-bonus] {
+  border-color: var(--color-good);
+}
+
+.hud[data-paused="true"] :is(.hud-flash-text, .hud-signal) {
+  animation-play-state: paused;
 }
 
 .hud-keys {
   inset: auto 12px 12px auto;
   padding: 6px 10px;
   color: var(--color-muted);
-  font-size: 0.8em;
+  font-size: max(12px, 0.8em);
 }
 
 .hud-keys-toggle {
@@ -136,11 +145,6 @@
   font: inherit;
   cursor: pointer;
   pointer-events: auto;
-}
-
-.hud-keys-toggle:focus-visible {
-  outline: 2px solid var(--color-warn);
-  outline-offset: 2px;
 }
 
 .hud-keys ul {
@@ -170,9 +174,22 @@
   }
 }
 
+@keyframes hud-expire {
+  to {
+    max-height: 0;
+    margin: 0;
+    padding-block: 0;
+    border-width: 0;
+    visibility: hidden;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .hud-signal[data-on="true"],
-  .hud-flash-text {
+  .hud-signal[data-on="true"] {
     animation: none;
+  }
+
+  .hud-flash-text {
+    animation: hud-expire 3s step-end forwards;
   }
 }

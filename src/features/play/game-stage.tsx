@@ -32,35 +32,42 @@ export function GameStage() {
   const [end, setEnd] = useState<RunEnd | null>(null);
   const [paused, setPaused] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return undefined;
     let live = true;
 
-    const ready = Promise.all([import("@/game/create-game"), loadTown()]).then(
-      ([{ createGame }, level]) =>
-        createGame(host, level, {
-          onHud: (next) => {
-            if (live) setHud(next);
-          },
-          onEnd: (next) => {
-            if (!live) return;
-            setEnd(next);
-            if (process.env.NODE_ENV !== "production")
-              Object.assign(window, { __lastReplay: next.replay });
-          },
-          onPause: (next) => {
-            if (live) setPaused(next);
-          },
-          onRestart: () => {
-            if (live) setEnd(null);
-          },
-        }),
+    const game: Promise<Game | null> = Promise.all([
+      import("@/game/create-game"),
+      loadTown(),
+    ]).then(([{ createGame }, level]) =>
+      live
+        ? createGame(host, level, {
+            onHud: (next) => {
+              if (live) setHud(next);
+            },
+            onEnd: (next) => {
+              if (!live) return;
+              setEnd(next);
+              if (process.env.NODE_ENV !== "production")
+                Object.assign(window, { __lastReplay: next.replay });
+            },
+            onPause: (next) => {
+              if (live) setPaused(next);
+            },
+            onRestart: () => {
+              if (live) setEnd(null);
+            },
+          })
+        : null,
     );
-    void ready.then(
-      (game) => {
-        if (live) gameRef.current = game;
+    void game.then(
+      (made) => {
+        if (!live || !made) return;
+        gameRef.current = made;
+        setReady(true);
       },
       () => {
         if (live) setFailed(true);
@@ -70,17 +77,17 @@ export function GameStage() {
     return () => {
       live = false;
       gameRef.current = null;
-      void ready.then(
-        (game) => game.destroy(),
+      void game.then(
+        (made) => made?.destroy(),
         () => undefined,
       );
     };
   }, []);
 
   return (
-    <main className="stage">
+    <main className="stage" data-ready={ready}>
       <div ref={hostRef} className="stage-canvas" />
-      <Hud hud={hud} />
+      <Hud hud={hud} paused={paused} inert={end !== null} />
       {paused && end === null ? (
         <output className="stage-paused">
           <strong>Tạm dừng</strong>

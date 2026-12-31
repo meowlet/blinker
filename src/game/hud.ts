@@ -6,7 +6,11 @@ import {
 } from "@/game/sim/level";
 import { limitAt } from "@/game/sim/rules";
 import type { Car, RunState } from "@/game/sim/run-state";
-import { PENALTY_SECONDS, type PenaltyCode } from "@/game/sim/tuning";
+import {
+  PENALTY_SECONDS,
+  type BonusCode,
+  type PenaltyCode,
+} from "@/game/sim/tuning";
 import { MKMH_PER_KMH, TICKS_PER_SECOND } from "@/game/sim/units";
 
 export type Hud = {
@@ -16,6 +20,8 @@ export type Hud = {
   penaltySeconds: number;
   penaltyCount: number;
   lastPenalty: PenaltyCode | null;
+  bonusCount: number;
+  lastBonus: BonusCode | null;
   signal: Car["signal"];
 };
 
@@ -37,6 +43,8 @@ export function hudOf(level: Level, state: RunState): Hud {
     penaltySeconds,
     penaltyCount: state.penalties.length,
     lastPenalty: state.penalties.at(-1)?.code ?? null,
+    bonusCount: state.bonuses.length,
+    lastBonus: state.bonuses.at(-1)?.code ?? null,
     signal: state.car.signal,
   };
 }
@@ -49,6 +57,8 @@ export function sameHud(a: Hud, b: Hud): boolean {
     a.penaltySeconds === b.penaltySeconds &&
     a.penaltyCount === b.penaltyCount &&
     a.lastPenalty === b.lastPenalty &&
+    a.bonusCount === b.bonusCount &&
+    a.lastBonus === b.lastBonus &&
     a.signal === b.signal
   );
 }

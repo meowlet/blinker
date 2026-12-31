@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type KeyboardEvent, type MouseEvent } from "react";
+import { useState, type MouseEvent } from "react";
 
 const KEYS: [string, string][] = [
   ["W", "ga"],
@@ -13,16 +13,12 @@ const KEYS: [string, string][] = [
   ["Esc", "tạm dừng"],
 ];
 
-export function keepFromGame(event: KeyboardEvent): void {
-  if (event.code === "Space" || event.code === "Enter") event.stopPropagation();
-}
-
 export function KeysLegend() {
   const [open, setOpen] = useState(true);
 
   function toggle(event: MouseEvent<HTMLButtonElement>): void {
     setOpen(!open);
-    if (event.detail > 0) event.currentTarget.blur();
+    event.currentTarget.blur();
   }
 
   return (
@@ -30,10 +26,10 @@ export function KeysLegend() {
       <button
         type="button"
         className="hud-keys-toggle"
+        tabIndex={-1}
         aria-expanded={open}
         aria-controls="hud-keys-list"
         onClick={toggle}
-        onKeyDown={keepFromGame}
       >
         Phím {open ? "▾" : "▸"}
       </button>

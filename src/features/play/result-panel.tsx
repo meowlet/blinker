@@ -1,43 +1,20 @@
 "use client";
 
-import type { KeyboardEvent } from "react";
+import { useRef, type KeyboardEvent, type MouseEvent } from "react";
 
 import type { RunEnd } from "@/game/create-game";
-import { BONUS_SECONDS, PENALTY_SECONDS } from "@/game/sim/tuning";
 
-import { keepFromGame } from "./keys-legend";
-import {
-  BONUS_TEXT,
-  END_TEXT,
-  PENALTY_TEXT,
-  secondsText,
-} from "./penalty-text";
+import { bonusLines, penaltyLines, secondsText } from "./format";
+import { END_TEXT } from "./penalty-text";
 
-const MS_PER_SECOND = 1000;
 const MAX_STARS = 3;
-
-type Line = { label: string; ms: number };
-
-function grouped<Code extends string>(
-  codes: readonly Code[],
-  text: Record<Code, string>,
-  seconds: Record<Code, number>,
-  sign: 1 | -1,
-): Line[] {
-  const counts = new Map<Code, number>();
-  for (const code of codes) counts.set(code, (counts.get(code) ?? 0) + 1);
-  return [...counts].map(([code, count]) => ({
-    label: count > 1 ? `${text[code]} ×${count}` : text[code],
-    ms: sign * count * seconds[code] * MS_PER_SECOND,
-  }));
-}
 
 function focus(node: HTMLButtonElement | null): void {
   node?.focus();
 }
 
-function holdFocus(event: KeyboardEvent): void {
-  if (event.code === "Tab") event.preventDefault();
+function activates(event: KeyboardEvent): boolean {
+  return event.code === "Space" || event.code === "Enter";
 }
 
 export function ResultPanel({
@@ -47,23 +24,31 @@ export function ResultPanel({
   end: RunEnd;
   onAgain: () => void;
 }) {
+  const armed = useRef(false);
   const { result } = end;
   if (result.status === "running") return null;
-  const lines = [
-    ...grouped(end.penalties, PENALTY_TEXT, PENALTY_SECONDS, 1),
-    ...grouped(end.bonuses, BONUS_TEXT, BONUS_SECONDS, -1),
-  ];
+
+  function arm(event: KeyboardEvent): void {
+    if (!activates(event)) return;
+    event.stopPropagation();
+    if (!event.repeat) armed.current = true;
+  }
+
+  function again(event: MouseEvent): void {
+    if (event.detail === 0 && !armed.current) return;
+    armed.current = false;
+    onAgain();
+  }
 
   return (
-    <div className="result-backdrop">
-      <dialog
-        open
-        className="result"
-        aria-modal="true"
-        aria-labelledby="result-status"
-        data-status={result.status}
-        onKeyDown={holdFocus}
-      >
+    <dialog
+      open
+      className="result-backdrop"
+      aria-modal="true"
+      aria-labelledby="result-status"
+      data-status={result.status}
+    >
+      <div className="result">
         <h2 id="result-status" data-testid="result-status">
           {END_TEXT[result.status]}
         </h2>
@@ -79,32 +64,43 @@ export function ResultPanel({
         <dl className="result-lines">
           <div>
             <dt>Thời gian</dt>
-            <dd>{secondsText(result.timeMs)}</dd>
+            <dd data-testid="result-time">{secondsText(result.timeMs)}</dd>
           </div>
-          {lines.map(({ label, ms }) => (
-            <div key={label} className="result-line" data-bonus={ms < 0}>
+          {penaltyLines(end.penalties).map(({ label, ms }) => (
+            <div key={label} className="result-line">
               <dt>{label}</dt>
-              <dd>
-                {ms < 0 ? "" : "+"}
-                {secondsText(ms)}
-              </dd>
+              <dd data-testid="result-penalty">+{secondsText(ms)}</dd>
+            </div>
+          ))}
+          {bonusLines(end.bonuses).map(({ label, ms }) => (
+            <div key={label} className="result-line" data-bonus>
+              <dt>{label}</dt>
+              <dd>{secondsText(ms)}</dd>
             </div>
           ))}
           <div className="result-total">
             <dt>Tổng</dt>
-            <dd data-testid="result-total">{secondsText(result.totalMs)}</dd>
+            <dd data-testid="result-total">
+              {result.status === "delivered"
+                ? secondsText(result.totalMs)
+                : "Không tính điểm"}
+            </dd>
           </div>
         </dl>
         <button
           ref={focus}
           type="button"
           className="result-again"
-          onClick={onAgain}
-          onKeyDown={keepFromGame}
+          onClick={again}
+          onKeyDown={arm}
+          onBlur={(event) => {
+            armed.current = false;
+            event.currentTarget.focus();
+          }}
         >
           Chơi lại <kbd>R</kbd>
         </button>
-      </dialog>
-    </div>
+      </div>
+    </dialog>
   );
 }

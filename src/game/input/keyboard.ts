@@ -24,6 +24,10 @@ export function bindKeyboard(
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (isEditable(event.target)) return;
+    if (event.code === "Tab") {
+      event.preventDefault();
+      return;
+    }
     if (event.code === "KeyR" || event.code === "Escape") {
       event.preventDefault();
       if (event.repeat) return;
