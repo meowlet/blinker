@@ -71,6 +71,30 @@ describe("readReplay", () => {
     expect(() => readReplay(parsed(change))).toThrow(ReplayError);
   });
 
+  it("takes as many events as the cap allows and no more", () => {
+    const rows = replay.events.length;
+    expect(readReplay(parsed(), rows)).toEqual(replay);
+    expect(() => readReplay(parsed(), rows - 1)).toThrow(
+      "more events than allowed",
+    );
+  });
+
+  it("refuses 1.5 million rows over the cap without reading one of them", () => {
+    let read = 0;
+    const rows = Array.from({ length: 1_500_000 }, () => [0, 0, 1]);
+    const events = new Proxy(rows, {
+      get(target, key, receiver) {
+        if (typeof key === "string" && /^\d+$/.test(key)) read++;
+        const value: unknown = Reflect.get(target, key, receiver);
+        return value;
+      },
+    });
+    expect(() => readReplay({ ...replay, events }, 1_000_000)).toThrow(
+      ReplayError,
+    );
+    expect(read).toBe(0);
+  });
+
   it("leaves the order of ticks and the commands to runReplay", () => {
     const read = readReplay(
       parsed({

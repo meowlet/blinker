@@ -36,7 +36,10 @@ function isRow(row: unknown): row is Replay["events"][number] {
   );
 }
 
-export function readReplay(value: unknown): Replay {
+export function readReplay(
+  value: unknown,
+  maxEvents = Number.POSITIVE_INFINITY,
+): Replay {
   if (
     typeof value !== "object" ||
     value === null ||
@@ -55,6 +58,8 @@ export function readReplay(value: unknown): Replay {
     throw new ReplayError("the seed is not a whole number");
   const rows: unknown = events;
   if (!Array.isArray(rows)) throw new ReplayError("events is not a list");
+  if (rows.length > maxEvents)
+    throw new ReplayError("more events than allowed");
   const list: unknown[] = rows;
   if (!list.every(isRow))
     throw new ReplayError("an event is not [tick, command, kind]");
