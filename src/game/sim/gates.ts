@@ -1,6 +1,8 @@
 import { connectorUnder, inLane, related, type Body } from "./collision";
+import { connectorAhead, defaultExit } from "./exits";
 import type { Connector, Junction, Level } from "./level";
-import { YIELD_GAP_TICKS } from "./tuning";
+import { lightAt } from "./lights";
+import { CAR_LENGTH, FOLLOW_GAP, YIELD_GAP_TICKS } from "./tuning";
 import { brakeDistance } from "./units";
 
 export type Others = readonly (Body | undefined)[];
@@ -90,6 +92,38 @@ export function mustYield(
       place.junctionId === junction.id &&
       yieldTo.includes(place.id);
     return onOne || arrives(level, junction, yieldTo, other, gapTicks);
+  });
+}
+
+export function standsFirst(
+  level: Level,
+  junction: Junction,
+  { yieldTo }: Connector,
+  others: Others,
+  self: number,
+  tick: number,
+): boolean {
+  if (yieldTo.length === 0 || junction.lights === null) return false;
+  return others.some((other, n) => {
+    if (!other || n === self) return false;
+    const { place } = other;
+    if (place.kind !== "segment") return false;
+    const road = level.segments[place.id];
+    if (!road || road.to !== junction.id) return false;
+    if (road.length - place.pos > CAR_LENGTH + FOLLOW_GAP) return false;
+    if (lightAt(junction, place.id, tick) === "red") return false;
+    const exit = other.exit ?? defaultExit(level, place.id);
+    const ahead = connectorAhead(level, place.id, place.lane, exit);
+    if (!ahead || !yieldTo.includes(ahead.connector.id)) return false;
+    return !others.some(
+      (front, m) =>
+        front !== undefined &&
+        m !== n &&
+        front.place.kind === "segment" &&
+        front.place.id === place.id &&
+        front.place.lane === place.lane &&
+        front.place.pos > place.pos,
+    );
   });
 }
 

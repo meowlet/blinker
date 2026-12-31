@@ -13,6 +13,7 @@ import { POS_PER_METRE } from "./units";
 export type Body = Pick<Vehicle, "place" | "speed"> & {
   via?: number | null;
   laneChange?: Car["laneChange"];
+  exit?: number | null;
 };
 
 type Point = readonly [number, number];

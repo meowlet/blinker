@@ -1,7 +1,13 @@
 import { frontOn, type Body } from "./collision";
 import { walkersAhead } from "./crossings";
 import { connectorAhead, type Ahead } from "./exits";
-import { boxTaken, crossedByCommitted, mustYield, type Others } from "./gates";
+import {
+  boxTaken,
+  crossedByCommitted,
+  mustYield,
+  standsFirst,
+  type Others,
+} from "./gates";
 import { segmentOf, type Level } from "./level";
 import { lightAt, watchYellow } from "./lights";
 import { FAR, roomAhead, travel, type Driver, type Hazards } from "./path";
@@ -79,7 +85,8 @@ function shut(
   return (
     boxTaken(level, junction, connector, others, self) ||
     crossedByCommitted(level, junction, connector, others, self, brake) ||
-    mustYield(level, junction, connector, others, self, NPC_YIELD_GAP_TICKS)
+    mustYield(level, junction, connector, others, self, NPC_YIELD_GAP_TICKS) ||
+    standsFirst(level, junction, connector, others, self, tick)
   );
 }
 
@@ -175,11 +182,15 @@ export function moveTraffic(
   const { npcs, waiting } = state;
   const due = level.traffic.some((spawn) => spawn.tick === tick);
   if (npcs.length === 0 && waiting.length === 0 && !due) return state;
-  const others: (Body | undefined)[] = [car, ...npcs];
+  const routed = (npc: Npc): Body => ({
+    ...npc,
+    exit: level.traffic[npc.spawn]?.exits[npc.exitIndex] ?? null,
+  });
+  const others: (Body | undefined)[] = [car, ...npcs.map(routed)];
   const next: Npc[] = [];
   npcs.forEach((npc, n) => {
     const after = moved(level, npc, others, n + 1, tick);
-    others[n + 1] = after ?? undefined;
+    others[n + 1] = after ? routed(after) : undefined;
     if (after) next.push(after);
   });
   if (waiting.length === 0 && !due) return { npcs: next, waiting };
