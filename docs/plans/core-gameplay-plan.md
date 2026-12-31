@@ -14,7 +14,7 @@
 
 ## Tiến độ (cập nhật 2026-12-31)
 
-Nhánh `feat/core-gameplay`, chưa push. Cách làm đã chọn: **subagent**. Mỗi task một agent làm, rồi một agent khác soát (chỉ đọc), rồi sửa theo kết quả soát; xong mới sang task kế.
+Nhánh `feat/core-gameplay`, push lên `origin` sau mỗi task. Cách làm đã chọn: **subagent**. Mỗi task một agent làm, rồi một agent khác soát (chỉ đọc), rồi sửa theo kết quả soát; xong mới sang task kế.
 
 | Task | Trạng thái | Commit |
 |---|---|---|
@@ -26,12 +26,45 @@ Nhánh `feat/core-gameplay`, chưa push. Cách làm đã chọn: **subagent**. M
 | 6 | xong, đã soát, đã sửa | `b769596`, `e82fd16`, `aad58cb` |
 | 7 | xong, đã soát, đã sửa | `12e8205`, `c343800` |
 | 8 | xong, đã soát, đã sửa | `39e1a94`, `5b4059b`, `7120bf2`, `b8dc84d` |
-| 9–10 | chưa bắt đầu | |
+| 9 | xong, đã soát, đã sửa | `0b3320e`, `59141fa`, `05da73e`, `63f2024`, `6f2ea70` |
+| 10 | xong, đã soát, đã sửa | `1688b07`, `67962b1`, `488302b`, `00756f4`, `7523e95`, `354c6fd`, `156b357` |
+| 8–10, lượt sửa gộp sau ba vòng soát | xong (typecheck, lint sạch; 92 file / 996 test; e2e 14 qua) | `9f7a391`, `12be8f9`, `329acca`, `7652c51`, `dbc49a3`, `648e705`, `f095958`, `595dd77`, `d881786`, `5d56538`, `703062a`, `c047fd6`, `40af6ba` |
 | 11 | xong, đã soát, đã sửa | `5735b7c`, `4f10cad` |
 | 12 | xong, đã soát, đã sửa | `9ab29b8`, `40f2db3` |
 | 13 | xong, đã soát, đã sửa; đèn đã sáng, xe khác đã có chỗ vẽ, chưa vẽ người đi bộ | `ebb7abd`, `09024ee`, `79eb76c` |
 | 14 | xong, đã soát, đã sửa | `99fa026`, `7c4e2b2` |
 | 15 | chưa bắt đầu | |
+
+### Task 9–10 và lượt sửa gộp: điều cần biết
+
+Đã đổi so với mô tả task:
+
+- `sim/crossings.ts` (pha `clear | waiting | crossing`), `sim/kerb.ts`, `sim/spawns.ts`, `levels/checks/{crossings,kerbs,lights}.ts`, `render/{walkers-view,walker-look,sign-places}.ts`; trình dựng ném đúng lỗi của `validateLevel`.
+- Giao hàng: tốc độ 0, không đang chuyển làn, ở làn lề của đoạn đích, `goal.from <= pos <= goal.to`. Thứ tự kết thúc: hủy đơn → va chạm → đã giao → hết giờ. Trên lề tốc độ bị chặn ở 20 km/h.
+- Nút N10 đổi giờ đèn: xanh 3 s, vàng 3 s (chu kỳ vẫn 1440 bước). Bản đồ bị từ chối nếu đèn vàng ngắn hơn quãng cần để xe không kịp dừng đi qua vạch (166 bước ở 50 km/h).
+- Lượt chạy đúng luật trên thị trấn thử: 18555 bước (309,25 s), 0 lỗi, thưởng −4 s, tổng 305,25 s, 3 sao. Mọi kiểu phạm luật đã thử đều cho tổng xấu hơn (326–456 s).
+- `SIM_VERSION` vẫn là 1 dù luật đã đổi; bắt đầu đếm ở Task 15.
+
+**Cần duyệt (khác plan hoặc tự quyết):**
+
+- `SPEEDING` lặp lại mỗi `SPEEDING_REPEAT_TICKS = 300` bước khi vẫn còn quá tốc độ. Không lặp thì chạy quá 30–40 km/h cho tổng tốt hơn chạy đúng luật.
+- `NO_YIELD` ở vạch sang đường: miễn khi xe không thể dừng kịp (xét ở tốc độ không quá giới hạn cộng biên); chỉ xét lúc đi vào vạch; va chạm khi đi vào lúc có người đang sang.
+- Luật nhường đường ở vạch sang đường chưa đối chiếu văn bản luật (mục 9 của bản thiết kế) nhưng đã thành lỗi phạt.
+- Lối rẽ trái và quay đầu nhường lối đi thẳng, rẽ phải từ nhánh khác (39 trên 104 lối nối của thị trấn có `yieldTo`).
+- Xe khác: chỉ qua đèn vàng khi không dừng kịp và tới vạch trước khi đèn đỏ; nhường xe đứng đầu ở vạch đèn không đỏ (`standsFirst`, chỉ ở nút có đèn); xe mới bị giữ lại khi có xe phía sau quá gần (khoảng 79 m ở 60 km/h).
+- Biển nhường đường chỉ vẽ ở nhánh không đèn có lối đi thẳng hoặc rẽ phải phải nhường (thị trấn: đoạn 10, 13, 15, 17, 18). Người đi bộ vẽ bán kính 0,95 m, lớn hơn thật.
+
+**Còn tồn, xem khi chơi thử:**
+
+- Vào vòng xuyến ở 20 km/h sát xe đang trong vòng vẫn va chạm theo hình học, không có `NO_YIELD`.
+- Rời lề cách cuối lề cấm dừng dưới khoảng 0,2 m vẫn bị `BAD_STOP`; hủy rời lề sau nửa đường mà không nhích xe thì bị `BAD_STOP` lần hai.
+- Xe người chơi đỗ ở vạch đèn xanh giữ chân xe ngược chiều rẽ trái suốt pha xanh đó.
+- Khe nhường `NPC_YIELD_GAP_TICKS = 300` có thể làm xe nhường chờ rất lâu khi dòng xe dày; không có pha đỏ toàn bộ.
+- Nhường ở vạch sang đường gần như không lợi về điểm; tốc độ trên lề là trượt dần về 20 km/h.
+- `scoreRun` vẫn cho tổng với lượt không giao được: route nộp điểm chỉ được xếp hạng lượt `delivered`.
+- Hình xe đang xoay quanh mũi xe; bảng kết quả làm tròn tới phần mười trong khi đồng hồ làm tròn xuống.
+
+**Ghi cho Task 15:** replay mẫu lấy từ `fly(town, (s) => pilot(town, s, LAWFUL)).events` qua `encodeReplay`; bản phạm luật `{ lights: false, signals: false, overKmh: 20 }`; trong lượt đúng luật không xe nào của thị trấn gặp vạch sang đường và nhiều điểm xung đột không có xe tranh, nên cần canh lại giờ xe; chưa có cách đưa replay vào trang.
 
 Thứ tự làm đã đổi để chơi thử được sớm: sau Task 6 làm Task 11, 12, 13, rồi quay lại Task 7–10 (và bổ sung phần vẽ đèn, xe khác, người đi bộ vào Task 13), sau đó Task 14, 15.
 
