@@ -20,7 +20,7 @@
   },
   "overrides": [
     {
-      "files": ["src/game/sim/**", "src/game/loop/**"],
+      "files": ["src/game/sim/**", "src/game/loop/**", "src/game/input/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -37,7 +37,7 @@
                   "next/*",
                   "@supabase/*"
                 ],
-                "message": "The simulation is plain TypeScript: no renderer, UI or network imports."
+                "message": "The simulation and its input are plain TypeScript: no renderer, UI or network imports."
               }
             ]
           }

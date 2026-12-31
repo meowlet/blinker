@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import { buildLevel } from "@/game/levels/build/build";
 import { straightRoad } from "@/game/levels/src/fixtures";
-import { COMMANDS } from "@/game/sim/commands";
 import { encodeReplay, runReplay } from "@/game/sim/replay";
 import { initialState } from "@/game/sim/run-state";
 import { step } from "@/game/sim/step";
@@ -11,8 +10,18 @@ import { KEYMAP } from "./keymap";
 import { createRecorder } from "./recorder";
 
 describe("KEYMAP", () => {
-  it("gives every command exactly one key", () => {
-    expect(Object.values(KEYMAP).toSorted()).toEqual([...COMMANDS].toSorted());
+  it("binds the keys of the design", () => {
+    expect(KEYMAP).toEqual({
+      KeyW: "throttle",
+      KeyS: "brake",
+      Space: "emergencyBrake",
+      KeyQ: "signalLeft",
+      KeyE: "signalRight",
+      KeyA: "laneLeft",
+      KeyD: "laneRight",
+      ArrowLeft: "exitLeft",
+      ArrowRight: "exitRight",
+    });
   });
 });
 
@@ -154,6 +163,87 @@ describe("createRecorder", () => {
     expect(r.drain(2)).toEqual([
       { tick: 2, command: "throttle", kind: "press" },
     ]);
+  });
+
+  it("ignores a repeat that follows a release of another key", () => {
+    const r = createRecorder();
+    r.keyDown("KeyW");
+    r.keyDown("KeyS");
+    r.keyUp("KeyS");
+    r.keyDown("KeyW");
+    r.drain(0);
+    expect(r.recorded().map((e) => [e.command, e.kind])).toEqual([
+      ["throttle", "press"],
+      ["brake", "press"],
+      ["brake", "release"],
+    ]);
+  });
+
+  it("ignores a second release of the same key", () => {
+    const r = createRecorder();
+    r.keyDown("KeyW");
+    r.keyUp("KeyW");
+    r.keyUp("KeyW");
+    expect(r.drain(0).map((e) => e.kind)).toEqual(["press", "release"]);
+  });
+
+  it("presses the held commands again after a reset, in command order", () => {
+    const r = createRecorder();
+    r.keyDown("KeyE");
+    r.keyDown("KeyW");
+    r.drain(40);
+    r.reset();
+    expect(r.recorded()).toEqual([]);
+    expect(r.drain(0)).toEqual([
+      { tick: 0, command: "throttle", kind: "press" },
+      { tick: 0, command: "signalRight", kind: "press" },
+    ]);
+    r.keyDown("KeyW");
+    r.keyUp("KeyW");
+    expect(r.drain(1)).toEqual([
+      { tick: 1, command: "throttle", kind: "release" },
+    ]);
+    expect(r.recorded()).toHaveLength(3);
+  });
+
+  it("drops undrained events on a reset", () => {
+    const r = createRecorder();
+    r.keyDown("KeyW");
+    r.keyDown("KeyA");
+    r.keyUp("KeyA");
+    r.reset();
+    expect(r.drain(0)).toEqual([
+      { tick: 0, command: "throttle", kind: "press" },
+    ]);
+  });
+
+  it("leaves an earlier recording as it was after a reset", () => {
+    const r = createRecorder();
+    r.keyDown("KeyW");
+    r.drain(5);
+    const before = r.recorded();
+    r.reset();
+    r.drain(0);
+    expect(before).toEqual([{ tick: 5, command: "throttle", kind: "press" }]);
+  });
+
+  it("queues nothing on a reset with no key down", () => {
+    const r = createRecorder();
+    r.keyDown("KeyW");
+    r.keyUp("KeyW");
+    r.drain(0);
+    r.reset();
+    expect(r.drain(0)).toEqual([]);
+    expect(r.recorded()).toEqual([]);
+  });
+
+  it("queues nothing on a reset after focus was lost", () => {
+    const r = createRecorder();
+    r.keyDown("KeyW");
+    r.drain(0);
+    r.releaseAll();
+    r.reset();
+    expect(r.drain(0)).toEqual([]);
   });
 
   it("starts each recorder empty", () => {

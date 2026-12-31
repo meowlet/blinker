@@ -8,7 +8,8 @@ export type Recorder = {
   keyDown(code: string): void;
   keyUp(code: string): void;
   releaseAll(): void;
-  drain(tick: number): InputEvent[];
+  reset(): void;
+  drain(tick: number): readonly InputEvent[];
   recorded(): readonly InputEvent[];
 };
 
@@ -17,32 +18,35 @@ function commandOf(code: string): Command | undefined {
 }
 
 export function createRecorder(): Recorder {
-  const down = new Set<string>();
-  const events: InputEvent[] = [];
+  const down = new Set<Command>();
+  let events: InputEvent[] = [];
   let pending: Pending[] = [];
 
-  function isHeld(command: Command): boolean {
-    for (const code of down) if (KEYMAP[code] === command) return true;
-    return false;
+  function queueHeld(kind: InputEvent["kind"]): void {
+    for (const command of COMMANDS)
+      if (down.has(command)) pending.push({ command, kind });
   }
 
   return {
     keyDown(code) {
       const command = commandOf(code);
-      if (command === undefined || down.has(code)) return;
-      const held = isHeld(command);
-      down.add(code);
-      if (!held) pending.push({ command, kind: "press" });
+      if (command === undefined || down.has(command)) return;
+      down.add(command);
+      pending.push({ command, kind: "press" });
     },
     keyUp(code) {
       const command = commandOf(code);
-      if (command === undefined || !down.delete(code)) return;
-      if (!isHeld(command)) pending.push({ command, kind: "release" });
+      if (command === undefined || !down.delete(command)) return;
+      pending.push({ command, kind: "release" });
     },
     releaseAll() {
-      for (const command of COMMANDS)
-        if (isHeld(command)) pending.push({ command, kind: "release" });
+      queueHeld("release");
       down.clear();
+    },
+    reset() {
+      events = [];
+      pending = [];
+      queueHeld("press");
     },
     drain(tick) {
       const drained = pending.map((event) => ({ tick, ...event }));
