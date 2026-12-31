@@ -2,6 +2,7 @@ import { COMMANDS, type Command, type InputEvent } from "./commands";
 import { chooseExit } from "./exits";
 import { steerLanes } from "./lane-change";
 import type { Level } from "./level";
+import { watchYellow } from "./lights";
 import { roomAhead, travel } from "./path";
 import { checkRules, judgeCrossing } from "./rules";
 import type { RunState } from "./run-state";
@@ -34,7 +35,8 @@ export function step(
   if (state.status !== "running") return state;
   const { held, presses } = applyEvents(state.held, events);
   const hardStop = presses.includes("emergencyBrake") && state.car.speed > 0;
-  const chosen = chooseExit(level, state.car, presses);
+  const watched = watchYellow(level, state.car, state.tick);
+  const chosen = chooseExit(level, watched, presses);
   const steered = steerLanes(level, chosen, presses);
   const control = controlSpeed(steered.car, held, level.grip);
   const reach = Math.max(
@@ -49,7 +51,7 @@ export function step(
     Math.min(speed, room),
   );
   const crossed = moved.events.map((crossing) =>
-    judgeCrossing(level, crossing),
+    judgeCrossing(level, crossing, state.tick),
   );
   const judged = checkRules(level, moved.car);
   const codes: PenaltyCode[] = [

@@ -67,6 +67,14 @@ export function lightErrors(level: Level): string[] {
     const sound = cycles.size === 1 && !cycles.has(0);
     return [
       ...phases
+        .filter(
+          (phase) => phase.green <= 0 || phase.yellow < 0 || phase.red < 0,
+        )
+        .map(
+          (phase) =>
+            `the light for segment ${phase.segmentId} needs a green longer than 0 and no negative time`,
+        ),
+      ...phases
         .filter((phase) => phase.red > longest)
         .map(
           (phase) =>

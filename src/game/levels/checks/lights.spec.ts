@@ -18,6 +18,25 @@ describe("validateLevel lights", () => {
     ]);
   });
 
+  it("reports a green that is not positive and a negative yellow or red", () => {
+    const noGreen = broken((draft) => {
+      const phase = pick(phases(draft), 0);
+      phase.yellow += phase.green;
+      phase.green = 0;
+    });
+    expect(validateLevel(noGreen)).toEqual([
+      "junction 0: the light for segment 0 needs a green longer than 0 and no negative time",
+    ]);
+    const negative = broken((draft) => {
+      const phase = pick(phases(draft), 2);
+      phase.green += 240;
+      phase.yellow = -60;
+    });
+    expect(validateLevel(negative)).toEqual([
+      "junction 0: the light for segment 5 needs a green longer than 0 and no negative time",
+    ]);
+  });
+
   it("reports an incoming segment of a lit junction without a phase", () => {
     const level = broken((draft) => {
       phases(draft).splice(3, 1);

@@ -5,6 +5,7 @@ import {
   type Level,
   type Segment,
 } from "./level";
+import { lightAt } from "./lights";
 import type { JunctionEvent } from "./path";
 import type { Car, Place } from "./run-state";
 import {
@@ -83,6 +84,7 @@ function tooFastForCurve(level: Level, car: Car): boolean {
 export function judgeCrossing(
   level: Level,
   crossing: JunctionEvent,
+  tick: number,
 ): { codes: PenaltyCode[]; bonuses: BonusCode[] } {
   const { junction, connector } = crossing;
   if (crossing.kind === "leave") {
@@ -90,6 +92,10 @@ export function judgeCrossing(
     return { codes: barred ? ["NO_ENTRY"] : [], bonuses: [] };
   }
   const codes: PenaltyCode[] = connector.legal ? [] : ["WRONG_LANE"];
+  const light = lightAt(junction, connector.from, tick);
+  if (light === "red") codes.push("RED_LIGHT");
+  else if (light === "yellow" && crossing.couldStopOnYellow === true)
+    codes.push("YELLOW_LIGHT");
   const { turn } = connector;
   if (junction.roundabout) {
     const onRing = segmentOf(level, connector.from).ring;

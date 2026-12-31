@@ -19,6 +19,7 @@ export type JunctionEvent =
       signal: Car["signal"];
       signalTicks: number;
       changingLane: boolean;
+      couldStopOnYellow: boolean | null;
     }
   | { kind: "leave"; junction: Junction; connector: Connector };
 
@@ -97,7 +98,7 @@ function entered(car: Car, { junction, connector }: Ahead): Car {
     junctionId: junction.id,
     pos: 0,
   };
-  return { ...car, place };
+  return { ...car, place, couldStopOnYellow: null };
 }
 
 function left(level: Level, car: Car, connector: Connector): Car {
@@ -168,6 +169,7 @@ export function travel(
       signal: next.signal,
       signalTicks: Math.max(0, next.signalTicks - 1),
       changingLane: next.laneChange !== null,
+      couldStopOnYellow: next.couldStopOnYellow,
     });
     rest -= room;
     next = entered(settleAtEnd(next), ahead);
