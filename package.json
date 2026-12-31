@@ -15,6 +15,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "levels:build": "bun scripts/build-levels.ts",
+    "assets:build": "bun scripts/build-assets.ts",
     "db:start": "mise exec -- supabase start",
     "db:stop": "mise exec -- supabase stop",
     "db:status": "mise exec -- supabase status",
@@ -41,6 +42,7 @@
     "oxlint": "^1.100.0",
     "oxlint-tsgolint": "^7.1.2000",
     "prettier": "^3.10.3",
+    "svgo": "^4.1.0",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   },

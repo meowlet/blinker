@@ -3,5 +3,8 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
-  test: { include: ["src/**/*.spec.ts"], environment: "node" },
+  test: {
+    include: ["src/**/*.spec.ts", "scripts/**/*.spec.ts"],
+    environment: "node",
+  },
 });

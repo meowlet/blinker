@@ -1,0 +1,20 @@
+{
+  "assets": [
+    {
+      "id": "car-player",
+      "file": "vehicles/car-player.svg",
+      "widthM": 1.8,
+      "lengthM": 4.5,
+      "anchor": [0.5, 0],
+      "status": "draft"
+    },
+    {
+      "id": "car-npc",
+      "file": "vehicles/car-npc.svg",
+      "widthM": 1.8,
+      "lengthM": 4.5,
+      "anchor": [0.5, 0],
+      "status": "draft"
+    }
+  ]
+}
