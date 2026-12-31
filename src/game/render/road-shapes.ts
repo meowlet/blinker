@@ -49,7 +49,11 @@ export function laneEndM(segment: Segment, lane: number): number {
   return end;
 }
 
-function stations(segment: Segment, fromM: number, toM: number): number[] {
+export function stations(
+  segment: Segment,
+  fromM: number,
+  toM: number,
+): number[] {
   const marks = [fromM, toM];
   for (const at of vertexDistancesM(segment.shape))
     if (at > fromM && at < toM) marks.push(at);
