@@ -43,6 +43,18 @@ const LAMP_COLOR: Record<Light, number> = {
 };
 const LIGHTS: readonly Light[] = ["red", "yellow", "green"];
 
+function postFallbackSize(): { width: number; height: number } {
+  const { width, height } = sizeCm("signal-post");
+  return { width: POST_WIDTH, height: (POST_WIDTH * height) / width };
+}
+
+function postFallback(): GraphicsContext {
+  const { width, height } = postFallbackSize();
+  return new GraphicsContext()
+    .roundRect(-width / 2, -height / 2, width, height, width / 4)
+    .fill(COLOR.post);
+}
+
 export type SignsView = {
   readonly root: Container;
   setUpright(rotation: number, pixelsPerMetre: number): void;
@@ -77,6 +89,7 @@ export function createSignsView(
   const upright: Container[] = [];
   const lightPosts: LightPost[] = [];
   let fallback: Record<SignKind, GraphicsContext> | null = null;
+  let postBody: GraphicsContext | null = null;
 
   function stand(at: { x: number; y: number }, id: AssetId | null) {
     const sign = new Container();
@@ -109,7 +122,11 @@ export function createSignsView(
   }
 
   for (const spot of lightSpots(level)) {
-    const { sign } = stand(spot, "signal-post");
+    const { sign, drawn } = stand(spot, "signal-post");
+    if (!drawn) {
+      postBody ??= postFallback();
+      sign.addChild(new Graphics(postBody));
+    }
     const [red, yellow, green] = [-1, 0, 1].map((slot) => {
       const light = new Graphics(lamp);
       light.y = slot * LAMP_SPACING;
@@ -152,6 +169,7 @@ export function createSignsView(
     },
     destroy() {
       lamp.destroy();
+      postBody?.destroy();
       for (const context of Object.values(fallback ?? {})) context.destroy();
     },
   };
