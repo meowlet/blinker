@@ -20,7 +20,8 @@ Nhánh `feat/core-gameplay`, chưa push. Cách làm đã chọn: **subagent**. M
 |---|---|---|
 | 1 | xong, đã soát | `7feba3d`, `67021ca` |
 | 2 | xong, đã soát hai vòng, đã sửa | `19309e8`, `7820862`, `4d2abe9`, `ff35727` |
-| 3–15 | chưa bắt đầu | |
+| 3 | xong, đã soát, đã sửa | `80713dd`, `5fecb47` |
+| 4–15 | chưa bắt đầu | |
 
 Khác với phần mô tả task bên dưới, cần biết trước khi làm tiếp:
 
@@ -29,11 +30,19 @@ Khác với phần mô tả task bên dưới, cần biết trước khi làm ti
 - `id` của đoạn, nút và lối nối bằng chỉ số trong mảng; `yieldTo` và `conflicts` chứa id lối nối trong cùng nút.
 - Đường một làn vào vòng xuyến ở làn ngoài (làn 1).
 - `centreSolidM` có điểm cuối vượt quá đoạn thì được cắt về cuối đoạn (không ném lỗi), để nguồn viết được "liền tới cuối"; điểm đầu ngoài đoạn vẫn ném lỗi.
+- Task 3 đã làm luôn hai luật của Task 10: `tick >= parTicks * 4` → `timedOut`, và `step` trả lại đúng đối tượng cũ khi lượt đã kết thúc. Vì vậy `runReplay` trả về trạng thái `timedOut` thay vì ném lỗi sau `parTicks * 4` bước.
+- `initialState` đặt xe trên lề tại `level.start`; test dùng `startInLane` trong `sim/testing.ts` để đặt xe vào làn.
+- `step` không đọc `event.tick`: nó áp mọi sự kiện được đưa vào, theo thứ tự; người gọi chỉ đưa sự kiện của bước đó.
+- Cuối đoạn hiện là vật cản (`roomAhead` trong `path.ts`); `capBeforeObstacle` trong `speed.ts` là chỗ chặn tốc độ dùng chung. Xe trên lối nối đứng yên cho tới Task 6.
+- Schema: `grip` 100–1000, `parTicks` dương. `runReplay` từ chối danh sách sự kiện dài hơn `parTicks * 4 * 9 * 2`.
 - Một bản dựng thử của thị trấn (Task 11) đã qua `validateLevel`: tuyến 3443 m kể cả lối nối, N4 có 2 nhóm đèn (8/3/11 giây), N10 có 4 nhóm (4/2/18 giây).
 
 Việc để lại cho task sau:
 
 - **Task 3, 7:** `brakeDistance` là công thức liên tục. Chạy từng bước thì xe lố khoảng `speed / 2` đơn vị (0,12 m ở 50 km/h) nếu cộng vị trí trước khi giảm tốc. Chốt thứ tự trong `step` (giảm tốc rồi mới tiến) và có test xe không vượt vật cản.
+- **Task 5, 6:** `applyEvents` trong `step.ts` chưa trả về "cạnh nhấn". Quy tắc: một lần nhấn là sự kiện `press` của lệnh chưa được giữ tại thời điểm đó trong danh sách sự kiện, kể cả khi lệnh được thả ngay trong cùng bước.
+- **Task 12:** recorder dừng ghi khi lượt đã kết thúc (`runReplay` từ chối sự kiện sau bước cuối), và gắn số bước theo `state.tick`.
+- **Server (plan sau):** route nhận replay phải kiểm dạng của cả đối tượng `Replay` trước khi gọi `runReplay`.
 - **Task 8:** "hai xe cùng ở trên hai lối nối xung đột là va chạm" còn thô, nay `conflicts` rộng hơn (dưới 2 m). Cần xét thêm vị trí trên lối nối, và hai xe nối đuôi trên cùng một lối nối phải xét như cùng làn.
 - **Task 8, 9:** xe rẽ trái trên đường ưu tiên không có `yieldTo` với xe đi thẳng ngược chiều.
 - **Task 13:** quãng đường trên cung vòng xuyến đo theo mép trong, nên xe ở làn ngoài trông nhanh hơn thật (khoảng 17% ở bán kính 30 m). Chấp nhận, xem lại khi chơi thử.
