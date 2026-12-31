@@ -50,6 +50,31 @@ describe("validateLevel lights", () => {
     ]);
   });
 
+  it("reports perpendicular arms that share an offset", () => {
+    const level = broken((draft) => {
+      for (const phase of phases(draft)) phase.offset = 0;
+    });
+    expect(validateLevel(level)).toEqual([
+      "junction 0: segments 0 and 3 conflict and are both not red at tick 0",
+      "junction 0: segments 0 and 7 conflict and are both not red at tick 0",
+      "junction 0: segments 3 and 5 conflict and are both not red at tick 0",
+      "junction 0: segments 5 and 7 conflict and are both not red at tick 0",
+    ]);
+  });
+
+  it("lets opposite arms overlap when their offsets differ", () => {
+    const level = broken((draft) => {
+      for (const phase of phases(draft)) phase.red += 120;
+      pick(phases(draft), 2).offset = 60;
+      pick(phases(draft), 1).offset = 720;
+      pick(phases(draft), 3).offset = 720;
+    });
+    expect(phases(level).map((phase) => phase.offset)).toEqual([
+      0, 720, 60, 720,
+    ]);
+    expect(validateLevel(level)).toEqual([]);
+  });
+
   it("lets the arms of one group be green together", () => {
     const level = broken(() => {});
     const connectors = pick(level.junctions, 0).connectors;

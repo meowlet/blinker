@@ -8,15 +8,18 @@ import { withRoad } from "./testing";
 const road = (change: Partial<RoadSource>): LevelSource =>
   withRoad(straightRoad(), "main", change);
 
-function withCentre(change: Partial<NodeSource>): LevelSource {
+function withNode(id: string, change: Partial<NodeSource>): LevelSource {
   const source = teeJunction();
   return {
     ...source,
     nodes: source.nodes.map((node) =>
-      node.id === "c" ? { ...node, ...change } : node,
+      node.id === id ? { ...node, ...change } : node,
     ),
   };
 }
+
+const withCentre = (change: Partial<NodeSource>): LevelSource =>
+  withNode("c", change);
 
 const crossing = {
   road: "main",
@@ -182,6 +185,26 @@ describe("a bad source", () => {
       "traffic on a lane that does not exist",
       { ...plain, traffic: [{ ...car, lane: 2 }] },
       /road main has no lane 2/,
+    ],
+    [
+      "traffic on a fractional lane",
+      { ...plain, traffic: [{ ...car, lane: 0.5 }] },
+      /road main has no lane 0.5/,
+    ],
+    [
+      "a road without lanes",
+      road({ lanes: [0, 0] }),
+      /road main: its lane counts/,
+    ],
+    [
+      "a priority road that does not touch its node",
+      withNode("w", { priorityRoad: ["west", "east"] }),
+      /node w: priority road east does not touch it/,
+    ],
+    [
+      "a crossing with a zero period",
+      { ...plain, crossings: [{ ...crossing, periodS: 0 }] },
+      /road main: a crossing has bad times/,
     ],
     ["a zero speed limit", road({ limitKmh: 0 }), /road main: its limit/],
     ["a negative speed limit", road({ limitKmh: -30 }), /road main: its limit/],

@@ -116,7 +116,11 @@ export function place(
     ),
     traffic: source.traffic.map((spawn) => {
       const segment = wayOf(roads, spawn.road, spawn.direction);
-      if (spawn.lane < 0 || spawn.lane >= segment.lanes)
+      const onLane =
+        Number.isInteger(spawn.lane) &&
+        spawn.lane >= 0 &&
+        spawn.lane < segment.lanes;
+      if (!onLane)
         throw new Error(`road ${spawn.road} has no lane ${spawn.lane}`);
       return {
         tick: seconds(spawn.atSecond),

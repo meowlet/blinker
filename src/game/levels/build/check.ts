@@ -26,6 +26,13 @@ export function checkSource(source: LevelSource): void {
   for (const road of source.roads) {
     for (const id of [road.from, road.to])
       if (!nodes.has(id)) throw new Error(`unknown node ${id}`);
+    const counted = road.lanes.every(
+      (count) => Number.isInteger(count) && count >= 0,
+    );
+    if (!counted || road.lanes[0] + road.lanes[1] === 0)
+      throw new Error(
+        `road ${road.id}: its lane counts must be whole, not negative and not both 0`,
+      );
     if (!(road.limitKmh > 0))
       throw new Error(`road ${road.id}: its limit must be above 0 km/h`);
     if ((road.centreSolidM ?? []).some(([from, to]) => from > to))
@@ -38,9 +45,30 @@ export function checkSource(source: LevelSource): void {
       throw new Error(
         `node ${node.id}: a priority node needs its priority road`,
       );
-    (node.priorityRoad ?? []).forEach(knownRoad);
+    for (const id of node.priorityRoad ?? []) {
+      knownRoad(id);
+      const touches = source.roads.some(
+        (road) =>
+          road.id === id && (road.from === node.id || road.to === node.id),
+      );
+      if (!touches)
+        throw new Error(
+          `node ${node.id}: priority road ${id} does not touch it`,
+        );
+    }
   }
-  source.crossings.forEach((crossing) => knownRoad(crossing.road));
+  for (const crossing of source.crossings) {
+    knownRoad(crossing.road);
+    const { periodS, offsetS, waitS, crossS } = crossing;
+    const timed =
+      periodS > 0 &&
+      offsetS >= 0 &&
+      waitS >= 0 &&
+      crossS >= 0 &&
+      waitS + crossS <= periodS;
+    if (!timed)
+      throw new Error(`road ${crossing.road}: a crossing has bad times`);
+  }
   source.traffic.forEach((spawn) => knownRoad(spawn.road));
   knownRoad(source.start.road);
   knownRoad(source.goal.road);
@@ -57,6 +85,10 @@ export function checkRoadFit(road: RoadSource, length: number): void {
   const off = (atM: number): boolean => metres(atM) < 0 || metres(atM) > length;
   if ((road.kerbM ?? []).some((kerb) => off(kerb.from) || off(kerb.to)))
     throw new Error(`road ${road.id}: a kerb is off the road`);
+  if ((road.centreSolidM ?? []).some(([from]) => off(from)))
+    throw new Error(
+      `road ${road.id}: a solid centre range starts off the road`,
+    );
   const end = road.laneEnd;
   if (!end) return;
   const lanes = road.lanes[end.direction === "forward" ? 0 : 1];

@@ -1,6 +1,23 @@
-import type { Junction, Level, LightPhase } from "@/game/sim/level";
+import type { Junction, Level, LightPhase, Segment } from "@/game/sim/level";
 import { PENALTY_SECONDS } from "@/game/sim/tuning";
 import { seconds } from "@/game/sim/units";
+
+const COS_150 = -Math.sqrt(3) / 2;
+
+function headingOf(segment: Segment | undefined): [number, number] | null {
+  const [from, to] = segment?.shape.slice(-2) ?? [];
+  if (!from || !to) return null;
+  const [x, y] = [to[0] - from[0], to[1] - from[1]];
+  const length = Math.sqrt(x * x + y * y);
+  return length > 0 ? [x / length, y / length] : null;
+}
+
+function opposite(level: Level, a: number, b: number): boolean {
+  const first = headingOf(level.segments[a]);
+  const second = headingOf(level.segments[b]);
+  if (!first || !second) return false;
+  return first[0] * second[0] + first[1] * second[1] < COS_150;
+}
 
 function cycleOf(phase: LightPhase): number {
   return phase.green + phase.yellow + phase.red;
@@ -20,11 +37,15 @@ function conflict(junction: Junction, a: number, b: number): boolean {
   );
 }
 
-function clashErrors(junction: Junction, phases: LightPhase[]): string[] {
+function clashErrors(
+  level: Level,
+  junction: Junction,
+  phases: LightPhase[],
+): string[] {
   const cycle = phases[0] ? cycleOf(phases[0]) : 0;
   return phases.flatMap((a, index) =>
     phases.slice(index + 1).flatMap((b) => {
-      if (a.offset === b.offset) return [];
+      if (opposite(level, a.segmentId, b.segmentId)) return [];
       if (!conflict(junction, a.segmentId, b.segmentId)) return [];
       for (let tick = 0; tick < cycle; tick++)
         if (notRed(junction, a, tick) && notRed(junction, b, tick))
@@ -57,7 +78,7 @@ export function lightErrors(level: Level): string[] {
       ...level.segments
         .filter((segment) => segment.to === junction.id && !lit.has(segment.id))
         .map((segment) => `segment ${segment.id} has no light phase`),
-      ...(sound ? clashErrors(junction, phases) : []),
+      ...(sound ? clashErrors(level, junction, phases) : []),
     ].map((error) => `junction ${junction.id}: ${error}`);
   });
 }
