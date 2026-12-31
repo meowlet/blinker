@@ -69,7 +69,7 @@ function start(
   const world = createWorldView(level, font.family, book);
   release.afterApp.push(() => world.destroy());
   const guide = createGuideView(level, font.family);
-  const vehicles = createVehiclesView(level, font.family, book);
+  const vehicles = createVehiclesView(level, book);
   release.afterApp.push(() => vehicles.destroy());
   const walkers = createWalkersView(level, book);
   const scene = new Container({ isRenderGroup: true });
@@ -83,7 +83,7 @@ function start(
     vehicles.root,
     world.signs,
   );
-  app.stage.addChild(scene, vehicles.speedLabel);
+  app.stage.addChild(scene);
 
   const topLimit = Math.max(
     ...level.segments.flatMap((segment) => segment.limits.map((l) => l.mkmh)),
@@ -131,7 +131,6 @@ function start(
       state,
       blend,
       player: pose,
-      camera,
       deltaMs,
       calm: calm.matches,
     });

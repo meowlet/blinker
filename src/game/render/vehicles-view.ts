@@ -1,13 +1,9 @@
-import { BitmapText, Container } from "pixi.js";
+import { Container } from "pixi.js";
 
-import { ASSETS } from "@/game/assets/asset-ids";
 import { segmentOf, type Level } from "@/game/sim/level";
 import type { Car, RunState } from "@/game/sim/run-state";
-import { MKMH_PER_KMH } from "@/game/sim/units";
 
-import type { Camera } from "./camera";
 import { blendPoses, laneOffsetM, placePose, type Pose } from "./geometry";
-import { COLOR } from "./palette";
 import type { AssetBook } from "./asset-book";
 import { AMBER_GLOW, glowTexture, RED_GLOW } from "./glow-texture";
 import {
@@ -20,8 +16,6 @@ import {
 } from "./vehicle-look";
 import { createVehicleSprite, type VehicleSprite } from "./vehicle-sprite";
 
-const LABEL_GAP_PX = 18;
-const LABEL_SIDE_M = ASSETS["car-player"].widthM / 2;
 const YAW_TIME_MS = 90;
 const DIP_TIME_MS = 110;
 const BRAKE_HOLD_MS = 250;
@@ -31,14 +25,12 @@ export type VehiclesFrame = {
   state: RunState;
   blend: number;
   player: Pose;
-  camera: Camera;
   deltaMs: number;
   calm: boolean;
 };
 
 export type VehiclesView = {
   readonly root: Container;
-  readonly speedLabel: BitmapText;
   draw(frame: VehiclesFrame): void;
   destroy(): void;
 };
@@ -56,7 +48,6 @@ function yawOf(level: Level, car: Car): number {
 
 export function createVehiclesView(
   level: Level,
-  fontFamily: string,
   book: AssetBook,
 ): VehiclesView {
   const root = new Container();
@@ -87,17 +78,10 @@ export function createVehiclesView(
   root.addChildAt(npcBodies, 0);
   root.addChild(halos);
 
-  const speedLabel = new BitmapText({
-    text: "0",
-    anchor: { x: 0, y: 0.5 },
-    style: { fontFamily, fontSize: 22, fill: COLOR.line },
-  });
-
   return {
     root,
-    speedLabel,
     draw(frame) {
-      const { previous, state, blend, camera } = frame;
+      const { previous, state, blend } = frame;
       const { car } = state;
       const glow =
         car.signal === "off" ? 0 : blinkGlow(car.signalTicks, frame.calm);
@@ -136,12 +120,6 @@ export function createVehiclesView(
           { left: 0, right: 0, brake: drawn.brakeMs > 0 ? 1 : 0 },
         );
       }
-
-      speedLabel.text = String(Math.round(car.speed / MKMH_PER_KMH));
-      speedLabel.position.set(
-        camera.anchor.x + camera.pixelsPerMetre * LABEL_SIDE_M + LABEL_GAP_PX,
-        camera.anchor.y + camera.pixelsPerMetre * 2.25,
-      );
     },
     destroy() {
       glows.amber.destroy(true);
