@@ -13,6 +13,27 @@ import {
   teeJunction,
 } from "./src/fixtures";
 
+describe("levelSchema", () => {
+  const level = buildLevel(straightRoad());
+  const accepts = (change: Partial<Level>): boolean =>
+    levelSchema.safeParse({ ...level, ...change }).success;
+
+  it("keeps grip between 100 and 1000", () => {
+    expect(accepts({ grip: 100 })).toBe(true);
+    expect(accepts({ grip: 1000 })).toBe(true);
+    expect(accepts({ grip: 99 })).toBe(false);
+    expect(accepts({ grip: 0 })).toBe(false);
+    expect(accepts({ grip: -700 })).toBe(false);
+    expect(accepts({ grip: 1001 })).toBe(false);
+  });
+
+  it("needs a par above zero", () => {
+    expect(accepts({ parTicks: 1 })).toBe(true);
+    expect(accepts({ parTicks: 0 })).toBe(false);
+    expect(accepts({ parTicks: -60 })).toBe(false);
+  });
+});
+
 describe("validateLevel", () => {
   it("accepts every fixture", () => {
     for (const source of [crossroads, teeJunction, roundabout, straightRoad]) {

@@ -63,6 +63,27 @@ describe("the end of the road", () => {
     expect(length - posOf(state)).toBeLessThan(metres(1));
   });
 
+  it("is never passed on a slippery road, where the car slows earlier", () => {
+    const wet = { ...short, grip: 700 };
+    const length = lengthOf(wet);
+    const room = metres(20);
+    const from = startInLane(wet, { speed: kmh(90), pos: length - room });
+    expect(drive(wet, [], 1, from).car.speed).toBe(
+      Math.floor(Math.sqrt(2 * 168 * room)),
+    );
+    expect(drive(short, [], 1, from).car.speed).toBe(
+      Math.floor(Math.sqrt(2 * 240 * room)),
+    );
+    let state = startInLane(wet);
+    let furthest = 0;
+    for (let n = 0; n < 3000; n++) {
+      state = drive(wet, n === 0 ? hold("throttle") : [], 1, state);
+      furthest = Math.max(furthest, posOf(state));
+    }
+    expect(furthest).toBe(length);
+    expect(state.car.speed).toBe(0);
+  });
+
   it("does not slow a car that still has room to stop", () => {
     const from = startInLane(short, { speed: kmh(50) });
     expect(drive(short, [], 60, from).car.speed).toBe(kmh(50));

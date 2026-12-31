@@ -30,6 +30,10 @@ function withEvents(rows: number[][]): Replay {
   return Object.assign({}, replay, { events: rows });
 }
 
+function malformed(rows: unknown): Replay {
+  return Object.assign({}, replay, { events: rows });
+}
+
 function pressOnce(command: Command): RunState {
   return drive(level, [[0, command, "press"]], 100);
 }
@@ -152,10 +156,42 @@ describe("runReplay", () => {
     );
   });
 
-  it("rejects a run that is still going at four times par", () => {
-    expect(() => runReplay({ ...level, parTicks: 0 }, replay)).toThrow(
-      ReplayError,
-    );
+  it("ends an idle run as timed out at four times par", () => {
+    const idle = runReplay(level, withEvents([]));
+    expect(idle.status).toBe("timedOut");
+    expect(idle.tick).toBe(END);
+  });
+
+  it("rejects events that are not a list of lists", () => {
+    for (const rows of [
+      null,
+      undefined,
+      "abc",
+      { length: 1, 0: [0, 0, 1] },
+      [null],
+      [undefined],
+      [{ 0: 0, 1: 0, 2: 1, length: 3 }],
+      ["001"],
+      [["0", 0, 1]],
+      [[0, "0", 1]],
+      [[0, 0, "1"]],
+      [[0, 0, true]],
+    ])
+      expect(() => runReplay(level, malformed(rows))).toThrow(ReplayError);
+  });
+
+  it("rejects a huge sparse list without walking it", { timeout: 1000 }, () => {
+    const sparse: number[][] = [];
+    sparse.length = 4_000_000_000;
+    expect(() => runReplay(level, withEvents(sparse))).toThrow(ReplayError);
+  });
+
+  it("rejects more events than a run can hold", () => {
+    const most = END * COMMANDS.length * 2;
+    const tooMany = Array.from({ length: most + 1 }, () => [0, 0, 1]);
+    expect(() => runReplay(level, withEvents(tooMany))).toThrow(ReplayError);
+    const full = Array.from({ length: most }, () => [0, 0, 1]);
+    expect(runReplay(level, withEvents(full)).status).toBe("timedOut");
   });
 
   it("accepts the same events that a direct run ignores", () => {

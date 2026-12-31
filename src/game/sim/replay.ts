@@ -26,15 +26,18 @@ export function encodeReplay(
   };
 }
 
-function decode(row: readonly number[], notBefore: number): InputEvent {
-  const [tick, index, kind, ...rest] = row;
-  if (tick === undefined || index === undefined || rest.length > 0)
+function decode(row: unknown, notBefore: number): InputEvent {
+  if (!Array.isArray(row) || row.length !== 3)
     throw new ReplayError("an event is not [tick, command, kind]");
-  if (!Number.isInteger(tick) || tick < notBefore)
-    throw new ReplayError(`tick ${tick} is out of order or not a tick`);
-  const command = Number.isInteger(index) ? COMMANDS[index] : undefined;
-  if (command === undefined) throw new ReplayError(`unknown command ${index}`);
-  if (kind !== 0 && kind !== 1) throw new ReplayError(`unknown kind ${kind}`);
+  const [tick, index, kind]: unknown[] = row;
+  if (typeof tick !== "number" || !Number.isInteger(tick) || tick < notBefore)
+    throw new ReplayError("a tick is out of order or not a tick");
+  const command =
+    typeof index === "number" && Number.isInteger(index)
+      ? COMMANDS[index]
+      : undefined;
+  if (command === undefined) throw new ReplayError("unknown command");
+  if (kind !== 0 && kind !== 1) throw new ReplayError("unknown kind");
   return { tick, command, kind: kind === 1 ? "press" : "release" };
 }
 
@@ -43,13 +46,19 @@ export function runReplay(level: Level, replay: Replay): RunState {
     throw new ReplayError(`replay of sim version ${replay.simVersion}`);
   if (replay.levelId !== level.id)
     throw new ReplayError(`replay of level ${replay.levelId}`);
+  const limit = level.parTicks * TIMEOUT_PARS;
+  const rows: unknown = replay.events;
+  if (!Array.isArray(rows)) throw new ReplayError("events is not a list");
+  if (rows.length > limit * COMMANDS.length * 2)
+    throw new ReplayError("more events than a run can hold");
+  const events: InputEvent[] = [];
   let notBefore = 0;
-  const events = replay.events.map((row) => {
+  for (let n = 0; n < rows.length; n++) {
+    const row: unknown = rows[n];
     const event = decode(row, notBefore);
     notBefore = event.tick;
-    return event;
-  });
-  const limit = level.parTicks * TIMEOUT_PARS;
+    events.push(event);
+  }
   let state = initialState(level);
   let next = 0;
   while (state.status === "running") {

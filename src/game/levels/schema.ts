@@ -68,8 +68,8 @@ const lightsSchema = z.strictObject({
 export const levelSchema: z.ZodType<Level> = z.strictObject({
   id: z.string(),
   version: int,
-  parTicks: int,
-  grip: int,
+  parTicks: int.positive(),
+  grip: int.min(100).max(1000),
   segments: z.array(segmentSchema),
   junctions: z.array(
     z.strictObject({

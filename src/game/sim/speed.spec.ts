@@ -64,6 +64,13 @@ describe("throttle", () => {
   });
 });
 
+describe("throttle on a slippery road", () => {
+  it("is as strong as on a dry one", () => {
+    const wet = { ...level, grip: 700 };
+    expect(drive(wet, hold("throttle"), 60).car.speed).toBe(7_200);
+  });
+});
+
 describe("coasting", () => {
   it("settles on the nearest 10 km/h when close to it", () => {
     const cruise = drive(
@@ -127,6 +134,15 @@ describe("braking", () => {
     const ramped = drive(level, hold("brake"), 61, from);
     const later = drive(level, hold("brake"), 62, from);
     expect(ramped.car.speed - later.car.speed).toBe(BRAKE_MAX);
+  });
+
+  it("strengthens by 4 a tick, to 240 after half a second", () => {
+    const from = startInLane(level, { speed: kmh(90) });
+    const half = drive(level, hold("brake"), 30, from);
+    expect(half.car.speed).toBe(kmh(90) - 5_340);
+    expect(drive(level, hold("brake"), 31, from).car.speed).toBe(
+      half.car.speed - 240,
+    );
   });
 
   it("forgets the ramp when the brake is released", () => {
