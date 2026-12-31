@@ -1,6 +1,8 @@
 import type { Junction, Level } from "@/game/sim/level";
 import { seconds } from "@/game/sim/units";
 
+import { crossingErrors } from "../checks/crossings";
+
 import { checkSource } from "./check";
 import { buildJunction, type Branch } from "./junctions";
 import { place } from "./placement";
@@ -104,7 +106,7 @@ export function buildLevel(source: LevelSource): Level {
       junctions.push(...ring.junctions);
     } else junctions.push(buildJunction(junctions.length, node, branches));
   }
-  return {
+  const level: Level = {
     id: source.id,
     version: LEVEL_VERSION,
     parTicks: seconds(source.parSeconds),
@@ -113,4 +115,7 @@ export function buildLevel(source: LevelSource): Level {
     junctions,
     ...place(source, roads, segments, junctions),
   };
+  const [fault] = crossingErrors(level);
+  if (fault !== undefined) throw new Error(fault);
+  return level;
 }

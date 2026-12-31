@@ -134,7 +134,7 @@ describe("road details", () => {
           widthM: 4,
           periodS: 20,
           offsetS: 5,
-          waitS: 3,
+          waitS: 4,
           crossS: 6,
         },
       ],
@@ -151,7 +151,7 @@ describe("road details", () => {
       ],
     });
     const length = metres(976);
-    const timing = { period: 1200, offset: 300, wait: 180, cross: 360 };
+    const timing = { period: 1200, offset: 300, wait: 240, cross: 360 };
     expect(level.crossings).toEqual([
       { segmentId: 0, from: metres(180), to: metres(184), ...timing },
       {

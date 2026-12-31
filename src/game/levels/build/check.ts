@@ -57,18 +57,7 @@ export function checkSource(source: LevelSource): void {
         );
     }
   }
-  for (const crossing of source.crossings) {
-    knownRoad(crossing.road);
-    const { periodS, offsetS, waitS, crossS } = crossing;
-    const timed =
-      periodS > 0 &&
-      offsetS >= 0 &&
-      waitS >= 0 &&
-      crossS >= 0 &&
-      waitS + crossS <= periodS;
-    if (!timed)
-      throw new Error(`road ${crossing.road}: a crossing has bad times`);
-  }
+  source.crossings.forEach((crossing) => knownRoad(crossing.road));
   source.traffic.forEach((spawn) => knownRoad(spawn.road));
   knownRoad(source.start.road);
   knownRoad(source.goal.road);

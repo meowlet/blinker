@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vitest";
 
 import type { Crossing, Level } from "@/game/sim/level";
+import { stopDistance } from "@/game/sim/speed";
+import {
+  CAR_LENGTH,
+  CROSSING_REACTION_TICKS,
+  FOLLOW_GAP,
+  SPEEDING_MARGIN,
+} from "@/game/sim/tuning";
 import { metres } from "@/game/sim/units";
+
+import { buildLevel } from "../build/build";
+import { roundabout } from "../src/fixtures";
 
 import { loadLevel } from "../index";
 import { validateLevel } from "../schema";
@@ -16,6 +26,11 @@ const crossing: Crossing = {
   wait: 180,
   cross: 360,
 };
+
+const LENGTH = broken(() => {}).segments[0]?.length ?? 0;
+const TOP = 50_000 + SPEEDING_MARGIN;
+const REACH = stopDistance(TOP, 1000) + TOP * CROSSING_REACTION_TICKS;
+const ROOM = LENGTH - CAR_LENGTH - FOLLOW_GAP;
 
 describe("validateLevel crossings", () => {
   const cases: [string, (level: Level) => void, string[]][] = [
@@ -74,6 +89,54 @@ describe("validateLevel crossings", () => {
       ],
     ],
   ];
+
+  const placed: [string, Partial<Crossing>, string][] = [
+    [
+      "a crossing nearer the start than a vehicle at the limit needs to stop",
+      { from: REACH - 1, to: REACH - 1 + metres(4) },
+      "crossing 0: it is nearer the start of its segment than a vehicle needs to stop",
+    ],
+    [
+      "a crossing that leaves no room for a vehicle before the stop line",
+      { from: ROOM + 1 - metres(4), to: ROOM + 1 },
+      "crossing 0: it leaves no room for a vehicle before the end of its segment",
+    ],
+    [
+      "a crossing wider than 12 m",
+      { from: metres(100), to: metres(112) + 1 },
+      "crossing 0: it is wider than 12 m",
+    ],
+  ];
+
+  it.each(placed)("reports %s", (_, change, error) => {
+    const level = broken((made) =>
+      made.crossings.push({ ...crossing, segmentId: 1, ...change }),
+    );
+    expect(validateLevel(level)).toEqual([error]);
+  });
+
+  it("accepts a crossing exactly at those bounds", () => {
+    const level = broken((made) =>
+      made.crossings.push(
+        { ...crossing, segmentId: 1, from: REACH, to: REACH + metres(12) },
+        { ...crossing, segmentId: 1, from: ROOM - metres(4), to: ROOM },
+      ),
+    );
+    expect(validateLevel(level)).toEqual([]);
+  });
+
+  it("reports a crossing on the ring of a roundabout", () => {
+    const ring = buildLevel(roundabout());
+    const segment = ring.segments.find((candidate) => candidate.ring);
+    if (!segment) throw new Error("the roundabout has no ring");
+    const level = {
+      ...ring,
+      crossings: [
+        { ...crossing, segmentId: segment.id, from: 0, to: metres(2) },
+      ],
+    };
+    expect(validateLevel(level)).toContain("crossing 0: it is on a roundabout");
+  });
 
   it.each(cases)("reports %s", (_, change, errors) => {
     expect(validateLevel(broken(change))).toEqual(errors);

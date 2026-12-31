@@ -204,7 +204,7 @@ describe("a bad source", () => {
     [
       "a crossing with a zero period",
       { ...plain, crossings: [{ ...crossing, periodS: 0 }] },
-      /road main: a crossing has bad times/,
+      /crossing 0: its period is not above 0/,
     ],
     ["a zero speed limit", road({ limitKmh: 0 }), /road main: its limit/],
     ["a negative speed limit", road({ limitKmh: -30 }), /road main: its limit/],
@@ -219,7 +219,7 @@ describe("a bad source", () => {
     expect(() => buildLevel(source)).toThrow(message);
   });
 
-  it("accepts a road of exactly 20 m and a crossing that ends with the road", () => {
+  it("accepts a road of exactly 20 m", () => {
     expect(() =>
       buildLevel({
         ...straightRoad({ lengthM: 44 }),
@@ -239,7 +239,7 @@ describe("a bad source", () => {
     ).not.toThrow();
     expect(() =>
       buildLevel({ ...plain, crossings: [{ ...crossing, atM: 972 }] }),
-    ).not.toThrow();
+    ).toThrow(/crossing 0: it leaves no room for a vehicle before the end/);
     expect(() => buildLevel(crossroads())).not.toThrow();
   });
 });
