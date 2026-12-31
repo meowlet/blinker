@@ -14,6 +14,8 @@ import { WORLD_PER_M } from "./palette";
 export const WORLD_PER_CM = WORLD_PER_M / 100;
 export const MAX_YAW = 0.07;
 export const MAX_DIP = 0.03;
+export const BRAKE_HOLD_MS = 250;
+export const STOPPED_LAMP_MS = 2000;
 
 const NPC_LOOKS = [
   "car-npc",
@@ -92,4 +94,14 @@ export function eased(
   timeMs: number,
 ): number {
   return current + (target - current) * (1 - Math.exp(-deltaMs / timeMs));
+}
+
+export function brakeLampMs(
+  leftMs: number,
+  slowedBy: number,
+  speed: number,
+  deltaMs: number,
+): number {
+  if (slowedBy <= 0) return Math.max(0, leftMs - deltaMs);
+  return Math.max(leftMs, speed === 0 ? STOPPED_LAMP_MS : BRAKE_HOLD_MS);
 }

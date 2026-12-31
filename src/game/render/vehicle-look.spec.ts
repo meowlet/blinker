@@ -14,14 +14,17 @@ import { POS_PER_METRE } from "@/game/sim/units";
 import { textureResolution } from "./asset-needs";
 import { WORLD_PER_M } from "./palette";
 import {
+  BRAKE_HOLD_MS,
   blinkGlow,
   brakeDip,
+  brakeLampMs,
   eased,
   lampOffset,
   laneChangeYaw,
   MAX_DIP,
   MAX_YAW,
   npcLook,
+  STOPPED_LAMP_MS,
   turned,
   VEHICLE_LOOKS,
 } from "./vehicle-look";
@@ -157,5 +160,39 @@ describe("textureResolution", () => {
   it("stops growing past a device ratio of three", () => {
     expect(textureResolution(14, 8)).toBe(textureResolution(14, 3));
     expect(textureResolution(14, 0.5)).toBe(textureResolution(14, 1));
+  });
+});
+
+describe("brakeLampMs", () => {
+  it("lights while slowing and holds a quarter second after", () => {
+    let left = brakeLampMs(0, 200, 5000, 16);
+    expect(left).toBe(BRAKE_HOLD_MS);
+    expect(BRAKE_HOLD_MS).toBe(250);
+    left = brakeLampMs(left, 0, 5000, 100);
+    expect(left).toBe(150);
+    left = brakeLampMs(left, 0, 5000, 100);
+    expect(left).toBeGreaterThan(0);
+    left = brakeLampMs(left, 0, 5000, 100);
+    expect(left).toBe(0);
+  });
+
+  it("stays dark while cruising or pulling away", () => {
+    expect(brakeLampMs(0, 0, 5000, 16)).toBe(0);
+    expect(brakeLampMs(0, -120, 5000, 16)).toBe(0);
+  });
+
+  it("goes dark two seconds after the vehicle has stopped", () => {
+    let left = brakeLampMs(0, 300, 0, 16);
+    expect(left).toBe(STOPPED_LAMP_MS);
+    expect(STOPPED_LAMP_MS).toBe(2000);
+    for (let ms = 0; ms < 1900; ms += 100) left = brakeLampMs(left, 0, 0, 100);
+    expect(left).toBeGreaterThan(0);
+    left = brakeLampMs(left, 0, 0, 100);
+    expect(left).toBe(0);
+    expect(brakeLampMs(left, 0, 0, 100)).toBe(0);
+  });
+
+  it("does not shorten a lamp that is already lit for longer", () => {
+    expect(brakeLampMs(1500, 100, 3000, 16)).toBe(1500);
   });
 });

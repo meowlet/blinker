@@ -9,6 +9,7 @@ import { AMBER_GLOW, glowTexture, RED_GLOW } from "./glow-texture";
 import {
   blinkGlow,
   brakeDip,
+  brakeLampMs,
   eased,
   laneChangeYaw,
   npcLook,
@@ -18,7 +19,6 @@ import { createVehicleSprite, type VehicleSprite } from "./vehicle-sprite";
 
 const YAW_TIME_MS = 90;
 const DIP_TIME_MS = 110;
-const BRAKE_HOLD_MS = 250;
 
 export type VehiclesFrame = {
   previous: RunState;
@@ -108,16 +108,20 @@ export function createVehiclesView(
         const now = placePose(level, vehicle.place);
         const before = previous.npcs.find((v) => v.spawn === vehicle.spawn);
         const slowed = before ? before.speed - vehicle.speed : 0;
-        if (state.tick === 0) drawn.brakeMs = 0;
-        else if (slowed > 0 || vehicle.speed === 0)
-          drawn.brakeMs = BRAKE_HOLD_MS;
-        else drawn.brakeMs = Math.max(0, drawn.brakeMs - frame.deltaMs);
+        drawn.brakeMs =
+          state.tick === 0
+            ? 0
+            : brakeLampMs(drawn.brakeMs, slowed, vehicle.speed, frame.deltaMs);
         settle(drawn, 0, brakeDip(slowed), frame);
         drawn.show(
           before ? blendPoses(placePose(level, before.place), now, blend) : now,
           0,
           drawn.dip,
-          { left: 0, right: 0, brake: drawn.brakeMs > 0 ? 1 : 0 },
+          {
+            left: 0,
+            right: 0,
+            brake: drawn.brakeMs > 0 ? 1 : 0,
+          },
         );
       }
     },
