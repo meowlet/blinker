@@ -14,7 +14,7 @@
     "react/react-in-jsx-scope": "off",
     "import/no-unassigned-import": "off"
   },
-  "ignorePatterns": ["src/lib/supabase/database.types.ts"],
+  "ignorePatterns": ["src/lib/supabase/database.types.ts", "*.level.json"],
   "env": {
     "browser": true
   },

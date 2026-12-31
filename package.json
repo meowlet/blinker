@@ -14,6 +14,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "levels:build": "bun scripts/build-levels.ts",
     "db:start": "mise exec -- supabase start",
     "db:stop": "mise exec -- supabase stop",
     "db:status": "mise exec -- supabase status",

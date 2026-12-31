@@ -24,6 +24,10 @@ jobs:
       - run: bun run lint
       - run: bun run format:check
       - run: bun run test
+      - name: Built levels match their sources
+        run: |
+          bun run levels:build
+          git diff --exit-code -- src/game/levels/
       - name: Generated database types match the migrations
         run: |
           mise exec -- supabase db start
