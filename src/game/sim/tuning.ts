@@ -1,0 +1,57 @@
+import { kmh, metres } from "./units";
+
+export const ACCEL = 120;
+export const BRAKE_MIN = 120;
+export const BRAKE_MAX = 360;
+export const BRAKE_RAMP_TICKS = 60;
+export const EMERGENCY_BRAKE = 540;
+export const AUTO_STOP_DECEL = 240;
+export const MAX_SPEED = kmh(90);
+export const CRUISE_STEP = kmh(10);
+export const CRUISE_SNAP = 2_500;
+export const STOP_BELOW = kmh(5);
+export const LANE_CHANGE_TICKS = 90;
+export const SIGNAL_MIN_TICKS = 60;
+export const SPEEDING_MARGIN = kmh(4);
+export const SPEEDING_TICKS = 72;
+export const CAR_LENGTH = metres(4.5);
+export const YIELD_GAP_TICKS = 120;
+
+export type PenaltyCode =
+  | "NO_SIGNAL"
+  | "LATE_SIGNAL"
+  | "WRONG_SIGNAL"
+  | "SIGNAL_NO_TURN"
+  | "WRONG_LANE"
+  | "SOLID_LINE"
+  | "SPEEDING"
+  | "CARGO_CURVE"
+  | "CARGO_EMERGENCY"
+  | "YELLOW_LIGHT"
+  | "RED_LIGHT"
+  | "NO_ENTRY"
+  | "BAD_STOP"
+  | "NO_YIELD";
+
+export const PENALTY_SECONDS: Record<PenaltyCode, number> = {
+  NO_SIGNAL: 3,
+  LATE_SIGNAL: 3,
+  WRONG_SIGNAL: 3,
+  SIGNAL_NO_TURN: 3,
+  WRONG_LANE: 3,
+  SOLID_LINE: 5,
+  SPEEDING: 5,
+  CARGO_CURVE: 5,
+  CARGO_EMERGENCY: 3,
+  YELLOW_LIGHT: 10,
+  RED_LIGHT: 20,
+  NO_ENTRY: 10,
+  BAD_STOP: 10,
+  NO_YIELD: 10,
+};
+
+export type BonusCode = "ROUNDABOUT_SIGNAL";
+
+export const BONUS_SECONDS: Record<BonusCode, number> = {
+  ROUNDABOUT_SIGNAL: 2,
+};
