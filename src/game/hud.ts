@@ -8,6 +8,12 @@ import { limitAt } from "@/game/sim/rules";
 import type { Car, RunState } from "@/game/sim/run-state";
 import { lampLit } from "@/game/signal-blink";
 import {
+  nextTurn,
+  sameTurnHint,
+  turnHint,
+  type TurnHint,
+} from "@/game/next-turn";
+import {
   BONUS_SECONDS,
   PENALTY_SECONDS,
   type BonusCode,
@@ -27,6 +33,7 @@ export type Hud = {
   lastBonus: BonusCode | null;
   signal: Car["signal"];
   signalLit: boolean;
+  turn: TurnHint | null;
 };
 
 export function secondsOf<Code extends string>(
@@ -58,6 +65,7 @@ export function hudOf(level: Level, state: RunState): Hud {
     lastBonus: state.bonuses.at(-1)?.code ?? null,
     signal: state.car.signal,
     signalLit: lampLit(state.car),
+    turn: turnHint(nextTurn(level, level.guide, state.car.place)),
   };
 }
 
@@ -73,6 +81,7 @@ export function sameHud(a: Hud, b: Hud): boolean {
     a.bonusCount === b.bonusCount &&
     a.lastBonus === b.lastBonus &&
     a.signal === b.signal &&
-    a.signalLit === b.signalLit
+    a.signalLit === b.signalLit &&
+    sameTurnHint(a.turn, b.turn)
   );
 }

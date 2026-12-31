@@ -17,6 +17,7 @@ export const IDLE_HUD: HudValues = {
   lastBonus: null,
   signal: "off",
   signalLit: false,
+  turn: null,
 };
 
 function RunRecord({ hud }: { hud: HudValues }) {
