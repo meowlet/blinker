@@ -102,8 +102,7 @@ function granted(level: Level, car: Car): Outcome | null {
 function remembered(level: Level, car: Car): Outcome {
   const { laneWish } = car;
   if (laneWish === null) return { car, codes: [] };
-  if (car.place.kind !== "segment" || car.speed === 0)
-    return { car: { ...car, laneWish: null }, codes: [] };
+  if (car.speed === 0) return { car: { ...car, laneWish: null }, codes: [] };
   if (car.laneChange !== null) return { car, codes: [] };
   return (
     granted(level, car) ?? {
