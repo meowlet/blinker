@@ -9,7 +9,7 @@ export const COLOR = {
   median: 0x6f8f72,
   medianShade: 0x587a5d,
   line: 0xf2f4f8,
-  laneArrow: 0xc5cad3,
+  laneArrow: 0xe0e3e9,
   centreLine: 0xf2c230,
   goal: 0x3ddc84,
   guide: 0x38bdf8,

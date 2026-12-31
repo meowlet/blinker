@@ -8,16 +8,16 @@ export type ArrowShape = {
   heads: ArrowPoint[][];
 };
 
-export const ARROW_CLEARANCE_M = 0.85;
+export const ARROW_CLEARANCE_M = 0.6;
 export const ARROW_HALF_WIDTH_M = LANE_WIDTH_M / 2 - ARROW_CLEARANCE_M;
 export const ARROW_HALF_LENGTH_M = 3;
-export const ARROW_STROKE_M = 0.36;
+export const ARROW_STROKE_M = 0.46;
 
 const REACH = ARROW_HALF_WIDTH_M;
-const HEAD_LENGTH = 1.6;
-const HEAD_HALF = 0.6;
+const HEAD_LENGTH = 1.9;
+const HEAD_HALF = 0.75;
 const BEND_STEPS = 6;
-const MERGE_HALF_LENGTH_M = 2.2;
+const MERGE_HALF_LENGTH_M = 2.6;
 const MERGE_TURN = -0.22;
 
 function bend(
@@ -57,10 +57,10 @@ function ahead(stem: number, half: number): ArrowShape {
 }
 
 function branch(stem: number, from: number, side: 1 | -1): ArrowShape {
-  const radius = stem === 0 ? 0.36 : 0.5;
+  const radius = stem === 0 ? 0.45 : 0.6;
   const base = stem + side * radius;
   const at = from + radius;
-  const half = 0.7;
+  const half = 0.85;
   return {
     strokes: [
       [
@@ -79,16 +79,16 @@ function branch(stem: number, from: number, side: 1 | -1): ArrowShape {
 }
 
 function back(stem: number, from: number): ArrowShape {
-  const leg = -(REACH - 0.4);
+  const leg = -(REACH - 0.5);
   const radius = (stem - leg) / 2;
   const down = from - 0.5;
   return {
     strokes: [[...bend([from, stem], radius, -1, Math.PI), [down - 0.1, leg]]],
     heads: [
       [
-        [down, leg - 0.4],
-        [down - 1.5, leg],
-        [down, leg + 0.4],
+        [down, leg - 0.5],
+        [down - 1.7, leg],
+        [down, leg + 0.5],
       ],
     ],
   };
@@ -106,7 +106,7 @@ export function arrowFor(turns: ReadonlySet<Turn>): ArrowShape {
   const right = turns.has("right");
   const left = turns.has("left");
   const uturn = !left && turns.has("uturn");
-  const lean = straight ? 0.3 : 0.6;
+  const lean = straight ? 0.4 : 0.75;
   const stem = right === (left || uturn) ? 0 : right ? -lean : lean;
   const tail: ArrowPoint = [-ARROW_HALF_LENGTH_M, stem];
   const from = straight ? -0.9 : 1.3;

@@ -35,8 +35,8 @@ function reach(shape: ArrowShape): { across: number; along: number } {
 }
 
 describe("lane arrows", () => {
-  it("leaves at least 0.8 m to each side of the lane", () => {
-    expect(LANE_WIDTH_M / 2 - ARROW_HALF_WIDTH_M).toBeGreaterThanOrEqual(0.8);
+  it("leaves at least 0.6 m to each side of the lane", () => {
+    expect(LANE_WIDTH_M / 2 - ARROW_HALF_WIDTH_M).toBeGreaterThanOrEqual(0.6);
   });
 
   it.each(SETS)("fits %s inside its box", (...turns) => {
