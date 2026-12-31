@@ -108,7 +108,7 @@ export type Turn = "left" | "straight" | "right" | "uturn";
 export type Range = { from: number; to: number };
 export type Segment = {
   id: number; length: number; lanes: number; from: number; to: number; // junction id
-  oppositeId: number | null; median: boolean; noEntry: boolean;
+  oppositeId: number | null; median: boolean; noEntry: boolean; ring: boolean; // ring = cung của vòng xuyến
   limits: { from: number; mkmh: number }[];
   solid: (Range & { boundary: number })[];   // boundary b ngăn làn b-1 và b; 0 = vạch tim đường
   laneEnds: { lane: number; at: number }[];
@@ -124,7 +124,7 @@ export type Connector = {
 export type LightPhase = { segmentId: number; offset: number; green: number; yellow: number; red: number }; // số bước, theo thứ tự xanh→vàng→đỏ; offset = bước mà pha xanh của đoạn này bắt đầu
 export type Junction = {
   id: number; roundabout: boolean; connectors: Connector[];
-  exits: { from: number; to: number[] }[];   // lối ra của từng đoạn vào, trái → phải
+  exits: { from: number; to: number[]; straight: number | null }[]; // lối ra của từng đoạn vào, trái → phải; straight = chỉ số trong `to` của lối mặc định (lệch hướng ít nhất trong các lối `straight`), null nếu không có
   lights: { offset: number; phases: LightPhase[] } | null;
 };
 export type Crossing = Range & { segmentId: number; period: number; offset: number; wait: number; cross: number };
@@ -173,7 +173,7 @@ export type NodeSource = { id: string; at: [number, number];
   control: "none" | "lights" | "priority" | "roundabout" | "turnaround";
   radiusM?: number;                      // roundabout
   priorityRoad?: [string, string];       // hai đường được ưu tiên tại nút "priority"
-  lightSeconds?: { green: number; yellow: number; red: number } };
+  lightSeconds?: { green: number; yellow: number } };   // đỏ do trình dựng tính
 export type RoadSource = { id: string; from: string; to: string;
   lanes: [number, number];               // [chiều from→to, chiều ngược lại]; 0 = một chiều
   median?: boolean; limitKmh: number; noEntryFrom?: "from" | "to";
@@ -202,7 +202,7 @@ export function teeJunction(): LevelSource;                          // xe đi v
 export function roundabout(): LevelSource;                           // 4 nhánh, bán kính 20 m, 2 làn
 ```
 
-Quy tắc dựng (trình dựng quyết định, sim không biết):
+Quy tắc dựng (trình dựng quyết định, sim không biết). Mọi khoảng cách `…M` trong nguồn đo dọc theo đoạn, tính từ đầu đoạn (sau vạch dừng), không phải từ tâm nút. Nguồn sai (id lạ, khoảng ngược, vị trí ngoài đoạn, làn không có) thì trình dựng ném lỗi.
 
 - Mỗi chiều của một đường là một `Segment`. Đoạn kết thúc ở vạch dừng, cách tâm nút 12 m (vòng xuyến: tại mép vòng).
 - Lối nối là cung Bézier bậc hai giữa cuối làn vào và đầu làn ra; `length` = độ dài đường gấp khúc 16 đoạn, làm tròn về số nguyên.
@@ -210,11 +210,11 @@ Quy tắc dựng (trình dựng quyết định, sim không biết):
 - `turn` theo góc lệch giữa hướng vào và hướng ra: dưới 30° là `straight`, trên 150° là `uturn`, còn lại `left` hoặc `right`.
 - `exits` xếp theo góc, từ trái sang phải; `uturn` (nếu đường có hai chiều và không phải vòng xuyến) nằm ngoài cùng bên trái.
 - `safeMkmh` của lối nối: `straight` = giới hạn của đoạn vào; `left`/`right` = 30 km/h; `uturn` = 15 km/h.
-- `conflicts`: hai lối nối có đường gấp khúc cắt nhau hoặc cùng đích làn. `yieldTo`: tại nút `priority`, lối nối từ đường phụ nhường mọi lối nối xung đột từ đường ưu tiên; tại vòng xuyến, lối vào nhường lối nối chạy trên vòng.
+- `conflicts`: hai lối nối có đường gấp khúc cách nhau dưới 2 m ở điểm gần nhất, hoặc cùng đích làn. Hai lối nối đi từ cùng một làn của cùng một đoạn không bao giờ xung đột. `yieldTo`: tại nút `priority`, lối nối từ đường phụ nhường mọi lối nối xung đột từ đường ưu tiên; tại vòng xuyến, lối vào nhường lối nối chạy trên vòng.
 - Vòng xuyến = các `Segment` cung tròn giữa hai nhánh liên tiếp (ngược chiều kim đồng hồ), 2 làn, `curves` phủ cả cung với `safeMkmh` = 25 km/h, cộng một nút nhỏ ở mỗi nhánh. Tại nút nhỏ, từ cung vòng: lối ra `straight` là chạy tiếp trên vòng, `right` là rời vòng. Rời vòng chỉ có lối nối từ làn ngoài (làn 1). Lối nối từ nhánh vào vòng có `turn: "straight"`, để xe mặc định đi vào vòng. Mọi lối nối ở nút nhỏ có `safeMkmh` = 25 km/h. Mọi nút nhỏ có `roundabout: true`.
 - `turnaround`: nút một nhánh, chỉ có lối nối `uturn`.
-- Đèn: các nhánh chia hai nhóm theo góc. Nhánh lệch dưới 45° so với trục của nhánh khai báo đầu tiên vào nhóm 1, còn lại nhóm 2 (ngã năm cũng vậy). Nhóm 2 lệch `green + yellow` so với nhóm 1, nên pha đỏ luôn bằng `green + yellow` của nhóm kia.
-- `validateLevel` báo lỗi khi: độ dài lệch hình quá 0,5 m; có (làn, lối ra) thiếu lối nối ngoài vòng xuyến; từ một đoạn nào đó không tới được `goal`; pha đỏ dài hơn `PENALTY_SECONDS.RED_LIGHT` giây; có số không nguyên; đoạn và đoạn `oppositeId` của nó khác độ dài; `exits` của một xe khác trỏ tới lối ra không tồn tại.
+- Đèn: các nhánh chia nhóm theo thứ tự khai báo. Một nhánh vào nhóm đầu tiên mà mọi nhánh trong đó lệch nó hơn 150° (đối diện); không có thì mở nhóm mới. Với N nhóm, nhóm thứ k có `offset = k * (green + yellow)` và `red = (N - 1) * (green + yellow)`. Mặc định 8 giây xanh, 3 giây vàng.
+- `validateLevel` báo lỗi khi: độ dài lệch hình quá 0,5 m; có (làn, lối ra) thiếu lối nối ngoài vòng xuyến; từ một đoạn nào đó không tới được `goal`; pha đỏ dài hơn `PENALTY_SECONDS.RED_LIGHT` giây; có số không nguyên; đoạn và đoạn `oppositeId` của nó khác độ dài; `exits` của một xe khác trỏ tới lối ra không tồn tại; id, làn hoặc khoảng trỏ ra ngoài dữ liệu; các nhánh của một nút có chu kỳ đèn khác nhau; hai lối nối xung đột từ hai nhánh không đối diện cùng không đỏ ở một bước; `start` hoặc `goal` không nằm trên lề; hai đoạn liên tiếp của `guide` không có lối nối; từ `start` không tới được `goal` chỉ bằng lối nối `legal` và đoạn không `noEntry`.
 
 - [ ] **Bước 1: viết test** `build.spec.ts`
 
@@ -384,11 +384,11 @@ expect(driveIntoLaneEnd().car.place.pos).toBeLessThanOrEqual(laneEndAt);
 
 **Files:** sửa `path.ts`, `rules.ts`, `step.ts`; tạo `junction.spec.ts`.
 
-- Vào một đoạn mới: `car.exit` = chỉ số lối ra `straight` trong `exits` của đoạn đó tại nút phía trước, hoặc `null` nếu không có.
+- Vào một đoạn mới: `car.exit` = `straight` của mục `exits` ứng với đoạn đó tại nút phía trước (có thể là `null`).
 - `exitLeft`/`exitRight` khi nhấn, lúc đang ở trên đoạn: dịch `exit` một nấc, không vượt ra ngoài danh sách; từ `null`, `exitLeft` chọn lối ngoài cùng bên trái không phải `uturn`, `exitRight` chọn lối ngoài cùng bên phải.
 - Tới cuối đoạn: `exit === null` → cuối đoạn là vật cản (xe tự dừng trước vạch). Có lối nối cho (làn, lối ra) → vào lối nối đó. Không có (vòng xuyến, làn trong) → dùng lối ra `straight`.
 - Ở làn `-1` khi tới cuối đoạn → `status: "voided"`.
-- Vào lối nối: `legal === false` → `WRONG_LANE`. `turn` cần xi nhan (`left` và `uturn` cần trái, `right` cần phải) thì xét như chuyển làn: `NO_SIGNAL`, `WRONG_SIGNAL` hoặc `LATE_SIGNAL`. `turn === "straight"` mà xi nhan đang bật → `SIGNAL_NO_TURN`. Ở nút `roundabout` không có lỗi xi nhan nào; đủ xi nhan thì thêm thưởng `ROUNDABOUT_SIGNAL` (trái lúc vào vòng, phải lúc rời vòng). Vào vòng là lối nối đi từ một đoạn không phải cung vòng; rời vòng là lối nối `right` đi từ một cung vòng. Cung vòng là đoạn có cả nút `from` và nút `to` là `roundabout`.
+- Vào lối nối: `legal === false` → `WRONG_LANE`. `turn` cần xi nhan (`left` và `uturn` cần trái, `right` cần phải) thì xét như chuyển làn: `NO_SIGNAL`, `WRONG_SIGNAL` hoặc `LATE_SIGNAL`. `turn === "straight"` mà xi nhan đang bật → `SIGNAL_NO_TURN`. Ở nút `roundabout` không có lỗi xi nhan nào; đủ xi nhan thì thêm thưởng `ROUNDABOUT_SIGNAL` (trái lúc vào vòng, phải lúc rời vòng). Vào vòng là lối nối đi từ một đoạn không phải cung vòng; rời vòng là lối nối `right` đi từ một cung vòng. Cung vòng là đoạn có `ring: true`.
 - Ra khỏi lối nối: `signal` tắt, xe sang đoạn `to`, làn `toLane`. Đoạn có `noEntry` → `NO_ENTRY`.
 - `CARGO_CURVE`: tốc độ lớn hơn `safeMkmh * grip / 1000` khi đang trên lối nối, hoặc trong một khoảng `curves` của đoạn. Một lỗi mỗi lối nối hoặc mỗi khoảng.
 - Giữ `emergencyBrake` khi `speed > 0` → `CARGO_EMERGENCY`, một lỗi mỗi lần nhấn.
@@ -427,7 +427,7 @@ expect(codes(emergencyStopFrom(kmh(50)))).toEqual(["CARGO_EMERGENCY"]);
 - Ở bước đèn của đoạn xe đang đi chuyển sang vàng: `couldStopOnYellow = brakeDistance(speed, AUTO_STOP_DECEL * grip / 1000) <= length - pos`. Về `null` khi sang đoạn khác hoặc đèn xanh lại.
 - Qua vạch dừng (vào lối nối) khi vàng và `couldStopOnYellow === true` → `YELLOW_LIGHT`. Khi đỏ → `RED_LIGHT`.
 
-- [ ] **Bước 1: viết test** (`crossroads({ lights: true })`, pha 8 / 3 / 11 giây)
+- [ ] **Bước 1: viết test** (`crossroads({ lights: true })`, xanh 8, vàng 3, đỏ 11 giây)
 
 ```ts
 expect(lightAt(junction, south, 0)).toBe("green");
@@ -539,14 +539,14 @@ Nút (mét, y hướng lên):
 | `S0` | (0, -300) | turnaround | sau kho |
 | `N2` | (0, 0) | none | ngã ba: nam, tây, đông |
 | `W2` | (-150, 0) | turnaround | cuối đường cấm |
-| `N4` | (700, 0) | lights 8/3/11 | ngã tư |
+| `N4` | (700, 0) | lights 8/3 | ngã tư, 2 nhóm, đỏ 11 giây |
 | `E4` | (850, 0), `S4` (700, -150) | turnaround | lối sai |
 | `N6` | (700, 500) | roundabout, bán kính 30 | 4 nhánh |
 | `E6` | (870, 500), `N6x` (700, 670) | turnaround | lối sai |
 | `C8` | (250, 500) | none | đầu khúc cua |
 | `N9` | (200, 250) | priority, đường ưu tiên `major-e`–`major-w` | ngã ba |
 | `E9` | (350, 250) | turnaround | lối sai, nơi xe cắt ngang xuất phát |
-| `N10` | (-100, 250) | lights 8/3/11 | ngã năm |
+| `N10` | (-100, 250) | lights 4/2 | ngã năm, 4 nhóm, đỏ 18 giây |
 | `X10a` (-250, 250), `X10b` (-206, 356), `X10c` (-206, 144) | | turnaround | ba lối sai |
 | `N11` | (-100, -200) | turnaround | chỗ quay đầu qua dải phân cách |
 
