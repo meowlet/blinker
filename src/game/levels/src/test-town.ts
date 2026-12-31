@@ -19,7 +19,7 @@ function road(
 const NODES: NodeSource[] = [
   turnaround("S0", 0, -300),
   { id: "N2", at: [0, 0], control: "none" },
-  turnaround("W2", -150, 0),
+  turnaround("W2", -80, 0),
   { id: "N4", at: [700, 0], control: "lights" },
   turnaround("E4", 850, 0),
   turnaround("S4", 700, -150),
