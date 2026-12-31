@@ -2,6 +2,7 @@ import { COMMANDS, type Command, type InputEvent } from "./commands";
 import { hitsTraffic } from "./collision";
 import { judgeWalkers, watchCrossing } from "./crossings";
 import { chooseExit } from "./exits";
+import { delivers, kerbSpeed, standsWhereBarred } from "./kerb";
 import { steerLanes } from "./lane-change";
 import type { Level } from "./level";
 import { watchYellow } from "./lights";
@@ -46,12 +47,10 @@ export function step(
   const chosen = chooseExit(level, watched, presses);
   const steered = steerLanes(level, chosen, presses);
   const control = controlSpeed(steered.car, held, level.grip);
-  const reach = Math.max(
-    control.speed,
-    stopDistance(control.speed, level.grip) + 1,
-  );
+  const allowed = kerbSpeed(level, steered.car, control.speed);
+  const reach = Math.max(allowed, stopDistance(allowed, level.grip) + 1);
   const room = roomAhead(level, steered.car, reach);
-  const speed = capBeforeObstacle(control.speed, room, level.grip);
+  const speed = capBeforeObstacle(allowed, room, level.grip);
   const moved = travel(
     level,
     { ...steered.car, speed, brakeTicks: control.brakeTicks },
@@ -64,12 +63,16 @@ export function step(
   const ruled = checkRules(level, moved.car);
   const judged = judgeWalkers(level, state.car.place, ruled.car, state.tick);
   const crashed = judged.hit || hitsTraffic(level, judged.car, npcs);
+  const badStop =
+    standsWhereBarred(level, judged.car) &&
+    !standsWhereBarred(level, state.car);
   const codes: PenaltyCode[] = [
     ...(hardStop ? (["CARGO_EMERGENCY"] as const) : []),
     ...steered.codes,
     ...crossed.flatMap((outcome) => outcome.codes),
     ...ruled.codes,
     ...judged.codes,
+    ...(badStop ? (["BAD_STOP"] as const) : []),
   ];
   const bonuses = crossed.flatMap((outcome) => outcome.bonuses);
   const tick = state.tick + 1;
@@ -81,9 +84,11 @@ export function step(
       ? "voided"
       : crashed
         ? "crashed"
-        : timedOut
-          ? "timedOut"
-          : "running",
+        : delivers(level, judged.car)
+          ? "delivered"
+          : timedOut
+            ? "timedOut"
+            : "running",
     car: judged.car,
     npcs,
     waiting,

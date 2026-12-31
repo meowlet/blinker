@@ -14,6 +14,7 @@ export const LANE_CHANGE_TICKS = 90;
 export const SIGNAL_MIN_TICKS = 60;
 export const SPEEDING_MARGIN = kmh(4);
 export const SPEEDING_TICKS = 72;
+export const KERB_MAX_SPEED = kmh(20);
 export const CAR_LENGTH = metres(4.5);
 export const FOLLOW_GAP = metres(5);
 export const CAR_CLEARANCE_MM = 2200;
