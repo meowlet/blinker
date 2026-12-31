@@ -100,7 +100,7 @@ Vòng xuyến: xi nhan đủ khi vào và ra thì thưởng, không xi nhan thì
 - Biển vẽ phẳng cạnh đường, to hơn thật khoảng 3 lần, luôn thẳng đứng theo màn hình. Đến gần thì phóng to ở góc phải.
 - Chỉ hiện mặt biển dành cho hướng của người chơi.
 - Lối đang chọn hiện mũi tên vàng trên mặt đường, lối khác mờ.
-- Tốc độ hiện cạnh xe.
+- Tốc độ hiện trên biển vàng ở giữa đáy màn hình.
 
 ## 7. Màn chơi
 

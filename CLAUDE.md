@@ -88,7 +88,7 @@ keys ──► [tick, command, press|release] ──► step(level, state) ─�
   `performance` or `Math.random` (randomness comes from a seed kept in the state), and none of `Math.sin/cos/tan/atan2/hypot/pow/exp/log…` or `**`,
   whose results may differ between engines: use lookup tables, basic arithmetic and `Math.sqrt`. oxlint and `sim/determinism.spec.ts` enforce it.
   `render/` may use any math.
-- **`SIM_VERSION`** (`sim/commands.ts`, now 2) goes up whenever the simulation's behaviour changes. `sim/replays/replays.spec.ts` reruns two stored
+- **`SIM_VERSION`** (`sim/commands.ts`) goes up whenever the simulation's behaviour changes. `sim/replays/replays.spec.ts` reruns two stored
   runs of the test town (one lawful, one reckless) and compares the end state, an FNV-1a trace of the state after every tick, and the score. It
   catches any change to what those two runs exercise, and nothing else: the unit specs carry the rest (the yield gaps, the reaction ticks at a
   crossing, the spawn clearance and more are not pinned by a replay). Red on purpose: raise `SIM_VERSION`, run `bun run replays:build`, read the
