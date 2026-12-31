@@ -89,26 +89,36 @@ const ROADS: RoadSource[] = [
 ];
 
 const BUS: Spawn = {
-  atSecond: 0,
+  atSecond: 32,
   road: "avenue",
   direction: "forward",
   lane: 1,
-  atM: 150,
+  atM: 25,
   kmh: 25,
   exits: [2],
 };
 
+const TURNING_BACK: Spawn = {
+  atSecond: 50,
+  road: "avenue",
+  direction: "forward",
+  lane: 0,
+  atM: 300,
+  kmh: 50,
+  exits: [0, 1],
+};
+
 const TRUCK: Spawn = {
-  atSecond: 0,
+  atSecond: 149,
   road: "highway",
   direction: "forward",
   lane: 0,
   atM: 60,
-  kmh: 30,
+  kmh: 40,
   exits: [1, 1],
 };
 
-const ONCOMING: Spawn[] = [60, 75, 110].map((atSecond) => ({
+const ONCOMING: Spawn[] = [102, 170, 178].map((atSecond) => ({
   atSecond,
   road: "highway",
   direction: "backward",
@@ -120,23 +130,27 @@ const ONCOMING: Spawn[] = [60, 75, 110].map((atSecond) => ({
 
 const CROSSING_EVERY_S = 12;
 const CROSSING_FROM_S = 90;
-const CROSSING_UNTIL_S = 200;
+const CROSSING_UNTIL_S = 186;
+const CROSSING_LATE_S = [222, 246];
 
-const CROSSING: Spawn[] = Array.from(
-  {
-    length:
-      Math.floor((CROSSING_UNTIL_S - CROSSING_FROM_S) / CROSSING_EVERY_S) + 1,
-  },
-  (_, index) => ({
-    atSecond: CROSSING_FROM_S + index * CROSSING_EVERY_S,
-    road: "major-e",
-    direction: "backward",
-    lane: 0,
-    atM: 5,
-    kmh: 50,
-    exits: [1, 3],
-  }),
-);
+const CROSSING: Spawn[] = [
+  ...Array.from(
+    {
+      length:
+        Math.floor((CROSSING_UNTIL_S - CROSSING_FROM_S) / CROSSING_EVERY_S) + 1,
+    },
+    (_, index) => CROSSING_FROM_S + index * CROSSING_EVERY_S,
+  ),
+  ...CROSSING_LATE_S,
+].map((atSecond) => ({
+  atSecond,
+  road: "major-e",
+  direction: "backward",
+  lane: 0,
+  atM: 5,
+  kmh: 50,
+  exits: [1, 3],
+}));
 
 export const testTownSource: LevelSource = {
   id: "test-town",
@@ -149,12 +163,12 @@ export const testTownSource: LevelSource = {
       atM: 180,
       widthM: 4,
       periodS: 20,
-      offsetS: 0,
+      offsetS: 12,
       waitS: 3,
       crossS: 6,
     },
   ],
-  traffic: [BUS, TRUCK, ...ONCOMING, ...CROSSING],
+  traffic: [BUS, TRUCK, ...ONCOMING, ...CROSSING, TURNING_BACK],
   start: { road: "depot", direction: "forward", atM: 20 },
   goal: { road: "delivery", direction: "backward", fromM: 100, toM: 140 },
   guide: ["depot", "avenue", "merge", "highway", "bend", "major-w", "delivery"],
