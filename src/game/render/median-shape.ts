@@ -2,8 +2,9 @@ import type { Segment } from "@/game/sim/level";
 
 import { HALF_MEDIAN_M, pointAt, type Pose } from "./geometry";
 import { edgePoint, lengthM, stations, toWorld } from "./road-shapes";
+import { STOP_LINE_M } from "./stop-lines";
 
-export const MEDIAN_NOSE_SETBACK_M = 1.5;
+export const MEDIAN_NOSE_SETBACK_M = STOP_LINE_M;
 const NOSE_STEPS = 10;
 
 export type MedianSpan = { fromM: number; toM: number };

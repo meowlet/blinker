@@ -2,84 +2,40 @@ import { Graphics } from "pixi.js";
 
 import type { Level, Segment } from "@/game/sim/level";
 
-import { innerEdgeM, LANE_WIDTH_M } from "./geometry";
+import {
+  innerEdgeM,
+  LANE_WIDTH_M,
+  offsetRight,
+  shapeLengthM,
+  type Point,
+} from "./geometry";
+import { endKey, junctionTrims } from "./junction-shape";
 import { drawLaneArrows } from "./lane-arrows";
 import { dashes, pieces, without, type Span } from "./line-pattern";
-import { medianOutline } from "./median-shape";
+import {
+  CENTRE,
+  dashedLine,
+  DIVIDER,
+  DIVIDER_M,
+  EDGE,
+  EDGE_INSET_M,
+  EDGE_LINE_M,
+  mixedLine,
+  NO_STOPPING,
+  solidLine,
+} from "./line-strokes";
 import { COLOR, WORLD_PER_M } from "./palette";
-import { laneEndM, lengthM, outerEdgeM, posToM, ribbon } from "./road-shapes";
+import { laneEndM, lengthM, outerEdgeM, posToM, toWorld } from "./road-shapes";
 import type { Offset } from "./road-shapes";
+import { alongShape, ringDividers, ringInnerLanes } from "./ring-shapes";
+import {
+  drawCrossings,
+  drawStopLine,
+  STOP_LINE_M,
+  stopLineOf,
+} from "./stop-lines";
 
-const EDGE_LINE_M = 0.3;
-const CENTRE_LINE_M = 0.3;
-const DIVIDER_M = 0.25;
-export const STOP_LINE_M = 0.5;
-const YIELD_BLOCK_M = 0.5;
-const YIELD_GAP_M = 0.4;
-const STRIPE_M = 0.5;
-const EDGE_INSET_M = 0.25;
 const CROSSING_CLEAR_M = 0.5;
-
-type Stroke = { width: number; color: number };
-const EDGE: Stroke = { width: EDGE_LINE_M, color: COLOR.line };
-const NO_STOPPING: Stroke = { width: EDGE_LINE_M, color: COLOR.centreLine };
-const CENTRE: Stroke = { width: CENTRE_LINE_M, color: COLOR.centreLine };
-const DIVIDER: Stroke = { width: DIVIDER_M, color: COLOR.line };
-
-function shifted(offset: Offset, by: number): Offset {
-  return typeof offset === "number" ? offset + by : (at) => offset(at) + by;
-}
-
-function solidLine(
-  target: Graphics,
-  segment: Segment,
-  span: Span,
-  offset: Offset,
-  stroke: Stroke,
-): void {
-  if (span.toM <= span.fromM) return;
-  target
-    .poly(
-      ribbon(
-        segment,
-        span.fromM,
-        span.toM,
-        shifted(offset, -stroke.width / 2),
-        shifted(offset, stroke.width / 2),
-      ),
-    )
-    .fill(stroke.color);
-}
-
-function dashedLine(
-  target: Graphics,
-  segment: Segment,
-  span: Span,
-  offset: Offset,
-  stroke: Stroke,
-): void {
-  for (const dash of dashes(span))
-    solidLine(target, segment, dash, offset, stroke);
-}
-
-function mixedLine(
-  target: Graphics,
-  segment: Segment,
-  spans: readonly Span[],
-  solids: readonly Span[],
-  offset: Offset,
-  stroke: Stroke,
-): void {
-  for (const span of spans)
-    for (const piece of pieces(span, solids))
-      (piece.solid ? solidLine : dashedLine)(
-        target,
-        segment,
-        piece,
-        offset,
-        stroke,
-      );
-}
 
 function solidsOf(segment: Segment, boundary: number): Span[] {
   return segment.solid
@@ -106,19 +62,6 @@ function reversed(spans: readonly Span[], end: number): Span[] {
   }));
 }
 
-function stopLineOf(level: Level, segment: Segment): "stop" | "yield" | null {
-  const junction = level.junctions[segment.to];
-  if (segment.ring || !junction) return null;
-  const leaving = junction.connectors.filter((c) => c.from === segment.id);
-  if (junction.lights?.phases.some((p) => p.segmentId === segment.id))
-    return "stop";
-  if (leaving.some((c) => c.yieldTo.length > 0)) return "yield";
-  const ways = new Set(
-    leaving.filter((c) => c.turn !== "uturn").map((c) => c.to),
-  );
-  return ways.size >= 2 ? "stop" : null;
-}
-
 function drawLaneLines(level: Level, target: Graphics, segment: Segment) {
   const end = lengthM(segment);
   const inner = innerEdgeM(segment);
@@ -140,18 +83,10 @@ function drawLaneLines(level: Level, target: Graphics, segment: Segment) {
     segment.oppositeId === null
       ? undefined
       : level.segments[segment.oppositeId];
-  if (!opposite)
-    solidLine(target, segment, { fromM: 0, toM: end }, EDGE_INSET_M, EDGE);
-  else if (segment.id > opposite.id) return;
-  else if (segment.median) {
-    const loop = medianOutline(segment, EDGE_INSET_M);
-    if (loop.length > 0)
-      target.poly(loop).stroke({
-        width: EDGE_LINE_M * WORLD_PER_M,
-        color: COLOR.line,
-        join: "round",
-      });
-  } else
+  if (!opposite || segment.median) {
+    for (const span of without({ fromM: 0, toM: end }, gaps))
+      solidLine(target, segment, span, inner + EDGE_INSET_M, EDGE);
+  } else if (segment.id < opposite.id)
     mixedLine(
       target,
       segment,
@@ -165,79 +100,69 @@ function drawLaneLines(level: Level, target: Graphics, segment: Segment) {
     );
 }
 
-function drawEdge(target: Graphics, segment: Segment): void {
+function drawEdge(
+  level: Level,
+  target: Graphics,
+  segment: Segment,
+  trims: ReadonlyMap<string, number>,
+): void {
   const edge: Offset = (at) => outerEdgeM(segment, at) - EDGE_INSET_M;
   const kerbs = segment.kerb.map((kerb) => ({
     fromM: posToM(segment, kerb.from),
     toM: posToM(segment, kerb.to),
     noStopping: kerb.noStopping,
   }));
-  for (const piece of pieces({ fromM: 0, toM: lengthM(segment) }, kerbs)) {
-    const kerb = kerbs.find(
-      (k) => k.fromM <= piece.fromM && piece.toM <= k.toM,
-    );
-    if (!kerb) solidLine(target, segment, piece, edge, EDGE);
-    else if (kerb.noStopping)
-      solidLine(target, segment, piece, edge, NO_STOPPING);
-    else dashedLine(target, segment, piece, edge, EDGE);
-  }
+  const whole = {
+    fromM: trims.get(endKey(segment.id, false)) ?? 0,
+    toM: lengthM(segment) - (trims.get(endKey(segment.id, true)) ?? 0),
+  };
+  for (const span of without(whole, crossingGaps(level, segment)))
+    for (const piece of pieces(span, kerbs)) {
+      const kerb = kerbs.find(
+        (k) => k.fromM <= piece.fromM && piece.toM <= k.toM,
+      );
+      if (!kerb) solidLine(target, segment, piece, edge, EDGE);
+      else if (kerb.noStopping)
+        solidLine(target, segment, piece, edge, NO_STOPPING);
+      else dashedLine(target, segment, piece, edge, EDGE);
+    }
 }
 
-function drawStopLine(level: Level, target: Graphics, segment: Segment) {
-  const kind = stopLineOf(level, segment);
-  if (!kind) return;
-  const end = lengthM(segment);
-  const from =
-    segment.oppositeId === null
-      ? innerEdgeM(segment) + EDGE_INSET_M
-      : CENTRE_LINE_M / 2;
-  const to = outerEdgeM(segment, end) - EDGE_INSET_M;
-  const along = [end - STOP_LINE_M, end] as const;
-  if (kind === "stop") {
-    target.poly(ribbon(segment, ...along, from, to)).fill(COLOR.line);
-    return;
-  }
-  const step = YIELD_BLOCK_M + YIELD_GAP_M;
-  const count = Math.floor((to - from + YIELD_GAP_M) / step);
-  const first = (from + to - count * step + YIELD_GAP_M) / 2;
-  for (let n = 0; n < count; n++)
-    target
-      .poly(
-        ribbon(
-          segment,
-          ...along,
-          first + n * step,
-          first + n * step + YIELD_BLOCK_M,
-        ),
-      )
-      .fill(COLOR.line);
+function flat(points: readonly Point[]): number[] {
+  return points.map(toWorld).flatMap((point) => [point.x, point.y]);
 }
 
-function drawCrossings(level: Level, target: Graphics): void {
-  for (const crossing of level.crossings) {
-    const segment = level.segments[crossing.segmentId];
-    if (!segment) continue;
-    const fromM = posToM(segment, crossing.from);
-    const toM = posToM(segment, crossing.to);
-    const outer = outerEdgeM(segment, fromM);
-    for (
-      let at = innerEdgeM(segment) + STRIPE_M / 2;
-      at + STRIPE_M <= outer;
-      at += STRIPE_M * 2
-    )
+function drawRingNodes(level: Level, target: Graphics): void {
+  const inward = -(LANE_WIDTH_M / 2 - EDGE_INSET_M);
+  for (const junction of level.junctions) {
+    for (const divider of ringDividers(level, junction))
+      for (const dash of dashes({ fromM: 0, toM: shapeLengthM(divider) }))
+        target
+          .poly(flat(alongShape(divider, dash.fromM, dash.toM)), false)
+          .stroke({ width: DIVIDER_M * WORLD_PER_M, color: COLOR.line });
+    for (const lane of ringInnerLanes(level, junction))
       target
-        .poly(ribbon(segment, fromM, toM, at, at + STRIPE_M))
-        .fill(COLOR.line);
+        .poly(
+          flat(
+            alongShape(lane, 0, shapeLengthM(lane)).map((pose) =>
+              offsetRight(pose, inward),
+            ),
+          ),
+          false,
+        )
+        .stroke({ width: EDGE_LINE_M * WORLD_PER_M, color: COLOR.line });
   }
 }
 
 export function createMarkingsView(level: Level): Graphics {
   const markings = new Graphics();
+  const trims = junctionTrims(level);
   for (const segment of level.segments) {
     drawLaneLines(level, markings, segment);
-    drawEdge(markings, segment);
+    drawEdge(level, markings, segment, trims);
     drawStopLine(level, markings, segment);
   }
+  drawRingNodes(level, markings);
   drawCrossings(level, markings);
   drawLaneArrows(level, markings);
   return markings;
