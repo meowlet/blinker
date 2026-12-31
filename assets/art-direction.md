@@ -112,11 +112,27 @@ x = 12 to x = 202 in a 214-wide viewBox.
 | Lorry                   | `vehicles/` | 2.4 × 7.5      | `0 0 264 750`  | 2.64 × 7.5           | `[0.5, 0]`   |
 | Pedestrian              | `people/`   | 0.6 × 0.5      | `0 0 60 50`    | 0.6 × 0.5            | `[0.5, 0.5]` |
 | Tree, signal pole, cone | `props/`    | real footprint | 1 unit = 1 cm  | real footprint       | `[0.5, 0.5]` |
-| HUD icon                | `ui/`       | —              | `0 0 24 24`    | 0.24 × 0.24          | `[0.5, 0.5]` |
+| HUD icon                | `ui/`       | —              | `0 0 32 32`    | 0.32 × 0.32          | `[0.5, 0.5]` |
 
 Vehicles are anchored at the **middle of the nose** because the simulation's position is the front of the vehicle
-(`vehicles-view.ts` draws the body from the origin backwards). Everything else rotates about its centre. HUD icons are
-shown in the DOM, so their metres are nominal; they use a 24-unit grid, a 2-unit stroke and no outline rule.
+(`vehicles-view.ts` draws the body from the origin backwards). Everything else rotates about its centre.
+
+## HUD icons
+
+Shown in the DOM as plain images (`<img>` from `public/assets/ui/`), so their metres are nominal and their colours are final.
+
+- **32-unit grid**, filled shapes, the same flat look and palette as the world. Halves of a unit are allowed.
+- **Offence tiles** (`penalty-*`, `bonus-*`): a rounded square of `asphalt` (30 units, radius 4) with a 2-unit `glass` outline,
+  holding a miniature top-down scene built from the game's own parts: the player's white car (10 × 18 units, nose up,
+  windscreen in the front half), white road markings, the blue guide line for "the way you should go", an amber indicator
+  arrow for a lamp that is on. A lamp that is off is a `glass` arrow with a pale outline, never grey on grey.
+- **Signal lamps** have their own shape (a traffic-signal head with one lit lamp) and no tile.
+- **End states** (`delivered`, `crashed`, `voided`, `timed-out`) have no tile; they sit on the result sheet's header.
+- **Glyphs** (`star-*`, `signal-*`, `chevron`, `key-*`): one shape each; a state that CSS used to tint is a second file
+  (`signal-left.svg` off, `signal-left-on.svg` lit).
+- Offences that a road sign already stands for use the official sign from `signs/` and have no icon here: speed limit
+  (`p-127-*`), no entry (`p-102`), no stopping (`p-130`).
+- Every scene must read at 28 px. No `transform`: a rotated part is drawn with its coordinates already rotated.
 
 ## SVG conventions (the build enforces these)
 

@@ -318,262 +318,6 @@
       "status": "draft"
     },
     {
-      "id": "icon-signal-left",
-      "file": "ui/signal-left.svg",
-      "widthM": 0.24,
-      "lengthM": 0.24,
-      "anchor": [0.5, 0.5],
-      "status": "draft"
-    },
-    {
-      "id": "icon-signal-right",
-      "file": "ui/signal-right.svg",
-      "widthM": 0.24,
-      "lengthM": 0.24,
-      "anchor": [0.5, 0.5],
-      "status": "draft"
-    },
-    {
-      "id": "icon-brake",
-      "file": "ui/brake.svg",
-      "widthM": 0.24,
-      "lengthM": 0.24,
-      "anchor": [0.5, 0.5],
-      "status": "draft"
-    },
-    {
-      "id": "icon-speed-limit",
-      "file": "ui/speed-limit.svg",
-      "widthM": 0.24,
-      "lengthM": 0.24,
-      "anchor": [0.5, 0.5],
-      "status": "draft"
-    },
-    {
-      "id": "icon-clock",
-      "file": "ui/clock.svg",
-      "widthM": 0.24,
-      "lengthM": 0.24,
-      "anchor": [0.5, 0.5],
-      "status": "draft"
-    },
-    {
-      "id": "icon-penalty",
-      "file": "ui/penalty.svg",
-      "widthM": 0.24,
-      "lengthM": 0.24,
-      "anchor": [0.5, 0.5],
-      "status": "draft"
-    },
-    {
-      "id": "icon-bonus",
-      "file": "ui/bonus.svg",
-      "widthM": 0.24,
-      "lengthM": 0.24,
-      "anchor": [0.5, 0.5],
-      "status": "draft"
-    },
-    {
-      "id": "icon-cargo",
-      "file": "ui/cargo.svg",
-      "widthM": 0.24,
-      "lengthM": 0.24,
-      "anchor": [0.5, 0.5],
-      "status": "draft"
-    },
-    {
-      "id": "icon-star-full",
-      "file": "ui/star-full.svg",
-      "widthM": 0.24,
-      "lengthM": 0.24,
-      "anchor": [0.5, 0.5],
-      "status": "draft"
-    },
-    {
-      "id": "icon-star-empty",
-      "file": "ui/star-empty.svg",
-      "widthM": 0.24,
-      "lengthM": 0.24,
-      "anchor": [0.5, 0.5],
-      "status": "draft"
-    },
-    {
-      "id": "icon-pause",
-      "file": "ui/pause.svg",
-      "widthM": 0.24,
-      "lengthM": 0.24,
-      "anchor": [0.5, 0.5],
-      "status": "draft"
-    },
-    {
-      "id": "icon-restart",
-      "file": "ui/restart.svg",
-      "widthM": 0.24,
-      "lengthM": 0.24,
-      "anchor": [0.5, 0.5],
-      "status": "draft"
-    },
-    {
-      "id": "icon-keys",
-      "file": "ui/keys.svg",
-      "widthM": 0.24,
-      "lengthM": 0.24,
-      "anchor": [0.5, 0.5],
-      "status": "draft"
-    },
-    {
-      "id": "icon-delivered",
-      "file": "ui/delivered.svg",
-      "widthM": 0.24,
-      "lengthM": 0.24,
-      "anchor": [0.5, 0.5],
-      "status": "draft"
-    },
-    {
-      "id": "icon-crashed",
-      "file": "ui/crashed.svg",
-      "widthM": 0.24,
-      "lengthM": 0.24,
-      "anchor": [0.5, 0.5],
-      "status": "draft"
-    },
-    {
-      "id": "icon-voided",
-      "file": "ui/voided.svg",
-      "widthM": 0.24,
-      "lengthM": 0.24,
-      "anchor": [0.5, 0.5],
-      "status": "draft"
-    },
-    {
-      "id": "icon-timed-out",
-      "file": "ui/timed-out.svg",
-      "widthM": 0.24,
-      "lengthM": 0.24,
-      "anchor": [0.5, 0.5],
-      "status": "draft"
-    },
-    {
-      "id": "icon-penalty-no-signal",
-      "file": "ui/penalty-no-signal.svg",
-      "widthM": 0.24,
-      "lengthM": 0.24,
-      "anchor": [0.5, 0.5],
-      "status": "draft"
-    },
-    {
-      "id": "icon-penalty-late-signal",
-      "file": "ui/penalty-late-signal.svg",
-      "widthM": 0.24,
-      "lengthM": 0.24,
-      "anchor": [0.5, 0.5],
-      "status": "draft"
-    },
-    {
-      "id": "icon-penalty-wrong-signal",
-      "file": "ui/penalty-wrong-signal.svg",
-      "widthM": 0.24,
-      "lengthM": 0.24,
-      "anchor": [0.5, 0.5],
-      "status": "draft"
-    },
-    {
-      "id": "icon-penalty-signal-no-turn",
-      "file": "ui/penalty-signal-no-turn.svg",
-      "widthM": 0.24,
-      "lengthM": 0.24,
-      "anchor": [0.5, 0.5],
-      "status": "draft"
-    },
-    {
-      "id": "icon-penalty-wrong-lane",
-      "file": "ui/penalty-wrong-lane.svg",
-      "widthM": 0.24,
-      "lengthM": 0.24,
-      "anchor": [0.5, 0.5],
-      "status": "draft"
-    },
-    {
-      "id": "icon-penalty-solid-line",
-      "file": "ui/penalty-solid-line.svg",
-      "widthM": 0.24,
-      "lengthM": 0.24,
-      "anchor": [0.5, 0.5],
-      "status": "draft"
-    },
-    {
-      "id": "icon-penalty-speeding",
-      "file": "ui/penalty-speeding.svg",
-      "widthM": 0.24,
-      "lengthM": 0.24,
-      "anchor": [0.5, 0.5],
-      "status": "draft"
-    },
-    {
-      "id": "icon-penalty-cargo-curve",
-      "file": "ui/penalty-cargo-curve.svg",
-      "widthM": 0.24,
-      "lengthM": 0.24,
-      "anchor": [0.5, 0.5],
-      "status": "draft"
-    },
-    {
-      "id": "icon-penalty-cargo-emergency",
-      "file": "ui/penalty-cargo-emergency.svg",
-      "widthM": 0.24,
-      "lengthM": 0.24,
-      "anchor": [0.5, 0.5],
-      "status": "draft"
-    },
-    {
-      "id": "icon-penalty-yellow-light",
-      "file": "ui/penalty-yellow-light.svg",
-      "widthM": 0.24,
-      "lengthM": 0.24,
-      "anchor": [0.5, 0.5],
-      "status": "draft"
-    },
-    {
-      "id": "icon-penalty-red-light",
-      "file": "ui/penalty-red-light.svg",
-      "widthM": 0.24,
-      "lengthM": 0.24,
-      "anchor": [0.5, 0.5],
-      "status": "draft"
-    },
-    {
-      "id": "icon-penalty-no-entry",
-      "file": "ui/penalty-no-entry.svg",
-      "widthM": 0.24,
-      "lengthM": 0.24,
-      "anchor": [0.5, 0.5],
-      "status": "draft"
-    },
-    {
-      "id": "icon-penalty-bad-stop",
-      "file": "ui/penalty-bad-stop.svg",
-      "widthM": 0.24,
-      "lengthM": 0.24,
-      "anchor": [0.5, 0.5],
-      "status": "draft"
-    },
-    {
-      "id": "icon-penalty-no-yield",
-      "file": "ui/penalty-no-yield.svg",
-      "widthM": 0.24,
-      "lengthM": 0.24,
-      "anchor": [0.5, 0.5],
-      "status": "draft"
-    },
-    {
-      "id": "icon-bonus-roundabout-signal",
-      "file": "ui/bonus-roundabout-signal.svg",
-      "widthM": 0.24,
-      "lengthM": 0.24,
-      "anchor": [0.5, 0.5],
-      "status": "draft"
-    },
-    {
       "id": "sign-p-102",
       "file": "signs/p-102.svg",
       "widthM": 0.702,
@@ -634,6 +378,214 @@
       "file": "signs/w-208.svg",
       "widthM": 0.65076,
       "lengthM": 0.573222,
+      "anchor": [0.5, 0.5],
+      "status": "draft"
+    },
+    {
+      "id": "icon-bonus-roundabout-signal",
+      "file": "ui/bonus-roundabout-signal.svg",
+      "widthM": 0.32,
+      "lengthM": 0.32,
+      "anchor": [0.5, 0.5],
+      "status": "draft"
+    },
+    {
+      "id": "icon-chevron",
+      "file": "ui/chevron.svg",
+      "widthM": 0.32,
+      "lengthM": 0.32,
+      "anchor": [0.5, 0.5],
+      "status": "draft"
+    },
+    {
+      "id": "icon-crashed",
+      "file": "ui/crashed.svg",
+      "widthM": 0.32,
+      "lengthM": 0.32,
+      "anchor": [0.5, 0.5],
+      "status": "draft"
+    },
+    {
+      "id": "icon-delivered",
+      "file": "ui/delivered.svg",
+      "widthM": 0.32,
+      "lengthM": 0.32,
+      "anchor": [0.5, 0.5],
+      "status": "draft"
+    },
+    {
+      "id": "icon-key-left",
+      "file": "ui/key-left.svg",
+      "widthM": 0.32,
+      "lengthM": 0.32,
+      "anchor": [0.5, 0.5],
+      "status": "draft"
+    },
+    {
+      "id": "icon-key-right",
+      "file": "ui/key-right.svg",
+      "widthM": 0.32,
+      "lengthM": 0.32,
+      "anchor": [0.5, 0.5],
+      "status": "draft"
+    },
+    {
+      "id": "icon-penalty-cargo-curve",
+      "file": "ui/penalty-cargo-curve.svg",
+      "widthM": 0.32,
+      "lengthM": 0.32,
+      "anchor": [0.5, 0.5],
+      "status": "draft"
+    },
+    {
+      "id": "icon-penalty-cargo-emergency",
+      "file": "ui/penalty-cargo-emergency.svg",
+      "widthM": 0.32,
+      "lengthM": 0.32,
+      "anchor": [0.5, 0.5],
+      "status": "draft"
+    },
+    {
+      "id": "icon-penalty-late-signal",
+      "file": "ui/penalty-late-signal.svg",
+      "widthM": 0.32,
+      "lengthM": 0.32,
+      "anchor": [0.5, 0.5],
+      "status": "draft"
+    },
+    {
+      "id": "icon-penalty-no-signal",
+      "file": "ui/penalty-no-signal.svg",
+      "widthM": 0.32,
+      "lengthM": 0.32,
+      "anchor": [0.5, 0.5],
+      "status": "draft"
+    },
+    {
+      "id": "icon-penalty-no-yield",
+      "file": "ui/penalty-no-yield.svg",
+      "widthM": 0.32,
+      "lengthM": 0.32,
+      "anchor": [0.5, 0.5],
+      "status": "draft"
+    },
+    {
+      "id": "icon-penalty-red-light",
+      "file": "ui/penalty-red-light.svg",
+      "widthM": 0.32,
+      "lengthM": 0.32,
+      "anchor": [0.5, 0.5],
+      "status": "draft"
+    },
+    {
+      "id": "icon-penalty-signal-no-turn",
+      "file": "ui/penalty-signal-no-turn.svg",
+      "widthM": 0.32,
+      "lengthM": 0.32,
+      "anchor": [0.5, 0.5],
+      "status": "draft"
+    },
+    {
+      "id": "icon-penalty-solid-line",
+      "file": "ui/penalty-solid-line.svg",
+      "widthM": 0.32,
+      "lengthM": 0.32,
+      "anchor": [0.5, 0.5],
+      "status": "draft"
+    },
+    {
+      "id": "icon-penalty-speeding",
+      "file": "ui/penalty-speeding.svg",
+      "widthM": 0.32,
+      "lengthM": 0.32,
+      "anchor": [0.5, 0.5],
+      "status": "draft"
+    },
+    {
+      "id": "icon-penalty-wrong-lane",
+      "file": "ui/penalty-wrong-lane.svg",
+      "widthM": 0.32,
+      "lengthM": 0.32,
+      "anchor": [0.5, 0.5],
+      "status": "draft"
+    },
+    {
+      "id": "icon-penalty-wrong-signal",
+      "file": "ui/penalty-wrong-signal.svg",
+      "widthM": 0.32,
+      "lengthM": 0.32,
+      "anchor": [0.5, 0.5],
+      "status": "draft"
+    },
+    {
+      "id": "icon-penalty-yellow-light",
+      "file": "ui/penalty-yellow-light.svg",
+      "widthM": 0.32,
+      "lengthM": 0.32,
+      "anchor": [0.5, 0.5],
+      "status": "draft"
+    },
+    {
+      "id": "icon-signal-left-on",
+      "file": "ui/signal-left-on.svg",
+      "widthM": 0.32,
+      "lengthM": 0.32,
+      "anchor": [0.5, 0.5],
+      "status": "draft"
+    },
+    {
+      "id": "icon-signal-left",
+      "file": "ui/signal-left.svg",
+      "widthM": 0.32,
+      "lengthM": 0.32,
+      "anchor": [0.5, 0.5],
+      "status": "draft"
+    },
+    {
+      "id": "icon-signal-right-on",
+      "file": "ui/signal-right-on.svg",
+      "widthM": 0.32,
+      "lengthM": 0.32,
+      "anchor": [0.5, 0.5],
+      "status": "draft"
+    },
+    {
+      "id": "icon-signal-right",
+      "file": "ui/signal-right.svg",
+      "widthM": 0.32,
+      "lengthM": 0.32,
+      "anchor": [0.5, 0.5],
+      "status": "draft"
+    },
+    {
+      "id": "icon-star-empty",
+      "file": "ui/star-empty.svg",
+      "widthM": 0.32,
+      "lengthM": 0.32,
+      "anchor": [0.5, 0.5],
+      "status": "draft"
+    },
+    {
+      "id": "icon-star-full",
+      "file": "ui/star-full.svg",
+      "widthM": 0.32,
+      "lengthM": 0.32,
+      "anchor": [0.5, 0.5],
+      "status": "draft"
+    },
+    {
+      "id": "icon-timed-out",
+      "file": "ui/timed-out.svg",
+      "widthM": 0.32,
+      "lengthM": 0.32,
+      "anchor": [0.5, 0.5],
+      "status": "draft"
+    },
+    {
+      "id": "icon-voided",
+      "file": "ui/voided.svg",
+      "widthM": 0.32,
+      "lengthM": 0.32,
       "anchor": [0.5, 0.5],
       "status": "draft"
     }
