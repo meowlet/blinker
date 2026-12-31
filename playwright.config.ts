@@ -13,9 +13,20 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
-    ...devices["Desktop Chrome"],
-    channel: process.env.PLAYWRIGHT_CHANNEL,
   },
+  projects: [
+    {
+      name: "chromium",
+      use: {
+        ...devices["Desktop Chrome"],
+        channel: process.env.PLAYWRIGHT_CHANNEL,
+      },
+    },
+    { name: "firefox", use: { ...devices["Desktop Firefox"] } },
+    ...(process.env.CI
+      ? [{ name: "webkit", use: { ...devices["Desktop Safari"] } }]
+      : []),
+  ],
   webServer: {
     command: `bun run build && bunx next start -p ${PORT}`,
     url: `http://localhost:${PORT}`,
