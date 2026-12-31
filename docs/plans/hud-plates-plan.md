@@ -11,7 +11,7 @@
 | Vàng, chữ đen | Xe kinh doanh vận tải | Tài xế: tốc độ, nút "Chơi lại", đầu bảng "Đã giao hàng" |
 | Trắng, chữ đen | Xe cá nhân | Sổ ghi: thời gian, tổng phạt, tạm dừng, bảng kết quả |
 | Xanh dương, chữ trắng | Xe cơ quan nhà nước | Người cầm luật: thông báo phạt, ô tổng phạt |
-| Tối | (không có) | Thứ phụ: bảng phím, đầu bảng của lượt hỏng, biển tốc độ khi đang quá giới hạn |
+| Tối | (không có) | Thứ phụ: bảng phím, đầu bảng của lượt hỏng |
 | Xanh lá | Màu điểm giao (`goal`) | Thưởng |
 
 ## Bố cục
@@ -67,8 +67,10 @@ Thứ tự: plan → font → token và biển → hình → component và CSS �
 | Câu trong thông báo phạt | Câu chung theo mã lỗi (tên lỗi, một dòng "làm đúng là thế nào", số giây). Không dùng biến thể "Biển 50: bạn đang chạy 57 km/h" |
 | Dữ liệu | Không đổi sim, không thêm trường vào `GameEvents` |
 | HUD khi lượt đã kết thúc | Ẩn cụm lái, thông báo và bảng phím; ở màn hẹp bảng kết quả đè lên chúng |
-| Màu đỏ | Chỉ có trong hình biển báo chính thức (`#f00a0a`) và bóng đèn trong hình minh họa. Nhãn "QUÁ n" không tô đỏ: chữ trắng trên đỏ của biển chỉ đạt 4,0:1, và đỏ `#d9342b` cạnh đỏ biển thành hai màu đỏ. Nhãn dùng mực với chữ vàng |
-| Quá tốc độ | Biển tốc độ đảo màu (nền mực, số vàng), biển giới hạn phóng 1,16 lần, hiện nhãn "QUÁ n" |
+| Màu đỏ | Chỉ có trong hình biển báo chính thức (`#f00a0a`) và bóng đèn trong hình minh họa. Nhãn "QUÁ n" không tô đỏ: chữ trắng trên đỏ của biển chỉ đạt 4,0:1, và đỏ `#d9342b` cạnh đỏ biển thành hai màu đỏ |
+| Quá tốc độ | Vẫn là giọng của tài xế, nên vẫn màu vàng: gờ trong của biển tốc độ dày lên, biển giới hạn phóng 1,16 lần, nhãn "QUÁ n" là một biển vàng nhỏ chữ mực |
+| Xi nhan | Mũi tên đặc suốt nửa chu kỳ bật, rỗng ở nửa tắt (nháy theo bước); chỉ quầng sáng được mờ dần |
+| Nút đóng mở bảng phím | Chỉ bấm bằng chuột, như trước: mọi phím đều là của xe, nên nút không nhận focus bàn phím |
 | Hàng sao | Một dải ba ô liền nhau, mỗi ô là sao đứng ngay trước điều kiện của nó, không xuống dòng: "Giao tới nơi", "Kịp hạn giao", "Và không bị phạt" |
 | Bảng phím | Giữ hành vi cũ: mở sẵn, người chơi tự bấm đóng mở. Không tự đóng |
 | Danh sách dài ở 800×500 | Sắp theo số giây giảm dần; cuộn được bằng chuột hoặc phím ↑ ↓; có dòng nhắc "còn nữa" dính ở đáy cho tới khi cuộn hết |
@@ -107,4 +109,6 @@ Lý do kết thúc: va chạm "Xe đã va chạm. Đơn bị hủy, lượt này
 - Điều kiện sao suy ra từ `stars`; nếu luật sao đổi thì để sim trả từng điều kiện.
 - W.208 cho trường hợp giao lộ, khi sim tách mã "không nhường đường".
 - Màn hình dọc và điện thoại; biển phóng to ở góc phải khi đến gần (mục 6 của thiết kế).
+- Pha nháy của xi nhan trên HUD chưa khớp pha của đèn trên xe: `Hud` chưa mang pha nháy của sim.
+- Một phím riêng để đóng mở bảng phím.
 - `DESIGN.md` và `PRODUCT.md` của impeccable.
