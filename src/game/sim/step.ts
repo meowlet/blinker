@@ -1,6 +1,7 @@
 import { COMMANDS, type Command, type InputEvent } from "./commands";
 import type { Level } from "./level";
 import { advance, roomAhead } from "./path";
+import { checkRules } from "./rules";
 import type { RunState } from "./run-state";
 import { capBeforeObstacle, controlSpeed } from "./speed";
 
@@ -32,12 +33,25 @@ export function step(
     level.grip,
   );
   const place = advance(level, state.car.place, speed);
+  const judged = checkRules(level, {
+    ...state.car,
+    place,
+    speed,
+    brakeTicks: control.brakeTicks,
+  });
   const tick = state.tick + 1;
   return {
     ...state,
     tick,
     status: tick >= level.parTicks * TIMEOUT_PARS ? "timedOut" : "running",
-    car: { ...state.car, place, speed, brakeTicks: control.brakeTicks },
+    car: judged.car,
     held,
+    penalties:
+      judged.codes.length > 0
+        ? [
+            ...state.penalties,
+            ...judged.codes.map((code) => ({ code, tick: state.tick })),
+          ]
+        : state.penalties,
   };
 }
