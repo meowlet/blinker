@@ -51,8 +51,8 @@ Chữ: **Barlow Condensed** 600/700 cho con số, tiêu đề in hoa, phím; **B
 |---|---|
 | `src/app/layout.tsx` | nạp hai họ chữ |
 | `src/styles/base.css`, `plate.css` (mới) | token, lớp `.plate`, `kbd`, số tabular |
-| `src/styles/hud.css`, `notice.css` (mới), `stage.css`, `result.css` | cụm lái, biển ghi, bảng phím; thông báo; tạm dừng; bảng kết quả |
-| `src/features/play/hud.tsx`, `drive-cluster.tsx`, `notices.tsx` (mới) | bố cục mới, giữ `data-testid` và cách cập nhật theo sự kiện |
+| `src/styles/hud.css`, `hud-panels.css`, `notice.css`, `stage.css`, `result.css`, `result-lines.css` | cụm lái; biển ghi và bảng phím; thông báo; tạm dừng; bảng kết quả và các dòng của nó |
+| `src/features/play/hud.tsx`, `drive-cluster.tsx`, `notices.tsx`, `picto.tsx` (mới) | bố cục mới, giữ `data-testid` và cách cập nhật theo sự kiện |
 | `src/features/play/keys-legend.tsx`, `game-stage.tsx`, `result-panel.tsx`, `result-lines.tsx` (mới) | bảng phím, biển tạm dừng, bảng kết quả |
 | `src/features/play/penalty-text.ts`, `pictograms.ts` (mới), `format.ts` | dòng hướng dẫn, lý do kết thúc, hình theo mã lỗi, sắp dòng theo số giây |
 | `assets/ui/*.svg`, `assets/manifest.json`, `assets/art-direction.md` | bộ hình mới, lưới 32, tô đặc |
@@ -66,9 +66,10 @@ Thứ tự: plan → font → token và biển → hình → component và CSS �
 |---|---|
 | Câu trong thông báo phạt | Câu chung theo mã lỗi (tên lỗi, một dòng "làm đúng là thế nào", số giây). Không dùng biến thể "Biển 50: bạn đang chạy 57 km/h" |
 | Dữ liệu | Không đổi sim, không thêm trường vào `GameEvents` |
+| HUD khi lượt đã kết thúc | Ẩn cụm lái, thông báo và bảng phím; ở màn hẹp bảng kết quả đè lên chúng |
 | Màu đỏ | Chỉ có trong hình biển báo chính thức (`#f00a0a`) và bóng đèn trong hình minh họa. Nhãn "QUÁ n" không tô đỏ: chữ trắng trên đỏ của biển chỉ đạt 4,0:1, và đỏ `#d9342b` cạnh đỏ biển thành hai màu đỏ. Nhãn dùng mực với chữ vàng |
 | Quá tốc độ | Biển tốc độ đảo màu (nền mực, số vàng), biển giới hạn phóng 1,16 lần, hiện nhãn "QUÁ n" |
-| Hàng sao | Một dải ba ô liền nhau, mỗi ô là sao đứng ngay trước điều kiện của nó, không xuống dòng |
+| Hàng sao | Một dải ba ô liền nhau, mỗi ô là sao đứng ngay trước điều kiện của nó, không xuống dòng: "Giao tới nơi", "Kịp hạn giao", "Và không bị phạt" |
 | Bảng phím | Giữ hành vi cũ: mở sẵn, người chơi tự bấm đóng mở. Không tự đóng |
 | Danh sách dài ở 800×500 | Sắp theo số giây giảm dần; cuộn được bằng chuột hoặc phím ↑ ↓; có dòng nhắc "còn nữa" dính ở đáy cho tới khi cuộn hết |
 | "Không nhường đường" | Sim chỉ có một mã cho cả giao lộ lẫn người đi bộ, nên chưa dùng W.208; dùng hình trung tính tự vẽ |
