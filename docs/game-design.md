@@ -79,7 +79,7 @@ Số đang dùng trong bản thử, đều là số tạm:
 | Quá tốc độ (hơn 4 km/h, kéo dài hơn 1,2 giây) | +5 giây |
 | Vào cua quá nhanh (trên 38 km/h) | +5 giây, đây là luật của game |
 | Vượt đèn vàng khi còn kịp dừng | +10 giây |
-| Vượt đèn đỏ | +20 giây |
+| Vượt đèn đỏ | +30 giây |
 | Va chạm | Hủy lượt |
 
 Dự kiến thêm: đi vào đường cấm và dừng đỗ sai (+10 giây), ngược chiều (hủy lượt), không nhường đường.
@@ -140,8 +140,8 @@ Cần kiểm tra bằng văn bản luật trước khi code thành lỗi phạt:
 
 Ghi sau khi canh lại giờ xe của thị trấn thử (2026-12-31). Đây là kết quả chạy máy và một đoạn lái bằng script, **chưa có người chơi thử**, nên bốn câu hỏi về cảm giác phím ở trên vẫn mở.
 
-- Hạn giao 330 giây quá sát: lượt đúng luật do máy lái mất 309,25 giây. Ở trạm 9, nhường một xe trên đường ưu tiên thì xe đó đứng trước mình ở đèn trạm 10 (xanh 3 giây), lỡ một pha và về đích ở khoảng 333 giây, mất sao thứ hai. Vì vậy lượt mẫu đúng luật không gặp xe cắt ngang. Cần chọn: nới hạn giao, hoặc kéo dài đèn xanh ở trạm 10.
-- Vượt đèn đỏ (+20 giây) vẫn có thể có lợi khi nhờ đó bắt kịp pha xanh trước ở trạm 10 (chu kỳ 24 giây). Giờ xe hiện tại che được lỗ này ở lượt mẫu, mức phạt thì chưa.
+- Hạn giao nới từ 330 lên **360 giây** (2027-01-01, chờ chủ dự án duyệt). Lượt đúng luật do máy lái nay nhường một xe cắt ngang ở trạm 9, vì thế lỡ một pha xanh ở trạm 10 (xanh 3 giây, chu kỳ 24 giây) và mất 333,25 giây. Hạn 360 giây là bội số của 10 nhỏ nhất còn giữ được ba sao khi lỡ thêm một pha nữa (357,25 giây).
+- Vượt đèn đỏ tăng từ +20 lên **+30 giây** (2027-01-01, chờ chủ dự án duyệt). Với +20 giây, vượt một đèn đỏ để bắt kịp pha xanh trước ở trạm 10 có lợi khi đường vắng (300,77 so với 305,25 giây). Màn nào có chu kỳ đèn không ngắn hơn mức phạt này thì bị từ chối khi kiểm tra màn.
 - Người đi bộ ở trạm 1 nay sang đường đúng lúc xe chạy 40 km/h tới nơi (giây 12 tới 21). Chạy thẳng vào là hủy đơn ở giây 16, trước khi người chơi kịp học gì khác: cần báo trước rõ hơn.
 - Xe tải trên quốc lộ chạy 40 km/h (không còn 30), nếu không thì bám sau nó hết khúc cua là quá hạn giao.
 
