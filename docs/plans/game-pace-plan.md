@@ -199,3 +199,19 @@ Tự quyết trong lúc chủ dự án vắng, đổi lại được:
 - Test "nhường xe ở chỗ khúc cua gặp đường ưu tiên" tạm để `todo`: xe được nhường sẽ xếp hàng ở N10 (xanh 3 s) làm lượt đúng luật lên 178 s. Task 4 phải giải.
 
 Còn mở: lượt trống đúng luật chỉ dưới trần 130 s có 3 s; xe buýt xuất hiện cách 25 m ngay khi xe người chơi vào đại lộ (Task 4 dời điểm sinh xe ra đầu đường); chưa ai lái thử bằng tay hết tuyến mới.
+
+### Soát Task 3 (2027-01-01): bốn lỗi phải sửa, giao cho agent Task 4
+
+- Một lượt phạm luật thắng lượt đúng luật 8,85 s khi có xe (139,63 so với 148,48): chạy vòng xuyến 54 km/h rồi vượt đèn vàng ở N10.
+- Một lần `CARGO_CURVE` (+5 s) mua được cả vòng xuyến (−9,8 s).
+- Tự về tốc độ khi nhả ga nhảy tức thì: nhảy lên quá ngưỡng phạt trong cua (26–29 → 30 ở vòng xuyến), giật từ 6 lên 10 km/h khi nhả phanh, và bơm ga để tăng tốc nhanh gấp rưỡi.
+- Tốc độ an toàn của khúc cua bị phạt nhưng không có biển nào ghi: biển "40" đứng trong khúc cua mà phạt từ 34; vòng xuyến không có biển, phạt từ 29.
+
+Tự quyết, chờ chủ dự án duyệt:
+
+- `YELLOW_LIGHT` 10 → 30 s, bằng `RED_LIGHT` (vượt đèn vàng khi còn dừng kịp là cùng một lỗi không chấp hành tín hiệu đèn).
+- `CARGO_CURVE` lặp lại mỗi 120 bước khi vẫn chạy quá.
+- Xe về tốc độ dần dần (tối đa 6 km/h mỗi giây), không bao giờ tự lên quá tốc độ được phép tại chỗ, dưới 10 km/h không tự lên.
+- Khúc cua trên đường (không tính lối rẽ trong nút): con số bị phạt phải là giới hạn có biển, vùng giới hạn bắt đầu trước khúc cua; thêm kiểm tra bản đồ.
+
+Luật về tốc độ: Thông tư 38/2024/TT-BGTVT điều 6 đã đối chiếu trên hai nguồn (luatvietnam.vn, hoatieu.vn); TT 09/2025/TT-BXD chỉ sửa điều 10; văn bản hợp nhất 74/2026/VBHN-TT-BXD giữ nguyên con số. Chưa xác nhận: dự thảo sửa đổi lấy ý kiến tháng 11/2026 đã ban hành chưa; chưa đọc được bản PDF chính thức.
