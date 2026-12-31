@@ -33,7 +33,7 @@ Nhánh `feat/core-gameplay`, push lên `origin` sau mỗi task. Cách làm đã 
 | 12 | xong, đã soát, đã sửa | `9ab29b8`, `40f2db3` |
 | 13 | xong, đã soát, đã sửa; đèn đã sáng, xe khác đã có chỗ vẽ, chưa vẽ người đi bộ | `ebb7abd`, `09024ee`, `79eb76c` |
 | 14 | xong, đã soát, đã sửa | `99fa026`, `7c4e2b2` |
-| 15 | chưa bắt đầu | |
+| 15 | xong, đang soát | `8731979`, `b09e06c`, `5834459`, `e10186a`, `46c13a1`, `7b1ce1b` (tách spec: `ee89f77`, `072f040`, `fb7c7ce`) |
 
 ### Task 9–10 và lượt sửa gộp: điều cần biết
 
@@ -63,6 +63,20 @@ Nhánh `feat/core-gameplay`, push lên `origin` sau mỗi task. Cách làm đã 
 - Nhường ở vạch sang đường gần như không lợi về điểm; tốc độ trên lề là trượt dần về 20 km/h.
 - `scoreRun` vẫn cho tổng với lượt không giao được: route nộp điểm chỉ được xếp hạng lượt `delivered`.
 - Hình xe đang xoay quanh mũi xe; bảng kết quả làm tròn tới phần mười trong khi đồng hồ làm tròn xuống.
+
+### Task 15: điều cần biết
+
+- Replay mẫu sinh bằng `bun run replays:build` (`scripts/build-replays.ts`, lái bằng pilot), lưu ở `src/game/sim/replays/` kèm trạng thái cuối; `replays.spec.ts` đỏ nghĩa là hành vi `sim` đổi và phải tăng `SIM_VERSION` (giá trị ghim đầu tiên là 1).
+- `readReplay(value: unknown)` trong `sim/replay.ts` kiểm tra hình dạng dữ liệu, ném `ReplayError`.
+- `/dev/parity` chạy lại hai replay mẫu trong trình duyệt và so với file trạng thái cuối; bản production trả 404 trừ khi build với `NEXT_PUBLIC_DEV_PAGES=1`.
+- Canh lại giờ xe của thị trấn thử (không đổi hình đường): lượt đúng luật giờ dừng 3,7 s cho người sang đường, gặp xe buýt trên đại lộ, đứng sau một xe quay đầu ở đèn N4, nhường 2,9 s ở vòng xuyến, theo sau xe tải khoảng 33 s. Tổng vẫn 18555 bước, 305,25 s, 3 sao.
+
+**Cần duyệt:**
+
+- Lượt đúng luật không nhường xe nào ở N9: nhường thì lỡ pha xanh 3 s của N10, về khoảng 333 s, quá par 330 s và mất 3 sao. Lựa chọn: nâng par (khoảng 360), kéo dài xanh N10, hoặc chấp nhận.
+- Xe tải chạy 40 km/h thay vì 30 như plan.
+- Xe quay đầu ở N4 còn che một lỗ: không có nó, vượt đèn đỏ N4 (+20 s) bắt kịp pha xanh sớm hơn ở N10 và được 301,1 s, tốt hơn chạy đúng luật.
+- Chưa có người chơi thử cả thị trấn; các câu hỏi về cảm giác ở mục 11 của bản thiết kế còn mở.
 
 **Ghi cho Task 15:** replay mẫu lấy từ `fly(town, (s) => pilot(town, s, LAWFUL)).events` qua `encodeReplay`; bản phạm luật `{ lights: false, signals: false, overKmh: 20 }`; trong lượt đúng luật không xe nào của thị trấn gặp vạch sang đường và nhiều điểm xung đột không có xe tranh, nên cần canh lại giờ xe; chưa có cách đưa replay vào trang.
 
