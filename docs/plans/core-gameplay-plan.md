@@ -25,11 +25,13 @@ Nhánh `feat/core-gameplay`, chưa push. Cách làm đã chọn: **subagent**. M
 | 5 | xong, đã soát, đã sửa | `86f3860`, `20171c1`, `7a86e0d`, `ec741b8` |
 | 6 | xong, đã soát, đã sửa | `b769596`, `e82fd16`, `aad58cb` |
 | 7 | xong, đã soát, đã sửa | `12e8205`, `c343800` |
-| 8–10 | chưa bắt đầu | |
+| 8 | xong (`39e1a94`), đang soát | |
+| 9–10 | chưa bắt đầu | |
 | 11 | xong, đã soát, đã sửa | `5735b7c`, `4f10cad` |
 | 12 | xong, đã soát, đã sửa | `9ab29b8`, `40f2db3` |
 | 13 | xong, đã soát, đã sửa; đèn đã sáng, xe khác đã có chỗ vẽ, chưa vẽ người đi bộ | `ebb7abd`, `09024ee`, `79eb76c` |
-| 14–15 | chưa bắt đầu | |
+| 14 | xong, đã soát, đã sửa | `99fa026`, `7c4e2b2` |
+| 15 | chưa bắt đầu | |
 
 Thứ tự làm đã đổi để chơi thử được sớm: sau Task 6 làm Task 11, 12, 13, rồi quay lại Task 7–10 (và bổ sung phần vẽ đèn, xe khác, người đi bộ vào Task 13), sau đó Task 14, 15.
 
@@ -62,6 +64,7 @@ Khác với phần mô tả task bên dưới, cần biết trước khi làm ti
 - **Khác luật trong plan, cần duyệt:** phép thử "dừng kịp" khi đèn vàng có thêm thời gian phản xạ: `stopDistance + speed * YELLOW_REACTION_TICKS (45) <= length - pos`. Không có thì ở 5–24 km/h xe ở đúng ngưỡng không dừng nổi bằng phanh thường mà vẫn bị phạt.
 - Đèn: `watchYellow` chạy đầu `step` trên xe trước khi tiến; cờ đặt ở bước vàng đầu tiên (hoặc bước đầu tiên xe ở trên đoạn nếu đèn đã vàng), giữ qua đỏ, về `null` khi xanh hoặc khi vào lối nối. Qua vạch được xét theo màu đèn tại `state.tick`. `judgeCrossing(level, event, tick)`.
 - Render (Task 13): thứ tự vẽ là mặt đường, vạch dẫn, vạch kẻ, mũi tên lối ra, xe, biển. Tỉ lệ tối thiểu 5 px mỗi mét. `WorldView.drawLights(tick)` tô đèn theo `lightAt`. Xe khác được nội suy, ghép theo `spawn`. Biển được suy ra từ dữ liệu màn (giới hạn, cấm vào, nhường đường, cấm dừng). `Hud` và `hudOf` ở `src/game/hud.ts`; nối DOM với recorder ở `src/game/input/keyboard.ts` (bỏ qua phím khi đang gõ trong ô nhập).
+- Giao diện (Task 14): `GameEvents` là `onHud`, `onEnd(end: RunEnd)` với `RunEnd = { result, replay, penalties, bonuses }`, `onPause(paused)`, `onRestart()`. `Hud` có thêm `penaltyCount`, `bonusCount`, `lastBonus`. Tab ẩn hoặc cửa sổ mất focus thì tự tạm dừng (và thả phím); Esc tạm dừng thì giữ nguyên phím đang đè. Game nuốt phím Tab khi đang chơi. `.stage` có `data-ready="true"` khi game đã gắn xong; e2e chờ dấu này. Lượt không giao được hàng hiện "Không tính điểm" thay cho tổng. File thêm ngoài danh sách: `keys-legend.tsx`, `format.ts`, `result.css`.
 - `bun run test:e2e` cần `PLAYWRIGHT_CHANNEL=chrome` trên máy này cho tới khi chạy `bunx playwright install chromium` (Playwright 1.66.1 cần bản 1260, máy có 1255).
 - Thị trấn thử: 36 đoạn (4 cung vòng, id 32–35), 20 nút, 104 lối nối, tuyến 3438 m theo lối nối hợp lệ; N4 có 2 nhóm đèn (8/3/11 giây), N10 có 4 nhóm (4/2/18 giây). Lối ra tại N10 từ `major-w`: quay đầu, `delivery`, `x10c`, `x10a` (thẳng), `x10b`. Một kịch bản lái đúng luật đi trọn tuyến trong 271,6 giây khi chưa có đèn và xe khác.
 - `loadLevel` kiểm bằng zod mỗi lần gọi: gọi một lần rồi giữ kết quả.
