@@ -1,21 +1,49 @@
 import type { Command } from "./commands";
 import { segmentOf, type Level, type Segment } from "./level";
-import { signalPenalty, type Side } from "./rules";
+import { onSolidLine, signalPenalty, type Side } from "./rules";
 import type { Car, Place } from "./run-state";
 import { LANE_CHANGE_TICKS, type PenaltyCode } from "./tuning";
 
 type Outcome = { car: Car; codes: PenaltyCode[] };
 type OnSegment = Extract<Place, { kind: "segment" }>;
 
-export function laneExists(
-  segment: Segment,
-  lane: number,
-  pos: number,
-): boolean {
-  if (lane === -1) return !segment.median && segment.oppositeId !== null;
-  if (lane === segment.lanes)
-    return segment.kerb.some((kerb) => kerb.from <= pos && pos <= kerb.to);
-  return lane >= 0 && lane < segment.lanes;
+function kerbEnd(road: Segment, pos: number): number | null {
+  let end: number | null = null;
+  let reached = pos;
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const kerb of road.kerb) {
+      if (kerb.from > reached || kerb.to < reached) continue;
+      if (end !== null && kerb.to <= end) continue;
+      end = kerb.to;
+      reached = kerb.to;
+      grew = true;
+    }
+  }
+  return end;
+}
+
+function endOfLane(road: Segment, lane: number, pos: number): number | null {
+  if (lane === road.lanes) return kerbEnd(road, pos);
+  let nearest: number | null = null;
+  for (const end of road.laneEnds) {
+    if (end.lane !== lane || end.at < pos) continue;
+    if (nearest === null || end.at < nearest) nearest = end.at;
+  }
+  return nearest;
+}
+
+export function laneExists(road: Segment, lane: number, pos: number): boolean {
+  if (lane === -1) return !road.median && road.oppositeId !== null;
+  if (lane === road.lanes) return kerbEnd(road, pos) !== null;
+  return lane >= 0 && lane < road.lanes;
+}
+
+function fitsLane(road: Segment, lane: number, pos: number, reach: number) {
+  if (!laneExists(road, lane, pos)) return false;
+  if (lane === road.lanes) return (kerbEnd(road, pos) ?? pos) >= reach;
+  return !road.laneEnds.some((end) => end.lane === lane && end.at < reach);
 }
 
 function settled(car: Car, place: OnSegment, lane: number): Car {
@@ -36,20 +64,21 @@ function started(
 ): Outcome {
   const to = place.lane + (side === "left" ? -1 : 1);
   const reach = place.pos + car.speed * LANE_CHANGE_TICKS;
-  if (
-    car.speed === 0 ||
-    reach > road.length ||
-    !laneExists(road, to, place.pos) ||
-    road.laneEnds.some((end) => end.lane === to && end.at < reach)
-  )
+  const stuck =
+    car.speed === 0 && endOfLane(road, place.lane, place.pos) === null;
+  if (stuck || reach > road.length || !fitsLane(road, to, place.pos, reach))
     return { car, codes: [] };
-  const code = signalPenalty(car, side);
+  const signal = signalPenalty(car, side);
+  const solidCrossed = onSolidLine(road, Math.max(place.lane, to), place.pos);
   return {
     car: {
       ...car,
-      laneChange: { to, ticksLeft: LANE_CHANGE_TICKS, solidCrossed: false },
+      laneChange: { to, ticksLeft: LANE_CHANGE_TICKS, solidCrossed },
     },
-    codes: code === null ? [] : [code],
+    codes: [
+      ...(signal === null ? [] : [signal]),
+      ...(solidCrossed ? (["SOLID_LINE"] as const) : []),
+    ],
   };
 }
 
@@ -59,8 +88,7 @@ function steered(level: Level, car: Car, side: Side): Outcome {
   const road = segmentOf(level, place.id);
   if (laneChange === null) return started(car, place, road, side);
   const heading: Side = laneChange.to < place.lane ? "left" : "right";
-  if (side === heading || !laneExists(road, place.lane, place.pos))
-    return { car, codes: [] };
+  if (side === heading) return { car, codes: [] };
   return {
     car: {
       ...car,
@@ -119,10 +147,12 @@ export function roomBeforeLaneEnd(
 ): number {
   const { place, laneChange } = car;
   if (place.kind !== "segment") return room;
+  const road = segmentOf(level, place.id);
   let nearest = room;
-  for (const end of segmentOf(level, place.id).laneEnds) {
-    if (end.lane !== place.lane && end.lane !== laneChange?.to) continue;
-    if (end.at >= place.pos) nearest = Math.min(nearest, end.at - place.pos);
+  for (const lane of [place.lane, laneChange?.to]) {
+    if (lane === undefined) continue;
+    const end = endOfLane(road, lane, place.pos);
+    if (end !== null) nearest = Math.min(nearest, end - place.pos);
   }
   return nearest;
 }

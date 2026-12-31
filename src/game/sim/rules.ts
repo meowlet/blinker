@@ -35,16 +35,21 @@ export function signalPenalty(
   return car.signalTicks < SIGNAL_MIN_TICKS ? "LATE_SIGNAL" : null;
 }
 
+export function onSolidLine(
+  road: Segment,
+  boundary: number,
+  pos: number,
+): boolean {
+  return road.solid.some(
+    (line) => line.boundary === boundary && line.from <= pos && pos <= line.to,
+  );
+}
+
 function crossesSolid(level: Level, car: Car): boolean {
   const { place, laneChange } = car;
   if (place.kind !== "segment" || laneChange === null) return false;
   const boundary = Math.max(place.lane, laneChange.to);
-  return segmentOf(level, place.id).solid.some(
-    (line) =>
-      line.boundary === boundary &&
-      line.from <= place.pos &&
-      place.pos <= line.to,
-  );
+  return onSolidLine(segmentOf(level, place.id), boundary, place.pos);
 }
 
 export function checkRules(
