@@ -9,7 +9,26 @@ export type AssetBook = {
   destroy(): void;
 };
 
-const held = new Set<string>();
+export const LOAD_TIMEOUT_MS = 5000;
+
+type TextureData = {
+  width: number;
+  height: number;
+  resolution: number;
+  autoGenerateMipmaps: boolean;
+};
+
+export type TextureLoader = {
+  load(asset: { src: string; data: TextureData }): Promise<Texture>;
+  unload(url: string): Promise<void>;
+};
+
+const PIXI_LOADER: TextureLoader = {
+  load: (asset) => Assets.load<Texture>(asset),
+  unload: (url) => Assets.unload(url),
+};
+
+const held = new Map<string, TextureLoader>();
 let users = 0;
 let queue: Promise<unknown> = Promise.resolve();
 
@@ -23,44 +42,50 @@ function urlOf(id: AssetId): string {
   return `/assets/${ASSETS[id].file}`;
 }
 
+function orNull<T>(job: Promise<T>, withinMs: number): Promise<T | null> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(null), withinMs);
+    const settle = (value: T | null) => {
+      clearTimeout(timer);
+      resolve(value);
+    };
+    job.then(settle, () => settle(null));
+  });
+}
+
 async function load(
+  loader: TextureLoader,
   { id, pixelsPerMetre }: TextureNeed,
   deviceRatio: number,
 ): Promise<readonly [AssetId, Texture | null]> {
   const src = urlOf(id);
-  held.add(src);
-  try {
-    const texture = await Assets.load<Texture>({
-      src,
-      data: {
-        ...sizeCm(id),
-        resolution: textureResolution(pixelsPerMetre, deviceRatio),
-        autoGenerateMipmaps: true,
-      },
-    });
-    return [id, texture];
-  } catch {
-    return [id, null];
-  }
+  held.set(src, loader);
+  const data = {
+    ...sizeCm(id),
+    resolution: textureResolution(pixelsPerMetre, deviceRatio),
+    autoGenerateMipmaps: true,
+  };
+  return [id, await orNull(loader.load({ src, data }), LOAD_TIMEOUT_MS)];
 }
 
 async function unloadAll(): Promise<void> {
   if (users > 0) return;
-  const urls = [...held];
+  const loaded = [...held];
   held.clear();
   await Promise.all(
-    urls.map((url) => Assets.unload(url).catch(() => undefined)),
+    loaded.map(([url, loader]) => loader.unload(url).catch(() => undefined)),
   );
 }
 
 export async function loadAssetBook(
   needs: readonly TextureNeed[],
   deviceRatio: number,
+  loader: TextureLoader = PIXI_LOADER,
 ): Promise<AssetBook> {
   users += 1;
   const textures = new Map(
     await inTurn(() =>
-      Promise.all(needs.map((need) => load(need, deviceRatio))),
+      Promise.all(needs.map((need) => load(loader, need, deviceRatio))),
     ),
   );
   let destroyed = false;
