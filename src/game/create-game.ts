@@ -1,30 +1,20 @@
-import { Application, Container, type Ticker } from "pixi.js";
+import { Application, type Ticker } from "pixi.js";
 
 import { hudOf, sameHud, type Hud } from "@/game/hud";
 import { bindKeyboard } from "@/game/input/keyboard";
 import { createRecorder } from "@/game/input/recorder";
 import { createFixedStep } from "@/game/loop/fixed-step";
-import { createCamera } from "@/game/render/camera";
-import { blendPoses, carPose } from "@/game/render/geometry";
-import { createGuideView } from "@/game/render/guide-view";
-import { installLabelFont } from "@/game/render/label-font";
 import { COLOR } from "@/game/render/palette";
 import { loadAssetBook, type AssetBook } from "@/game/render/asset-book";
 import { gameTextures } from "@/game/render/game-textures";
-import { createVehiclesView } from "@/game/render/vehicles-view";
-import { createWalkersView } from "@/game/render/walkers-view";
-import { createWorldView } from "@/game/render/world-view";
+import { createStageView } from "@/game/render/stage-view";
 import type { Replay } from "@/game/sim/commands";
 import type { Level } from "@/game/sim/level";
 import { encodeReplay } from "@/game/sim/replay";
 import { initialState } from "@/game/sim/run-state";
 import { scoreRun, type RunResult } from "@/game/sim/score";
 import { step } from "@/game/sim/step";
-import {
-  CRUISE_STEP,
-  type BonusCode,
-  type PenaltyCode,
-} from "@/game/sim/tuning";
+import type { BonusCode, PenaltyCode } from "@/game/sim/tuning";
 import { TICKS_PER_SECOND } from "@/game/sim/units";
 
 export type { Hud } from "@/game/hud";
@@ -64,32 +54,8 @@ function start(
   observer.observe(host);
   release.beforeApp.push(() => observer.disconnect());
 
-  const font = installLabelFont();
-  release.afterApp.push(() => font.destroy());
-  const world = createWorldView(level, font.family, book);
-  release.afterApp.push(() => world.destroy());
-  const guide = createGuideView(level, font.family);
-  const vehicles = createVehiclesView(level, book);
-  release.afterApp.push(() => vehicles.destroy());
-  const walkers = createWalkersView(level, book);
-  const scene = new Container({ isRenderGroup: true });
-  scene.addChild(
-    world.roads,
-    world.scenery,
-    guide.route,
-    world.markings,
-    guide.root,
-    walkers.root,
-    vehicles.root,
-    world.signs,
-  );
-  app.stage.addChild(scene);
-
-  const topLimit = Math.max(
-    ...level.segments.flatMap((segment) => segment.limits.map((l) => l.mkmh)),
-  );
-  const camera = createCamera(scene, level.grip, topLimit + CRUISE_STEP);
-  const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const view = createStageView(app.stage, level, book);
+  release.afterApp.push(() => view.destroy());
   const recorder = createRecorder();
   const clock = createFixedStep(TICKS_PER_SECOND);
   let state = initialState(level);
@@ -112,28 +78,7 @@ function start(
   }
 
   function draw(deltaMs: number, cut: boolean): void {
-    const pose = blendPoses(
-      carPose(level, previous.car),
-      carPose(level, state.car),
-      blend,
-    );
-    const speed =
-      previous.car.speed + (state.car.speed - previous.car.speed) * blend;
-    const view = { pose, speed, calm: calm.matches };
-    if (cut) camera.snap(view);
-    else camera.follow(view, deltaMs);
-    world.setUpright(-camera.rotation, camera.pixelsPerMetre);
-    world.drawLights(state.tick);
-    walkers.draw(state.tick);
-    guide.draw(state.car, camera.rotation);
-    vehicles.draw({
-      previous,
-      state,
-      blend,
-      player: pose,
-      deltaMs,
-      calm: calm.matches,
-    });
+    view.draw({ previous, state, blend, deltaMs, cut });
     const hud = hudOf(level, state);
     if (shown === null || !sameHud(shown, hud)) {
       shown = hud;
@@ -155,11 +100,11 @@ function start(
   }
 
   const layout = (width: number, height: number) => {
-    camera.resize(width, height);
+    view.resize(width, height);
     draw(0, false);
     if (paused) app.render();
   };
-  camera.resize(app.screen.width, app.screen.height);
+  view.resize(app.screen.width, app.screen.height);
   draw(0, true);
   app.renderer.on("resize", layout);
   release.beforeApp.push(() => app.renderer.off("resize", layout));
