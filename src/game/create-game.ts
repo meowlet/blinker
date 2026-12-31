@@ -10,7 +10,7 @@ import { createGuideView } from "@/game/render/guide-view";
 import { installLabelFont } from "@/game/render/label-font";
 import { COLOR } from "@/game/render/palette";
 import { loadAssetBook, type AssetBook } from "@/game/render/asset-book";
-import { VEHICLE_TEXTURES } from "@/game/render/vehicle-look";
+import { gameTextures } from "@/game/render/game-textures";
 import { createVehiclesView } from "@/game/render/vehicles-view";
 import { createWalkersView } from "@/game/render/walkers-view";
 import { createWorldView } from "@/game/render/world-view";
@@ -66,7 +66,7 @@ function start(
 
   const font = installLabelFont();
   release.afterApp.push(() => font.destroy());
-  const world = createWorldView(level, font.family);
+  const world = createWorldView(level, font.family, book);
   release.afterApp.push(() => world.destroy());
   const guide = createGuideView(level, font.family);
   const vehicles = createVehiclesView(level, font.family, book);
@@ -229,7 +229,10 @@ export async function createGame(
   }
 
   try {
-    const book = await loadAssetBook(VEHICLE_TEXTURES, window.devicePixelRatio);
+    const book = await loadAssetBook(
+      gameTextures(level),
+      window.devicePixelRatio,
+    );
     release.afterApp.push(() => book.destroy());
     const restart = start(app, host, level, events, release, book);
     return {

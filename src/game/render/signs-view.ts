@@ -1,20 +1,34 @@
-import { BitmapText, Container, Graphics, GraphicsContext } from "pixi.js";
+import {
+  BitmapText,
+  Container,
+  Graphics,
+  GraphicsContext,
+  Sprite,
+} from "pixi.js";
 
-import type { Junction, Level, Segment } from "@/game/sim/level";
+import type { AssetId } from "@/game/assets/asset-ids";
+import type { Junction, Level } from "@/game/sim/level";
 import { lightAt, type Light } from "@/game/sim/lights";
 
+import type { AssetBook } from "./asset-book";
+import { sizeCm, type TextureNeed } from "./asset-needs";
 import { screenScale } from "./camera-zoom";
-import { LANE_WIDTH_M } from "./geometry";
-import { COLOR } from "./palette";
-import { givesWay } from "./sign-places";
-import { edgePoint, lengthM, outerEdgeM, posToM } from "./road-shapes";
+import { COLOR, WORLD_PER_M } from "./palette";
+import { fallbackFaces, SIGN_RADIUS } from "./sign-fallback";
+import {
+  goalSpot,
+  lightSpots,
+  signAsset,
+  signSpots,
+  type SignKind,
+} from "./sign-spots";
 
-const RADIUS = 24;
-const RING = 5;
 const MIN_RADIUS_PX = 14;
 const MAX_RADIUS_PX = 20;
-const BESIDE_ROAD_M = 3.4;
-const LAMP_SPACING = 15;
+const FACE = SIGN_RADIUS * 2;
+const POST_WIDTH = 2 * WORLD_PER_M;
+const LAMP_SPACING = 1.5 * WORLD_PER_M;
+const LAMP_RADIUS = 6.5;
 
 type LightPost = {
   junction: Junction;
@@ -36,119 +50,89 @@ export type SignsView = {
   destroy(): void;
 };
 
-function faces() {
-  const triangle = [-RADIUS, -RADIUS * 0.8, RADIUS, -RADIUS * 0.8, 0, RADIUS];
-  return {
-    limit: new GraphicsContext()
-      .circle(0, 0, RADIUS)
-      .fill(COLOR.signRed)
-      .circle(0, 0, RADIUS - RING)
-      .fill(COLOR.signFace),
-    noEntry: new GraphicsContext()
-      .circle(0, 0, RADIUS)
-      .fill(COLOR.signFace)
-      .circle(0, 0, RADIUS - 2)
-      .fill(COLOR.signRed)
-      .rect(-RADIUS * 0.65, -5, RADIUS * 1.3, 10)
-      .fill(COLOR.signFace),
-    giveWay: new GraphicsContext()
-      .poly(triangle)
-      .fill(COLOR.signFace)
-      .poly(triangle)
-      .stroke({ width: RING, color: COLOR.signRed, join: "round" }),
-    noStopping: new GraphicsContext()
-      .circle(0, 0, RADIUS)
-      .fill(COLOR.signRed)
-      .circle(0, 0, RADIUS - RING)
-      .fill(COLOR.signBlue)
-      .moveTo(-RADIUS * 0.65, -RADIUS * 0.65)
-      .lineTo(RADIUS * 0.65, RADIUS * 0.65)
-      .moveTo(RADIUS * 0.65, -RADIUS * 0.65)
-      .lineTo(-RADIUS * 0.65, RADIUS * 0.65)
-      .stroke({ width: RING, color: COLOR.signRed }),
-    post: new GraphicsContext()
-      .roundRect(-10, -LAMP_SPACING - 10, 20, LAMP_SPACING * 2 + 20, 6)
-      .fill(COLOR.post)
-      .roundRect(-10, -LAMP_SPACING - 10, 20, LAMP_SPACING * 2 + 20, 6)
-      .stroke({ width: 2, color: COLOR.kerbstone }),
-    lamp: new GraphicsContext().circle(0, 0, 6.5).fill(0xffffff),
-  };
+function drawnWidth(id: AssetId): number {
+  return id === "signal-post" ? POST_WIDTH : FACE;
 }
 
-function beside(segment: Segment, atM: number, extraM = BESIDE_ROAD_M) {
-  const pos = (atM / lengthM(segment)) * segment.length;
-  const parked = segment.kerb.some((k) => k.from <= pos && pos <= k.to);
-  return edgePoint(
-    segment,
-    atM,
-    outerEdgeM(segment, atM) + (parked ? LANE_WIDTH_M : 0) + extraM,
-  );
+export function signTextures(level: Level): TextureNeed[] {
+  const ids = new Set<AssetId>(["signal-post", "goal-marker"]);
+  for (const spot of signSpots(level)) {
+    const id = signAsset(spot);
+    if (id) ids.add(id);
+  }
+  return [...ids].map((id) => ({
+    id,
+    pixelsPerMetre:
+      (drawnWidth(id) * MAX_RADIUS_PX * 100) / (SIGN_RADIUS * sizeCm(id).width),
+  }));
 }
 
-export function createSignsView(level: Level, fontFamily: string): SignsView {
+export function createSignsView(
+  level: Level,
+  fontFamily: string,
+  book: AssetBook,
+): SignsView {
   const root = new Container();
-  const face = faces();
+  const lamp = new GraphicsContext().circle(0, 0, LAMP_RADIUS).fill(0xffffff);
   const upright: Container[] = [];
   const lightPosts: LightPost[] = [];
+  let fallback: Record<SignKind, GraphicsContext> | null = null;
 
-  function place(segment: Segment, atM: number, context: GraphicsContext) {
+  function stand(at: { x: number; y: number }, id: AssetId | null) {
     const sign = new Container();
-    sign.position.copyFrom(beside(segment, atM));
-    sign.addChild(new Graphics(context));
+    sign.position.set(at.x, at.y);
     root.addChild(sign);
     upright.push(sign);
-    return sign;
-  }
-
-  for (const segment of level.segments) {
-    const end = lengthM(segment);
-    if (!segment.ring)
-      for (const limit of segment.limits) {
-        const sign = place(
-          segment,
-          Math.min(end, posToM(segment, limit.from) + 14),
-          face.limit,
-        );
-        sign.addChild(
-          new BitmapText({
-            text: String(Math.round(limit.mkmh / 1000)),
-            anchor: 0.5,
-            style: { fontFamily, fontSize: 24, fill: COLOR.signText },
-          }),
-        );
-      }
-    if (segment.noEntry) place(segment, 5, face.noEntry);
-    if (givesWay(level, segment)) place(segment, end - 7, face.giveWay);
-    for (const kerb of segment.kerb)
-      if (kerb.noStopping)
-        place(segment, posToM(segment, kerb.from) + 5, face.noStopping);
-  }
-
-  for (const junction of level.junctions)
-    for (const phase of junction.lights?.phases ?? []) {
-      const segment = level.segments[phase.segmentId];
-      if (!segment) continue;
-      const post = place(segment, lengthM(segment) - 1.5, face.post);
-      const [red, yellow, green] = [-1, 0, 1].map((slot) => {
-        const lamp = new Graphics(face.lamp);
-        lamp.y = slot * LAMP_SPACING;
-        lamp.tint = COLOR.lampOff;
-        return lamp;
-      });
-      if (!red || !yellow || !green) continue;
-      post.addChild(red, yellow, green);
-      lightPosts.push({
-        junction,
-        segmentId: segment.id,
-        lamps: { red, yellow, green },
-      });
+    const texture = id ? book.texture(id) : null;
+    if (id && texture) {
+      const { width, height } = sizeCm(id);
+      const face = new Sprite({ texture, anchor: 0.5 });
+      face.setSize(drawnWidth(id), (drawnWidth(id) * height) / width);
+      sign.addChild(face);
     }
+    return { sign, drawn: texture !== null };
+  }
+
+  for (const spot of signSpots(level)) {
+    const { sign, drawn } = stand(spot, signAsset(spot));
+    if (drawn) continue;
+    fallback ??= fallbackFaces();
+    sign.addChild(new Graphics(fallback[spot.kind]));
+    if (spot.kind === "limit")
+      sign.addChild(
+        new BitmapText({
+          text: String(Math.round(spot.mkmh / 1000)),
+          anchor: 0.5,
+          style: { fontFamily, fontSize: 24, fill: COLOR.signText },
+        }),
+      );
+  }
+
+  for (const spot of lightSpots(level)) {
+    const { sign } = stand(spot, "signal-post");
+    const [red, yellow, green] = [-1, 0, 1].map((slot) => {
+      const light = new Graphics(lamp);
+      light.y = slot * LAMP_SPACING;
+      light.tint = COLOR.lampOff;
+      return light;
+    });
+    if (!red || !yellow || !green) continue;
+    sign.addChild(red, yellow, green);
+    lightPosts.push({
+      junction: spot.junction,
+      segmentId: spot.segmentId,
+      lamps: { red, yellow, green },
+    });
+  }
+
+  const goal = goalSpot(level);
+  if (goal) stand(goal, "goal-marker");
 
   return {
     root,
     setUpright(rotation, pixelsPerMetre) {
       const scale = screenScale(
-        RADIUS,
+        SIGN_RADIUS,
         pixelsPerMetre,
         MIN_RADIUS_PX,
         MAX_RADIUS_PX,
@@ -167,7 +151,8 @@ export function createSignsView(level: Level, fontFamily: string): SignsView {
       }
     },
     destroy() {
-      for (const context of Object.values(face)) context.destroy();
+      lamp.destroy();
+      for (const context of Object.values(fallback ?? {})) context.destroy();
     },
   };
 }
