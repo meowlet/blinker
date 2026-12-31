@@ -18,7 +18,11 @@ import { encodeReplay } from "@/game/sim/replay";
 import { initialState } from "@/game/sim/run-state";
 import { scoreRun, type RunResult } from "@/game/sim/score";
 import { step } from "@/game/sim/step";
-import type { BonusCode, PenaltyCode } from "@/game/sim/tuning";
+import {
+  CRUISE_STEP,
+  type BonusCode,
+  type PenaltyCode,
+} from "@/game/sim/tuning";
 import { TICKS_PER_SECOND } from "@/game/sim/units";
 
 export type { Hud } from "@/game/hud";
@@ -78,7 +82,11 @@ function start(
   );
   app.stage.addChild(scene, vehicles.speedLabel);
 
-  const camera = createCamera(scene);
+  const topLimit = Math.max(
+    ...level.segments.flatMap((segment) => segment.limits.map((l) => l.mkmh)),
+  );
+  const camera = createCamera(scene, level.grip, topLimit + CRUISE_STEP);
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
   const recorder = createRecorder();
   const clock = createFixedStep(TICKS_PER_SECOND);
   let state = initialState(level);
@@ -106,9 +114,12 @@ function start(
       carPose(level, state.car),
       blend,
     );
-    if (cut) camera.snap(pose);
-    else camera.follow(pose, deltaMs);
-    world.setUpright(-camera.rotation);
+    const speed =
+      previous.car.speed + (state.car.speed - previous.car.speed) * blend;
+    const view = { pose, speed, calm: calm.matches };
+    if (cut) camera.snap(view);
+    else camera.follow(view, deltaMs);
+    world.setUpright(-camera.rotation, camera.pixelsPerMetre);
     world.drawLights(state.tick);
     walkers.draw(state.tick);
     guide.draw(state.car, camera.rotation);

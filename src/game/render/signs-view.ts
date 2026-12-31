@@ -3,6 +3,7 @@ import { BitmapText, Container, Graphics, GraphicsContext } from "pixi.js";
 import type { Junction, Level, Segment } from "@/game/sim/level";
 import { lightAt, type Light } from "@/game/sim/lights";
 
+import { screenScale } from "./camera-zoom";
 import { LANE_WIDTH_M } from "./geometry";
 import { COLOR } from "./palette";
 import { givesWay } from "./sign-places";
@@ -10,6 +11,8 @@ import { edgePoint, lengthM, outerEdgeM, posToM } from "./road-shapes";
 
 const RADIUS = 24;
 const RING = 5;
+const MIN_RADIUS_PX = 14;
+const MAX_RADIUS_PX = 20;
 const BESIDE_ROAD_M = 3.4;
 const LAMP_SPACING = 15;
 
@@ -28,7 +31,7 @@ const LIGHTS: readonly Light[] = ["red", "yellow", "green"];
 
 export type SignsView = {
   readonly root: Container;
-  setUpright(rotation: number): void;
+  setUpright(rotation: number, pixelsPerMetre: number): void;
   drawLights(tick: number): void;
   destroy(): void;
 };
@@ -143,8 +146,17 @@ export function createSignsView(level: Level, fontFamily: string): SignsView {
 
   return {
     root,
-    setUpright(rotation) {
-      for (const sign of upright) sign.rotation = rotation;
+    setUpright(rotation, pixelsPerMetre) {
+      const scale = screenScale(
+        RADIUS,
+        pixelsPerMetre,
+        MIN_RADIUS_PX,
+        MAX_RADIUS_PX,
+      );
+      for (const sign of upright) {
+        sign.rotation = rotation;
+        sign.scale.set(scale);
+      }
     },
     drawLights(tick) {
       for (const post of lightPosts) {

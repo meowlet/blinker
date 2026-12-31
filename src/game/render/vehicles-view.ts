@@ -13,6 +13,7 @@ import { toWorld } from "./road-shapes";
 const LENGTH = (CAR_LENGTH / POS_PER_METRE) * WORLD_PER_M;
 const HALF_WIDTH = 9.5;
 const BLINK_TICKS = 20;
+const LABEL_GAP_PX = 18;
 
 export type VehiclesView = {
   readonly root: Container;
@@ -118,7 +119,9 @@ export function createVehiclesView(fontFamily: string): VehiclesView {
 
       speedLabel.text = String(Math.round(car.speed / MKMH_PER_KMH));
       speedLabel.position.set(
-        camera.anchor.x + camera.pixelsPerMetre * 2.6,
+        camera.anchor.x +
+          (camera.pixelsPerMetre * HALF_WIDTH) / WORLD_PER_M +
+          LABEL_GAP_PX,
         camera.anchor.y + camera.pixelsPerMetre * 2.25,
       );
     },

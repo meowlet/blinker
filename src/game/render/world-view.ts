@@ -10,7 +10,7 @@ export type WorldView = {
   readonly roads: Graphics;
   readonly markings: Graphics;
   readonly signs: Container;
-  setUpright(rotation: number): void;
+  setUpright(rotation: number, pixelsPerMetre: number): void;
   drawLights(tick: number): void;
   destroy(): void;
 };
@@ -21,7 +21,8 @@ export function createWorldView(level: Level, fontFamily: string): WorldView {
     roads: createRoadsView(level),
     markings: createMarkingsView(level),
     signs: signs.root,
-    setUpright: (rotation) => signs.setUpright(rotation),
+    setUpright: (rotation, pixelsPerMetre) =>
+      signs.setUpright(rotation, pixelsPerMetre),
     drawLights: (tick) => signs.drawLights(tick),
     destroy: () => signs.destroy(),
   };
