@@ -164,4 +164,21 @@ export function flowSpawns(flow: Flow): Spawn[];
 
 | Task | Trạng thái | Commit |
 |---|---|---|
-| 1–6 | chưa bắt đầu, chờ duyệt Q1–Q9 | |
+| 1 | xong, đang soát | `a368552` |
+| 2 | xong, đang soát | `d5b6fa4` |
+| 3 | đang làm | |
+| 4–6 | chưa bắt đầu | |
+
+Q1–Q9 đã được duyệt như đề xuất (2027-01-01).
+
+Số đo sau Task 1: 0 → 50 km/h trong 250 bước (4,17 s); quãng dừng 11,96 m ở 40, 18,20 m ở 50, 25,72 m ở 60 km/h; chuyển làn 60 bước. Lượt đúng luật 332,35 s, tổng 328,35 s (thị trấn chưa thu ngắn).
+
+Tự quyết trong lúc chủ dự án vắng, đổi lại được:
+
+- Lệnh chuyển làn đang nhớ không bao giờ đưa xe sang làn ngược chiều.
+- Lần bấm thứ hai không bắt đầu được ngay khi lần chuyển đầu kết thúc thì bị bỏ, để không sinh `NO_SIGNAL` ngoài ý người chơi.
+- Lệnh đang nhớ bị bỏ nếu vạch liền nằm trong tầm xe có thể tới trong lúc chuyển (chặt hơn luật 3 của Task 2).
+- Bấm đúp giữ xi nhan bật qua hai lần chuyển.
+- Replay phạm luật giờ vượt đèn vàng thay vì đèn đỏ.
+
+Còn mở: xe bốc hơn nên dễ lố giới hạn (giữ ga 0,33 s quá giới hạn là hết biên 4 km/h, trước là 0,55 s); bấm chuyển làn khi đang ở trong nút giao thì bị bỏ.
