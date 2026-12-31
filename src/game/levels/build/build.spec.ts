@@ -14,10 +14,7 @@ import {
   connectorsFrom,
   everyNumberIsInteger,
   exitsFromStart,
-  isRingSegment,
   junctionAhead,
-  leaveRingConnectors,
-  segmentOf,
 } from "./testing";
 
 describe("buildLevel", () => {
@@ -42,72 +39,6 @@ describe("buildLevel", () => {
       expect(JSON.stringify(buildLevel(source()))).toBe(
         JSON.stringify(buildLevel(source())),
       );
-  });
-
-  it("builds a roundabout as four small junctions joined by ring segments", () => {
-    const ring = buildLevel(roundabout());
-    expect(validateLevel(ring)).toEqual([]);
-    expect(everyNumberIsInteger(ring)).toBe(true);
-    expect(ring.junctions.filter((j) => j.roundabout)).toHaveLength(4);
-    expect(leaveRingConnectors(ring)).toHaveLength(4);
-    expect(leaveRingConnectors(ring).every((c) => c.fromLane === 1)).toBe(true);
-    expect(leaveRingConnectors(ring).every((c) => c.turn === "right")).toBe(
-      true,
-    );
-
-    const arcs = ring.segments.filter((s) => isRingSegment(ring, s.id));
-    expect(arcs).toHaveLength(4);
-    for (const arc of arcs) {
-      expect(arc.lanes).toBe(2);
-      expect(arc.oppositeId).toBeNull();
-      expect(arc.solid).toEqual([]);
-      expect(arc.curves).toEqual([
-        { from: 0, to: arc.length, safeMkmh: kmh(25) },
-      ]);
-      expect(arc.to).toBe((arc.from + 1) % 4);
-      expect(connectorsFrom(ring, arc.id).map((c) => c.turn)).toEqual([
-        "straight",
-        "straight",
-        "right",
-      ]);
-      expect(junctionAhead(ring, arc.id).lights).toBeNull();
-    }
-  });
-
-  it("makes ring entries give way to the connectors that stay on the ring", () => {
-    const ring = buildLevel(roundabout());
-    const entries = connectorsFrom(ring, ring.start.segmentId);
-    expect(entries.map((c) => [c.fromLane, c.toLane, c.turn])).toEqual([
-      [0, 0, "right"],
-      [1, 1, "right"],
-    ]);
-    const junction = junctionAhead(ring, ring.start.segmentId);
-    const staying = junction.connectors
-      .filter((c) => isRingSegment(ring, c.from) && isRingSegment(ring, c.to))
-      .map((c) => c.id);
-    expect(staying).toHaveLength(2);
-    for (const entry of entries) expect(entry.yieldTo).toEqual(staying);
-    for (const id of staying)
-      expect(junction.connectors[id]?.yieldTo).toEqual([]);
-    expect(
-      junctionAhead(ring, ring.start.segmentId).exits.find(
-        (e) => e.from === ring.start.segmentId,
-      )?.to,
-    ).toHaveLength(1);
-  });
-
-  it("routes the guide round the ring", () => {
-    const ring = buildLevel(roundabout());
-    expect(ring.guide).toHaveLength(4);
-    expect(ring.guide[0]).toBe(ring.start.segmentId);
-    expect(ring.guide.at(-1)).toBe(ring.goal.segmentId);
-    expect(ring.guide.slice(1, 3).every((id) => isRingSegment(ring, id))).toBe(
-      true,
-    );
-    ring.guide.slice(1).forEach((id, index) => {
-      const previous = segmentOf(ring, ring.guide[index] ?? -1);
-      expect(segmentOf(ring, id).from).toBe(previous.to);
-    });
   });
 
   it("orders the exits of a tee from left to right", () => {
@@ -153,7 +84,9 @@ describe("buildLevel", () => {
       [1, 1, "uturn"],
     ]);
     expect(turns.every((c) => c.to === 1 && c.safeMkmh === kmh(15))).toBe(true);
-    expect(junctionAhead(level, 0).exits).toEqual([{ from: 0, to: [1] }]);
+    expect(junctionAhead(level, 0).exits).toEqual([
+      { from: 0, to: [1], straight: null },
+    ]);
   });
 
   it("sets the safe speed of a connector from its turn", () => {

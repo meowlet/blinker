@@ -4,7 +4,14 @@ import { kmh } from "@/game/sim/units";
 import { LANE_WIDTH_MM } from "../layout";
 import { arcPoints } from "./arc";
 import { at, cross, dot, lengthOf, toMm, type Vec } from "./geometry";
-import { connect, finish, lanesOf, waysById, type Branch } from "./junctions";
+import {
+  connect,
+  finish,
+  lanesOf,
+  waysById,
+  type Branch,
+  type Draft,
+} from "./junctions";
 import type { Carriageway } from "./roads";
 import {
   RING_HALF_GAP_M,
@@ -74,6 +81,7 @@ function ringSegments(
       oppositeId: null,
       median: false,
       noEntry: false,
+      ring: true,
       limits: [{ from: 0, mkmh: limit }],
       solid: [],
       laneEnds: [],
@@ -83,6 +91,13 @@ function ringSegments(
     };
     return { segment, line, roadId: null, arrows: null };
   });
+}
+
+function slow(draft: Draft): Draft {
+  return {
+    ...draft,
+    connector: { ...draft.connector, safeMkmh: kmh(RING_SAFE_KMH) },
+  };
 }
 
 export function buildRoundabout(
@@ -96,17 +111,26 @@ export function buildRoundabout(
     const [previous, next] = [at(arcs, index - 1), at(arcs, index)];
     const approach = branch.arrival;
     const entries = approach
-      ? lanesOf(approach).map((lane) => connect(approach, lane, next))
+      ? lanesOf(approach).map((lane) =>
+          slow(
+            connect(approach, lane, next, {
+              turn: "straight",
+              toLane: Math.max(0, RING_LANES - (approach.segment.lanes - lane)),
+            }),
+          ),
+        )
       : [];
     const staying = lanesOf(previous).map((lane) =>
-      connect(previous, lane, next, { turn: "straight", toLane: lane }),
+      slow(connect(previous, lane, next, { turn: "straight", toLane: lane })),
     );
     const leaving = branch.departure
       ? [
-          connect(previous, RING_LANES - 1, branch.departure, {
-            turn: "right",
-            toLane: branch.departure.segment.lanes - 1,
-          }),
+          slow(
+            connect(previous, RING_LANES - 1, branch.departure, {
+              turn: "right",
+              toLane: branch.departure.segment.lanes - 1,
+            }),
+          ),
         ]
       : [];
     const ringExits = [next, ...(branch.departure ? [branch.departure] : [])];
@@ -119,11 +143,12 @@ export function buildRoundabout(
       ),
       exits: [
         ...(approach
-          ? [{ from: approach.segment.id, to: [next.segment.id] }]
+          ? [{ from: approach.segment.id, to: [next.segment.id], straight: 0 }]
           : []),
         {
           from: previous.segment.id,
           to: ringExits.map((way) => way.segment.id),
+          straight: 0,
         },
       ],
       lights: null,

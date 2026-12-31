@@ -90,15 +90,17 @@ describe("validateLevel", () => {
     const source = crossroads({ lights: true });
     const [centre, ...rest] = source.nodes;
     if (!centre) throw new Error("no centre");
-    const slow = { ...centre, lightSeconds: { green: 8, yellow: 3, red: 21 } };
+    const slow = { ...centre, lightSeconds: { green: 18, yellow: 3 } };
     const errors = validateLevel(
       buildLevel({ ...source, nodes: [slow, ...rest] }),
     );
     expect(errors).toEqual([
       "junction 0: red for segment 0 lasts longer than 20 s",
+      "junction 0: red for segment 3 lasts longer than 20 s",
       "junction 0: red for segment 5 lasts longer than 20 s",
+      "junction 0: red for segment 7 lasts longer than 20 s",
     ]);
-    const limit = { ...centre, lightSeconds: { green: 8, yellow: 3, red: 20 } };
+    const limit = { ...centre, lightSeconds: { green: 17, yellow: 3 } };
     expect(
       validateLevel(buildLevel({ ...source, nodes: [limit, ...rest] })),
     ).toEqual([]);

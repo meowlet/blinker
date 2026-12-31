@@ -1,7 +1,11 @@
-import type { LevelSource, NodeSource, RoadSource } from "../build/source";
+import {
+  STOP_LINE_M,
+  type LevelSource,
+  type NodeSource,
+  type RoadSource,
+} from "../build/source";
 
 const ARM_M = 300;
-const STOP_LINE_M = 12;
 
 function turnaround(id: string, x: number, y: number): NodeSource {
   return { id, at: [x, y], control: "turnaround" };

@@ -16,6 +16,7 @@ import {
   type Point,
   type Vec,
 } from "./geometry";
+import { checkRoadFit } from "./check";
 import type { RoadLayout } from "./paths";
 import {
   SOLID_BEFORE_JUNCTION_M,
@@ -99,8 +100,6 @@ function segmentFor(
   const { length } = frame;
   const lanes = road.lanes[direction === "forward" ? 0 : 1];
   const laneEnd = road.laneEnd?.direction === direction ? road.laneEnd : null;
-  if (laneEnd && (laneEnd.lane >= lanes || metres(laneEnd.atM) > length))
-    throw new Error(`road ${road.id}: its lane end is off the road`);
   const curve =
     frame.arcM && road.arc
       ? [
@@ -119,6 +118,7 @@ function segmentFor(
     oppositeId: frame.oppositeId,
     median: road.median ?? false,
     noEntry: road.noEntryFrom === (direction === "forward" ? "from" : "to"),
+    ring: false,
     limits: [{ from: 0, mkmh: kmh(road.limitKmh) }],
     solid: solidLines(road, direction, lanes, length),
     laneEnds: laneEnd ? [{ lane: laneEnd.lane, at: metres(laneEnd.atM) }] : [],
@@ -147,6 +147,7 @@ export function buildRoad(
   const line = slicePath(layout.path, setbacks.from, total - setbacks.to);
   const shape = line.map(toMm);
   const length = lengthOf(shape);
+  checkRoadFit(road, length);
   const arcM: [number, number] | null = layout.arcM && [
     layout.arcM[0] - setbacks.from,
     layout.arcM[1] - setbacks.from,

@@ -6,7 +6,7 @@ import type {
   Turn,
 } from "@/game/sim/level";
 
-import type { LevelSource, RoadSource } from "./source";
+import type { LevelSource, NodeSource, RoadSource } from "./source";
 
 export function segmentOf(level: Level, id: number): Segment {
   const segment = level.segments[id];
@@ -93,4 +93,92 @@ export function withRoad(
       road.id === id ? { ...road, ...change } : road,
     ),
   };
+}
+
+export function fiveWay(): LevelSource {
+  const end = (id: string, x: number, y: number): NodeSource => ({
+    id,
+    at: [x, y],
+    control: "turnaround",
+  });
+  const road = (id: string, from: string, to: string): RoadSource => ({
+    id,
+    from,
+    to,
+    lanes: [1, 1],
+    limitKmh: 40,
+  });
+  return {
+    id: "five-way",
+    parSeconds: 90,
+    nodes: [
+      {
+        id: "c",
+        at: [0, 0],
+        control: "lights",
+        lightSeconds: { green: 4, yellow: 2 },
+      },
+      end("e", 300, 0),
+      end("w", -300, 0),
+      end("nw", -212, 212),
+      end("sw", -212, -212),
+      end("s", 0, -300),
+    ],
+    roads: [
+      {
+        ...road("east", "e", "c"),
+        kerbM: [{ direction: "forward", from: 0, to: 60 }],
+      },
+      road("west", "c", "w"),
+      road("northwest", "c", "nw"),
+      road("southwest", "c", "sw"),
+      {
+        ...road("south", "c", "s"),
+        kerbM: [{ direction: "forward", from: 100, to: 250 }],
+      },
+    ],
+    crossings: [],
+    traffic: [],
+    start: { road: "east", direction: "forward", atM: 20 },
+    goal: { road: "south", direction: "forward", fromM: 150, toM: 200 },
+    guide: ["east", "south"],
+  };
+}
+
+type Dot = readonly [number, number];
+
+function dotToLine(p: Dot, a: Dot, b: Dot): number {
+  const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+  const span = dx * dx + dy * dy;
+  const along =
+    span === 0 ? 0 : ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / span;
+  const t = Math.min(1, Math.max(0, along));
+  return Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t);
+}
+
+export function sampledGapMm(
+  a: readonly Dot[],
+  b: readonly Dot[],
+  stepMm: number,
+): number {
+  let nearest = Infinity;
+  a.forEach((end, index) => {
+    const start = a[index - 1];
+    if (!start) return;
+    const steps = Math.ceil(
+      Math.hypot(end[0] - start[0], end[1] - start[1]) / stepMm,
+    );
+    for (let step = 0; step <= steps; step++) {
+      const t = steps === 0 ? 0 : step / steps;
+      const dot: Dot = [
+        start[0] + (end[0] - start[0]) * t,
+        start[1] + (end[1] - start[1]) * t,
+      ];
+      b.forEach((to, at) => {
+        const from = b[at - 1];
+        if (from) nearest = Math.min(nearest, dotToLine(dot, from, to));
+      });
+    }
+  });
+  return nearest;
 }

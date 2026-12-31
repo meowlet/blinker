@@ -23,7 +23,14 @@ describe("arc road", () => {
       { id: "c", at: [200, 250], control: "turnaround" },
     ],
     roads: [
-      { id: "lead", from: "a", to: "b", lanes: [1, 1], limitKmh: 60 },
+      {
+        id: "lead",
+        from: "a",
+        to: "b",
+        lanes: [1, 1],
+        limitKmh: 60,
+        kerbM: [{ direction: "forward", from: 0, to: 60 }],
+      },
       {
         id: "bend",
         from: "b",
@@ -96,7 +103,12 @@ describe("arc road", () => {
 
   it("refuses an arc that does not continue exactly one straight road", () => {
     expect(() =>
-      buildLevel({ ...source, roads: source.roads.slice(1) }),
+      buildLevel({
+        ...source,
+        roads: source.roads.slice(1),
+        start: { road: "bend", direction: "forward", atM: 0 },
+        guide: ["bend"],
+      }),
     ).toThrow(/arc/);
   });
 });

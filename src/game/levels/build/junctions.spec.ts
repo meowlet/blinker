@@ -1,12 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import type { Level } from "@/game/sim/level";
-import { seconds } from "@/game/sim/units";
-
-import { validateLevel } from "../schema";
 import { crossroads, teeJunction } from "../src/fixtures";
 import { buildLevel } from "./build";
-import { connectorsFrom, exitsFrom, junctionAhead, withRoad } from "./testing";
+import { connectorsFrom, junctionAhead, withRoad } from "./testing";
 
 function connector(level: Level, from: number, lane: number, to: number) {
   const found = connectorsFrom(level, from, lane).find((c) => c.to === to);
@@ -22,82 +19,6 @@ const NORTH_OUT = 4;
 const NORTH_IN = 5;
 const EAST_OUT = 6;
 const EAST_IN = 7;
-
-describe("traffic lights", () => {
-  it("puts the arms along the first road in one group and shifts the rest", () => {
-    const cross = buildLevel(crossroads({ lights: true }));
-    const along = { offset: 0, green: 480, yellow: 180, red: 660 };
-    const across = { offset: 660, green: 480, yellow: 180, red: 660 };
-    expect(cross.junctions[0]?.lights).toEqual({
-      offset: 0,
-      phases: [
-        { segmentId: SOUTH_IN, ...along },
-        { segmentId: WEST_IN, ...across },
-        { segmentId: NORTH_IN, ...along },
-        { segmentId: EAST_IN, ...across },
-      ],
-    });
-    expect(cross.junctions.slice(1).every((j) => j.lights === null)).toBe(true);
-    expect(buildLevel(crossroads()).junctions[0]?.lights).toBeNull();
-  });
-
-  it("makes each group's red as long as the other group's green and yellow", () => {
-    const source = crossroads({ lights: true });
-    const [centre, ...rest] = source.nodes;
-    if (!centre) throw new Error("no centre");
-    const timed = {
-      ...centre,
-      lightSeconds: { green: 10, yellow: 3, red: 18 },
-    };
-    const level = buildLevel({ ...source, nodes: [timed, ...rest] });
-    const phases = level.junctions[0]?.lights?.phases ?? [];
-    expect(phases[0]).toEqual({
-      segmentId: SOUTH_IN,
-      offset: 0,
-      green: seconds(10),
-      yellow: seconds(3),
-      red: seconds(18),
-    });
-    expect(phases[1]).toEqual({
-      segmentId: WEST_IN,
-      offset: seconds(13),
-      green: seconds(15),
-      yellow: seconds(3),
-      red: seconds(13),
-    });
-  });
-
-  it("puts an arm 45° or more off the axis in the second group", () => {
-    const source = crossroads({ lights: true });
-    const level = buildLevel({
-      ...source,
-      nodes: [
-        ...source.nodes,
-        { id: "nw", at: [-200, 200], control: "turnaround" },
-        { id: "nne", at: [100, 200], control: "turnaround" },
-      ],
-      roads: [
-        ...source.roads,
-        { id: "diagonal", from: "c", to: "nw", lanes: [1, 1], limitKmh: 40 },
-        { id: "steep", from: "c", to: "nne", lanes: [1, 1], limitKmh: 40 },
-      ],
-    });
-    const offsetOf = (segmentId: number): number | undefined =>
-      level.junctions[0]?.lights?.phases.find((p) => p.segmentId === segmentId)
-        ?.offset;
-    expect(offsetOf(9)).toBe(660);
-    expect(offsetOf(11)).toBe(0);
-    expect(exitsFrom(level, SOUTH_IN).map((e) => e.turn)).toEqual([
-      "uturn",
-      "left",
-      "left",
-      "straight",
-      "straight",
-      "right",
-    ]);
-    expect(validateLevel(level)).toEqual([]);
-  });
-});
 
 describe("giving way and conflicts", () => {
   const source = teeJunction();
@@ -171,6 +92,18 @@ describe("giving way and conflicts", () => {
     expect(junction.connectors.map((c) => c.id)).toEqual(
       junction.connectors.map((_, index) => index),
     );
+  });
+
+  it("marks connectors that pass within 2 m of each other as conflicting", () => {
+    const cross = buildLevel(crossroads());
+    const leftFromSouth = connector(cross, SOUTH_IN, 0, WEST_OUT);
+    const leftFromNorth = connector(cross, NORTH_IN, 1, EAST_OUT);
+    expect(leftFromSouth.conflicts).toContain(leftFromNorth.id);
+    expect(leftFromNorth.conflicts).toContain(leftFromSouth.id);
+    const uturn = connector(cross, SOUTH_IN, 1, SOUTH_OUT);
+    const crossing = connector(cross, WEST_IN, 1, EAST_OUT);
+    expect(uturn.conflicts).toContain(crossing.id);
+    expect(crossing.conflicts).toContain(uturn.id);
   });
 
   it("marks a connector legal only when the lane arrows allow its turn", () => {

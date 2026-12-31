@@ -16,10 +16,6 @@ export const norm = (a: Vec): number => Math.sqrt(dot(a, a));
 export const unit = (a: Vec): Vec => scale(a, 1 / norm(a));
 export const leftOf = (a: Vec): Vec => ({ x: -a.y, y: a.x });
 export const rightOf = (a: Vec): Vec => ({ x: a.y, y: -a.x });
-export const polar = (angle: number): Vec => ({
-  x: Math.cos(angle),
-  y: Math.sin(angle),
-});
 
 export function at<T>(list: readonly T[], index: number): T {
   const item = list[index < 0 ? list.length + index : index];
@@ -129,8 +125,30 @@ function touch(a: Point, b: Point, c: Point, d: Point): boolean {
   );
 }
 
-export function shapesTouch(a: readonly Point[], b: readonly Point[]): boolean {
-  return pairs(a).some(([a0, a1]) =>
-    pairs(b).some(([b0, b1]) => touch(a0, a1, b0, b1)),
+function pointToLineMm(p: Point, a: Point, b: Point): number {
+  const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+  const span = dx * dx + dy * dy;
+  const along =
+    span === 0 ? 0 : ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / span;
+  const t = Math.min(1, Math.max(0, along));
+  const [ox, oy] = [p[0] - a[0] - dx * t, p[1] - a[1] - dy * t];
+  return Math.sqrt(ox * ox + oy * oy);
+}
+
+function lineGapMm(a: Point, b: Point, c: Point, d: Point): number {
+  if (touch(a, b, c, d)) return 0;
+  return Math.min(
+    pointToLineMm(a, c, d),
+    pointToLineMm(b, c, d),
+    pointToLineMm(c, a, b),
+    pointToLineMm(d, a, b),
+  );
+}
+
+export function shapeGapMm(a: readonly Point[], b: readonly Point[]): number {
+  return Math.min(
+    ...pairs(a).flatMap(([a0, a1]) =>
+      pairs(b).map(([b0, b1]) => lineGapMm(a0, a1, b0, b1)),
+    ),
   );
 }

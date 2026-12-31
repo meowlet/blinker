@@ -11,6 +11,7 @@ export type Segment = {
   oppositeId: number | null;
   median: boolean;
   noEntry: boolean;
+  ring: boolean;
   limits: { from: number; mkmh: number }[];
   solid: (Range & { boundary: number })[];
   laneEnds: { lane: number; at: number }[];
@@ -46,7 +47,7 @@ export type Junction = {
   id: number;
   roundabout: boolean;
   connectors: Connector[];
-  exits: { from: number; to: number[] }[];
+  exits: { from: number; to: number[]; straight: number | null }[];
   lights: { offset: number; phases: LightPhase[] } | null;
 };
 

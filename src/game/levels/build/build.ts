@@ -1,6 +1,7 @@
 import type { Junction, Level } from "@/game/sim/level";
 import { seconds } from "@/game/sim/units";
 
+import { checkSource } from "./check";
 import { buildJunction, type Branch } from "./junctions";
 import { place } from "./placement";
 import { layoutRoads, nodeOf, outwardAt, type RoadLayout } from "./paths";
@@ -68,6 +69,7 @@ function branchesAt(
 }
 
 export function buildLevel(source: LevelSource): Level {
+  checkSource(source);
   const layouts = layoutRoads(source);
   const junctionAt = numberJunctions(source, layouts);
   let segmentCount = 0;
@@ -109,6 +111,6 @@ export function buildLevel(source: LevelSource): Level {
     grip: source.grip ?? DRY_GRIP,
     segments,
     junctions,
-    ...place(source, roads, segments),
+    ...place(source, roads, segments, junctions),
   };
 }

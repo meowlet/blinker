@@ -11,7 +11,7 @@ const range = { from: int, to: int };
 const shape = z.array(z.tuple([int, int]));
 const turn = z.enum(["left", "straight", "right", "uturn"]);
 
-const segmentSchema = z.object({
+const segmentSchema = z.strictObject({
   id: int,
   length: int,
   lanes: int,
@@ -20,15 +20,16 @@ const segmentSchema = z.object({
   oppositeId: int.nullable(),
   median: z.boolean(),
   noEntry: z.boolean(),
-  limits: z.array(z.object({ from: int, mkmh: int })),
-  solid: z.array(z.object({ ...range, boundary: int })),
-  laneEnds: z.array(z.object({ lane: int, at: int })),
-  curves: z.array(z.object({ ...range, safeMkmh: int })),
-  kerb: z.array(z.object({ ...range, noStopping: z.boolean() })),
+  ring: z.boolean(),
+  limits: z.array(z.strictObject({ from: int, mkmh: int })),
+  solid: z.array(z.strictObject({ ...range, boundary: int })),
+  laneEnds: z.array(z.strictObject({ lane: int, at: int })),
+  curves: z.array(z.strictObject({ ...range, safeMkmh: int })),
+  kerb: z.array(z.strictObject({ ...range, noStopping: z.boolean() })),
   shape,
 });
 
-const connectorSchema = z.object({
+const connectorSchema = z.strictObject({
   id: int,
   from: int,
   fromLane: int,
@@ -43,10 +44,10 @@ const connectorSchema = z.object({
   shape,
 });
 
-const lightsSchema = z.object({
+const lightsSchema = z.strictObject({
   offset: int,
   phases: z.array(
-    z.object({
+    z.strictObject({
       segmentId: int,
       offset: int,
       green: int,
@@ -56,23 +57,29 @@ const lightsSchema = z.object({
   ),
 });
 
-export const levelSchema: z.ZodType<Level> = z.object({
+export const levelSchema: z.ZodType<Level> = z.strictObject({
   id: z.string(),
   version: int,
   parTicks: int,
   grip: int,
   segments: z.array(segmentSchema),
   junctions: z.array(
-    z.object({
+    z.strictObject({
       id: int,
       roundabout: z.boolean(),
       connectors: z.array(connectorSchema),
-      exits: z.array(z.object({ from: int, to: z.array(int) })),
+      exits: z.array(
+        z.strictObject({
+          from: int,
+          to: z.array(int),
+          straight: int.nullable(),
+        }),
+      ),
       lights: lightsSchema.nullable(),
     }),
   ),
   crossings: z.array(
-    z.object({
+    z.strictObject({
       ...range,
       segmentId: int,
       period: int,
@@ -82,7 +89,7 @@ export const levelSchema: z.ZodType<Level> = z.object({
     }),
   ),
   traffic: z.array(
-    z.object({
+    z.strictObject({
       tick: int,
       segmentId: int,
       lane: int,
@@ -91,8 +98,8 @@ export const levelSchema: z.ZodType<Level> = z.object({
       exits: z.array(int),
     }),
   ),
-  start: z.object({ segmentId: int, pos: int }),
-  goal: z.object({ ...range, segmentId: int }),
+  start: z.strictObject({ segmentId: int, pos: int }),
+  goal: z.strictObject({ ...range, segmentId: int }),
   guide: z.array(int),
 });
 

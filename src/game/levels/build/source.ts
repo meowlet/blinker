@@ -8,7 +8,7 @@ export type NodeSource = {
   control: "none" | "lights" | "priority" | "roundabout" | "turnaround";
   radiusM?: number;
   priorityRoad?: [string, string];
-  lightSeconds?: { green: number; yellow: number; red: number };
+  lightSeconds?: { green: number; yellow: number };
 };
 
 export type RoadSource = {
@@ -69,4 +69,6 @@ export const RING_SAFE_KMH = 25;
 export const RING_LANES = 2;
 export const RING_RADIUS_M = 20;
 export const RING_HALF_GAP_M = 6;
-export const LIGHT_SECONDS = { green: 8, yellow: 3, red: 11 };
+export const LIGHT_SECONDS = { green: 8, yellow: 3 };
+export const MIN_SEGMENT_M = 20;
+export const CONFLICT_GAP_MM = 2_000;

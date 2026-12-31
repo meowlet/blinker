@@ -1,5 +1,5 @@
-import type { Connector, Junction, LightPhase, Turn } from "@/game/sim/level";
-import { kmh, seconds } from "@/game/sim/units";
+import type { Connector, Junction, Turn } from "@/game/sim/level";
+import { kmh } from "@/game/sim/units";
 
 import {
   at,
@@ -8,13 +8,14 @@ import {
   cross,
   dot,
   lengthOf,
-  shapesTouch,
+  shapeGapMm,
   toMm,
   type Vec,
 } from "./geometry";
 import { arrival, departure, lanePoint, type Carriageway } from "./roads";
+import { lightsFor } from "./lights";
 import {
-  LIGHT_SECONDS,
+  CONFLICT_GAP_MM,
   TURN_SAFE_KMH,
   UTURN_SAFE_KMH,
   type NodeSource,
@@ -32,8 +33,6 @@ export type Draft = {
 };
 
 const COS_30 = Math.sqrt(3) / 2;
-const COS_45 = Math.SQRT1_2;
-const ANGLE_TOLERANCE = 1e-9;
 
 export function turnBetween(inHeading: Vec, outHeading: Vec): Turn {
   const along = dot(inHeading, outHeading);
@@ -91,7 +90,7 @@ export function connect(
 function conflict(a: Draft["connector"], b: Draft["connector"]): boolean {
   if (a.from === b.from && a.fromLane === b.fromLane) return false;
   if (a.to === b.to && a.toLane === b.toLane) return true;
-  return shapesTouch(a.shape, b.shape);
+  return shapeGapMm(a.shape, b.shape) < CONFLICT_GAP_MM;
 }
 
 export function finish(
@@ -134,37 +133,17 @@ function exitsFor(way: Carriageway, departures: Carriageway[]): Carriageway[] {
   );
 }
 
-function lightsFor(node: NodeSource, branches: Branch[]): Junction["lights"] {
-  const times = node.lightSeconds ?? LIGHT_SECONDS;
-  const [green, yellow, red] = [
-    seconds(times.green),
-    seconds(times.yellow),
-    seconds(times.red),
-  ];
-  if (red <= yellow)
-    throw new Error(`node ${node.id}: red must be longer than yellow`);
-  const axis = at(branches, 0).outward;
-  const phases = branches.flatMap((branch): LightPhase[] => {
-    if (!branch.arrival) return [];
-    const segmentId = branch.arrival.segment.id;
-    const alongAxis =
-      Math.abs(dot(branch.outward, axis)) > COS_45 + ANGLE_TOLERANCE;
-    return alongAxis
-      ? [{ segmentId, offset: 0, green, yellow, red }]
-      : [
-          {
-            segmentId,
-            offset: green + yellow,
-            green: red - yellow,
-            yellow,
-            red: green + yellow,
-          },
-        ];
+function straightAhead(way: Carriageway, exits: Carriageway[]): number | null {
+  const heading = arrival(way).heading;
+  let nearest: number | null = null;
+  let most = COS_30;
+  exits.forEach((to, index) => {
+    const along = dot(heading, departure(to).heading);
+    if (along <= most) return;
+    nearest = index;
+    most = along;
   });
-  return {
-    offset: 0,
-    phases: phases.sort((a, b) => a.segmentId - b.segmentId),
-  };
+  return nearest;
 }
 
 export function buildJunction(
@@ -198,6 +177,7 @@ export function buildJunction(
     exits: routes.map(({ way, exits }) => ({
       from: way.segment.id,
       to: exits.map((to) => to.segment.id),
+      straight: straightAhead(way, exits),
     })),
     lights: node.control === "lights" ? lightsFor(node, branches) : null,
   };

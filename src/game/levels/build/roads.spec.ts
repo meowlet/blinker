@@ -117,7 +117,9 @@ describe("road details", () => {
     expect(oneWay.segments).toHaveLength(1);
     expect(oneWay.segments[0]?.oppositeId).toBeNull();
     expect(oneWay.junctions[1]?.connectors).toEqual([]);
-    expect(oneWay.junctions[1]?.exits).toEqual([{ from: 0, to: [] }]);
+    expect(oneWay.junctions[1]?.exits).toEqual([
+      { from: 0, to: [], straight: null },
+    ]);
   });
 
   it("places crossings, traffic, the start and the goal in sim units", () => {
