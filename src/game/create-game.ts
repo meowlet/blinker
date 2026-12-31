@@ -9,6 +9,8 @@ import { blendPoses, carPose } from "@/game/render/geometry";
 import { createGuideView } from "@/game/render/guide-view";
 import { installLabelFont } from "@/game/render/label-font";
 import { COLOR } from "@/game/render/palette";
+import { loadAssetBook, type AssetBook } from "@/game/render/asset-book";
+import { VEHICLE_TEXTURES } from "@/game/render/vehicle-look";
 import { createVehiclesView } from "@/game/render/vehicles-view";
 import { createWalkersView } from "@/game/render/walkers-view";
 import { createWorldView } from "@/game/render/world-view";
@@ -54,6 +56,7 @@ function start(
   level: Level,
   events: GameEvents,
   release: Release,
+  book: AssetBook,
 ): () => void {
   host.appendChild(app.canvas);
 
@@ -66,7 +69,7 @@ function start(
   const world = createWorldView(level, font.family);
   release.afterApp.push(() => world.destroy());
   const guide = createGuideView(level, font.family);
-  const vehicles = createVehiclesView(font.family);
+  const vehicles = createVehiclesView(level, font.family, book);
   release.afterApp.push(() => vehicles.destroy());
   const walkers = createWalkersView(level);
   release.afterApp.push(() => walkers.destroy());
@@ -123,7 +126,15 @@ function start(
     world.drawLights(state.tick);
     walkers.draw(state.tick);
     guide.draw(state.car, camera.rotation);
-    vehicles.draw(level, previous, state, blend, pose, camera);
+    vehicles.draw({
+      previous,
+      state,
+      blend,
+      player: pose,
+      camera,
+      deltaMs,
+      calm: calm.matches,
+    });
     const hud = hudOf(level, state);
     if (shown === null || !sameHud(shown, hud)) {
       shown = hud;
@@ -218,7 +229,9 @@ export async function createGame(
   }
 
   try {
-    const restart = start(app, host, level, events, release);
+    const book = await loadAssetBook(VEHICLE_TEXTURES, window.devicePixelRatio);
+    release.afterApp.push(() => book.destroy());
+    const restart = start(app, host, level, events, release, book);
     return {
       restart() {
         if (!destroyed) restart();

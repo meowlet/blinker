@@ -1,84 +1,91 @@
-import { BitmapText, Container, Graphics, GraphicsContext } from "pixi.js";
+import { BitmapText, Container } from "pixi.js";
 
-import type { Level } from "@/game/sim/level";
-import type { RunState } from "@/game/sim/run-state";
-import { CAR_LENGTH } from "@/game/sim/tuning";
-import { MKMH_PER_KMH, POS_PER_METRE } from "@/game/sim/units";
+import { ASSETS } from "@/game/assets/asset-ids";
+import { segmentOf, type Level } from "@/game/sim/level";
+import type { Car, RunState } from "@/game/sim/run-state";
+import { MKMH_PER_KMH } from "@/game/sim/units";
 
 import type { Camera } from "./camera";
-import { blendPoses, placePose, type Pose } from "./geometry";
-import { COLOR, WORLD_PER_M } from "./palette";
-import { toWorld } from "./road-shapes";
+import { blendPoses, laneOffsetM, placePose, type Pose } from "./geometry";
+import { COLOR } from "./palette";
+import type { AssetBook } from "./asset-book";
+import { AMBER_GLOW, glowTexture, RED_GLOW } from "./glow-texture";
+import {
+  blinkGlow,
+  brakeDip,
+  eased,
+  laneChangeYaw,
+  npcLook,
+  type VehicleLook,
+} from "./vehicle-look";
+import { createVehicleSprite, type VehicleSprite } from "./vehicle-sprite";
 
-const LENGTH = (CAR_LENGTH / POS_PER_METRE) * WORLD_PER_M;
-const HALF_WIDTH = 9.5;
-const BLINK_TICKS = 20;
 const LABEL_GAP_PX = 18;
+const LABEL_SIDE_M = ASSETS["car-player"].widthM / 2;
+const YAW_TIME_MS = 90;
+const DIP_TIME_MS = 110;
+const BRAKE_HOLD_MS = 250;
+
+export type VehiclesFrame = {
+  previous: RunState;
+  state: RunState;
+  blend: number;
+  player: Pose;
+  camera: Camera;
+  deltaMs: number;
+  calm: boolean;
+};
 
 export type VehiclesView = {
   readonly root: Container;
   readonly speedLabel: BitmapText;
-  draw(
-    level: Level,
-    previous: RunState,
-    state: RunState,
-    blend: number,
-    player: Pose,
-    camera: Camera,
-  ): void;
+  draw(frame: VehiclesFrame): void;
   destroy(): void;
 };
 
-function body(color: number): GraphicsContext {
-  return new GraphicsContext()
-    .roundRect(-LENGTH, -HALF_WIDTH, LENGTH, HALF_WIDTH * 2, 4)
-    .fill(color)
-    .roundRect(-LENGTH, -HALF_WIDTH, LENGTH, HALF_WIDTH * 2, 4)
-    .stroke({ width: 1.5, color: COLOR.glass })
-    .rect(-17, -HALF_WIDTH + 2, 7, HALF_WIDTH * 2 - 4)
-    .fill(COLOR.glass)
-    .rect(-LENGTH + 5, -HALF_WIDTH + 2.5, 4, HALF_WIDTH * 2 - 5)
-    .fill(COLOR.glass);
+type Drawn = VehicleSprite & { yaw: number; dip: number; brakeMs: number };
+
+function yawOf(level: Level, car: Car): number {
+  const { place, laneChange } = car;
+  if (laneChange === null || place.kind !== "segment") return 0;
+  const segment = segmentOf(level, place.id);
+  const right =
+    laneOffsetM(segment, laneChange.to) > laneOffsetM(segment, place.lane);
+  return laneChangeYaw(laneChange.ticksLeft, right);
 }
 
-function indicator(side: 1 | -1): Graphics {
-  const edge = HALF_WIDTH * side;
-  return new Graphics()
-    .rect(-8, side > 0 ? edge - 4 : edge - 2, 8, 6)
-    .rect(-LENGTH, side > 0 ? edge - 4 : edge - 2, 8, 6)
-    .poly([
-      -LENGTH / 2 - 11,
-      edge + 5 * side,
-      -LENGTH / 2 + 11,
-      edge + 5 * side,
-      -LENGTH / 2,
-      edge + 20 * side,
-    ])
-    .fill(COLOR.indicator);
-}
-
-function place(target: Container, pose: Pose): void {
-  const at = toWorld(pose);
-  target.position.set(at.x, at.y);
-  target.rotation = -pose.heading;
-}
-
-export function createVehiclesView(fontFamily: string): VehiclesView {
+export function createVehiclesView(
+  level: Level,
+  fontFamily: string,
+  book: AssetBook,
+): VehiclesView {
   const root = new Container();
-  const npcLayer = new Container();
-  const npcBody = body(COLOR.npc);
-  const playerBody = body(COLOR.player);
-  const npcs: Graphics[] = [];
+  const npcBodies = new Container();
+  const halos = new Container();
+  const npcs = new Map<number, Drawn>();
+  const glows = { amber: glowTexture(AMBER_GLOW), red: glowTexture(RED_GLOW) };
 
-  const player = new Container();
-  const left = indicator(-1);
-  const right = indicator(1);
-  const brake = new Graphics()
-    .rect(-LENGTH - 1.5, -HALF_WIDTH + 1, 3, 5)
-    .rect(-LENGTH - 1.5, HALF_WIDTH - 6, 3, 5)
-    .fill(COLOR.brake);
-  player.addChild(new Graphics(playerBody), left, right, brake);
-  root.addChild(npcLayer, player);
+  function add(look: VehicleLook, layer: Container): Drawn {
+    const sprite = createVehicleSprite(look, book, glows);
+    layer.addChild(sprite.body);
+    halos.addChild(sprite.halos);
+    return { ...sprite, yaw: 0, dip: 0, brakeMs: 0 };
+  }
+
+  function settle(
+    drawn: Drawn,
+    yaw: number,
+    dip: number,
+    frame: VehiclesFrame,
+  ) {
+    const still = frame.calm || frame.state.tick === 0;
+    drawn.yaw = still ? 0 : eased(drawn.yaw, yaw, frame.deltaMs, YAW_TIME_MS);
+    drawn.dip = still ? 0 : eased(drawn.dip, dip, frame.deltaMs, DIP_TIME_MS);
+  }
+
+  const player = add("car-player", root);
+  root.addChildAt(npcBodies, 0);
+  root.addChild(halos);
 
   const speedLabel = new BitmapText({
     text: "0",
@@ -89,45 +96,56 @@ export function createVehiclesView(fontFamily: string): VehiclesView {
   return {
     root,
     speedLabel,
-    draw(level, previous, state, blend, pose, camera) {
+    draw(frame) {
+      const { previous, state, blend, camera } = frame;
       const { car } = state;
-      place(player, pose);
-      const lit =
-        car.signal !== "off" &&
-        Math.floor(car.signalTicks / BLINK_TICKS) % 2 === 0;
-      left.visible = lit && car.signal === "left";
-      right.visible = lit && car.signal === "right";
-      brake.visible =
+      const glow =
+        car.signal === "off" ? 0 : blinkGlow(car.signalTicks, frame.calm);
+      const braking =
         state.held.includes("brake") || state.held.includes("emergencyBrake");
+      const slowedBy = previous.car.speed - car.speed;
+      settle(
+        player,
+        yawOf(level, car),
+        braking ? brakeDip(slowedBy) : 0,
+        frame,
+      );
+      player.show(frame.player, player.yaw, player.dip, {
+        left: car.signal === "left" ? glow : 0,
+        right: car.signal === "right" ? glow : 0,
+        brake: braking ? 1 : 0,
+      });
 
-      while (npcs.length < state.npcs.length) {
-        const npc = new Graphics(npcBody);
-        npcs.push(npc);
-        npcLayer.addChild(npc);
-      }
-      npcs.forEach((npc, index) => {
-        const vehicle = state.npcs[index];
-        npc.visible = vehicle !== undefined;
-        if (!vehicle) return;
+      for (const drawn of npcs.values()) drawn.hide();
+      for (const vehicle of state.npcs) {
+        const drawn =
+          npcs.get(vehicle.spawn) ?? add(npcLook(vehicle.spawn), npcBodies);
+        npcs.set(vehicle.spawn, drawn);
         const now = placePose(level, vehicle.place);
         const before = previous.npcs.find((v) => v.spawn === vehicle.spawn);
-        place(
-          npc,
+        const slowed = before ? before.speed - vehicle.speed : 0;
+        if (state.tick === 0) drawn.brakeMs = 0;
+        else if (slowed > 0 || vehicle.speed === 0)
+          drawn.brakeMs = BRAKE_HOLD_MS;
+        else drawn.brakeMs = Math.max(0, drawn.brakeMs - frame.deltaMs);
+        settle(drawn, 0, brakeDip(slowed), frame);
+        drawn.show(
           before ? blendPoses(placePose(level, before.place), now, blend) : now,
+          0,
+          drawn.dip,
+          { left: 0, right: 0, brake: drawn.brakeMs > 0 ? 1 : 0 },
         );
-      });
+      }
 
       speedLabel.text = String(Math.round(car.speed / MKMH_PER_KMH));
       speedLabel.position.set(
-        camera.anchor.x +
-          (camera.pixelsPerMetre * HALF_WIDTH) / WORLD_PER_M +
-          LABEL_GAP_PX,
+        camera.anchor.x + camera.pixelsPerMetre * LABEL_SIDE_M + LABEL_GAP_PX,
         camera.anchor.y + camera.pixelsPerMetre * 2.25,
       );
     },
     destroy() {
-      npcBody.destroy();
-      playerBody.destroy();
+      glows.amber.destroy(true);
+      glows.red.destroy(true);
     },
   };
 }
