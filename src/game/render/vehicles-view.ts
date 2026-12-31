@@ -3,7 +3,8 @@ import { Container } from "pixi.js";
 import { segmentOf, type Level } from "@/game/sim/level";
 import type { Car, RunState } from "@/game/sim/run-state";
 
-import { blendPoses, laneOffsetM, placePose, type Pose } from "./geometry";
+import { aimedPose } from "./body-aim";
+import { blendPoses, laneOffsetM, type Pose } from "./geometry";
 import type { AssetBook } from "./asset-book";
 import { AMBER_GLOW, glowTexture, RED_GLOW } from "./glow-texture";
 import {
@@ -94,7 +95,13 @@ export function createVehiclesView(
         braking ? brakeDip(slowedBy) : 0,
         frame,
       );
-      player.show(frame.player, player.yaw, player.dip, {
+      const aimed = blendPoses(
+        aimedPose(level, previous.car),
+        aimedPose(level, car),
+        blend,
+      );
+      const pose = { ...frame.player, heading: aimed.heading };
+      player.show(pose, player.yaw, player.dip, {
         left: car.signal === "left" ? glow : 0,
         right: car.signal === "right" ? glow : 0,
         brake: braking ? 1 : 0,
@@ -105,7 +112,7 @@ export function createVehiclesView(
         const drawn =
           npcs.get(vehicle.spawn) ?? add(npcLook(vehicle.spawn), npcBodies);
         npcs.set(vehicle.spawn, drawn);
-        const now = placePose(level, vehicle.place);
+        const now = aimedPose(level, vehicle);
         const before = previous.npcs.find((v) => v.spawn === vehicle.spawn);
         const slowed = before ? before.speed - vehicle.speed : 0;
         drawn.brakeMs =
@@ -114,7 +121,7 @@ export function createVehiclesView(
             : brakeLampMs(drawn.brakeMs, slowed, vehicle.speed, frame.deltaMs);
         settle(drawn, 0, brakeDip(slowed), frame);
         drawn.show(
-          before ? blendPoses(placePose(level, before.place), now, blend) : now,
+          before ? blendPoses(aimedPose(level, before), now, blend) : now,
           0,
           drawn.dip,
           {
