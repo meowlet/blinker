@@ -45,10 +45,11 @@ Chi tiết:
 
 - Giữ W tăng 12 km/h mỗi giây: từ 0 lên 50 km/h mất 4,2 giây (trước 2027-01-01: 7,2 km/h mỗi giây, 6,9 giây).
 - Giữ S: phanh bắt đầu ở 10,8 km/h mỗi giây và mạnh dần tới 21,6 km/h mỗi giây sau 2/3 giây. Quãng dừng: 12,0 m ở 40 km/h, 18,2 m ở 50 km/h, 25,7 m ở 60 km/h (trước: 13,6 m, 20,3 m, 28,3 m). Phanh khẩn cấp giữ nguyên.
-- Khi thả W hoặc S: tốc độ lệch không quá 2,5 km/h so với bội số của 10 thì hút về số đó. Không hút theo biển báo.
+- Khi thả W hoặc S: tốc độ lệch không quá **4 km/h** so với bội số của 10 thì hút về số đó (2027-01-01, trước là 2,5 km/h; chờ chủ dự án duyệt). Nhờ vậy thả ga ở bất kỳ đâu tới giới hạn + 4 km/h là xe về đúng giới hạn, không còn tốc độ lơ lửng 52,5–54 km/h. Trên 54 km/h thì xe giữ tốc độ đó và bị tính quá tốc độ. Không hút theo biển báo. Hệ quả: nhả phanh ở 6–7,5 km/h thì xe nhích lên 10 km/h.
+- Hàng xô trong cua (2027-01-01, chờ chủ dự án duyệt): chỉ tính lỗi khi xe vượt tốc độ an toàn của cua **24 tick liên tục** (0,4 giây). Lỡ ga sớm một nhịp khi ra khỏi cua không còn bị +5 giây ngay. Mỗi lần vượt liên tục vẫn chỉ tính một lỗi.
 - Dưới 5 km/h thì dừng hẳn.
 - Chuyển làn mất 1 giây (trước 2027-01-01: 1,5 giây), bấm phím ngược lại để hủy. Xe đứng yên thì không sang làn được.
-- Phím chuyển làn được nhớ 0,5 giây (2027-01-01): bấm lúc chưa chuyển được (chưa đủ chỗ phía trước, hoặc làn lề sẽ mở trong vòng 0,5 giây nữa) thì xe tự chuyển ngay khi được phép; quá 0,5 giây thì bỏ. Bấm lần hai cùng hướng khi đang chuyển làn là sang tiếp một làn nữa ngay khi xong làn đầu, xi nhan giữ nguyên tới hết làn thứ hai. Nếu đúng lúc xong làn đầu mà chưa sang tiếp được thì lần bấm thứ hai bị bỏ luôn (không chờ thêm, để không tự sinh lỗi xi nhan). Lệnh nhớ không bao giờ đưa xe sang làn ngược chiều: muốn lấn làn ngược chiều phải bấm riêng một lần khi xe đã nằm gọn trong làn.
+- Phím chuyển làn được nhớ 0,5 giây (2027-01-01): bấm lúc chưa chuyển được (chưa đủ chỗ phía trước, hoặc làn lề sẽ mở trong vòng 0,5 giây nữa) thì xe tự chuyển ngay khi được phép; quá 0,5 giây thì bỏ. Bấm lần hai cùng hướng khi đang chuyển làn là sang tiếp một làn nữa ngay khi xong làn đầu, xi nhan giữ nguyên tới hết làn thứ hai. Trong lúc xe đang chuyển làn, 0,5 giây của lần bấm thứ hai đứng yên, nên lần bấm đó có thể có tác dụng tới 1 giây sau khi bấm. Nếu đúng lúc xong làn đầu mà chưa sang tiếp được thì lần bấm thứ hai bị bỏ luôn (không chờ thêm, để không tự sinh lỗi xi nhan). Lệnh nhớ không bao giờ đưa xe sang làn ngược chiều: muốn lấn làn ngược chiều phải bấm riêng một lần khi xe đã nằm gọn trong làn.
 - Lệnh đang nhớ bị bỏ khi: bấm hướng ngược lại, xe vào nút giao, xe dừng hẳn, hoặc lần chuyển làn đó sẽ đè vạch liền (lệnh nhớ không bao giờ tự gây lỗi đè vạch). Lỗi xi nhan xét lúc xe thật sự bắt đầu chuyển làn, không phải lúc bấm.
 - Xi nhan phải bật ít nhất 1 giây trước khi chuyển làn hoặc rẽ. Con số này của game, không phải của luật.
 - Mặc định đi thẳng. Lối ra chọn được từ xa. Rẽ xong xi nhan tự tắt, chuyển làn xong phải tự tắt.
@@ -150,7 +151,7 @@ Cần kiểm tra bằng văn bản luật trước khi code thành lỗi phạt:
 - Mức phạt đã đủ để chạy ẩu không có lợi chưa?
 - ~~Tên game?~~ Đã chốt 2026-12-31: **Blinker**.
 
-Ghi sau khi canh lại giờ xe của thị trấn thử (2026-12-31). Đây là kết quả chạy máy và một đoạn lái bằng script, **chưa có người chơi thử**, nên bốn câu hỏi về cảm giác phím ở trên vẫn mở.
+Ghi sau khi canh lại giờ xe của thị trấn thử (2026-12-31), **số của bản đồ cũ dài 3,1 km**; số hiện tại ở đoạn ghi 2027-01-01 bên dưới. Đây là kết quả chạy máy và một đoạn lái bằng script, **chưa có người chơi thử**, nên bốn câu hỏi về cảm giác phím ở trên vẫn mở.
 
 - Hạn giao nới từ 330 lên **360 giây** (2027-01-01, chờ chủ dự án duyệt). Lượt đúng luật do máy lái nay nhường một xe cắt ngang ở trạm 9, vì thế lỡ một pha xanh ở trạm 10 (xanh 3 giây, chu kỳ 24 giây) và mất 333,25 giây. Hạn 360 giây là bội số của 10 nhỏ nhất còn giữ được ba sao khi lỡ thêm một pha nữa (357,25 giây).
 - Vượt đèn đỏ tăng từ +20 lên **+30 giây** (2027-01-01, chờ chủ dự án duyệt). Với +20 giây, vượt một đèn đỏ để bắt kịp pha xanh trước ở trạm 10 có lợi khi đường vắng (300,77 so với 305,25 giây). Màn nào có chu kỳ đèn không ngắn hơn mức phạt này thì bị từ chối khi kiểm tra màn.
@@ -160,7 +161,7 @@ Ghi sau khi canh lại giờ xe của thị trấn thử (2026-12-31). Đây là
 Ghi sau khi rút ngắn thị trấn thử (2027-01-01, kết quả chạy máy, chờ chủ dự án duyệt). Các số 360 giây, 333,25 giây và "giây 12 tới 21" ở trên là của bản đồ cũ.
 
 - Tuyến còn khoảng **1,2 km** (trước 3,1 km). Giới hạn: đại lộ 60, quốc lộ 80, đường giao hàng 60 km/h; các đường khác giữ nguyên.
-- Đường vắng: lượt đúng luật do máy lái mất **126,7 giây**, không lỗi. Có xe khác: **152,4 giây**, không lỗi, ba sao.
+- Đường vắng: lượt đúng luật do máy lái mất **126,7 giây**, không lỗi. Có xe khác: **152,5 giây**, không lỗi, ba sao (152,4 giây trước khi nới mức hút tốc độ lên 4 km/h).
 - Hạn giao **190 giây** = lượt đúng luật có xe (152,4) + chu kỳ đèn dài nhất (26) + 10, làm tròn lên bội số của 10.
 - Đèn ở trạm 4: xanh 6 giây, vàng 3,5 giây. Đèn ở trạm 10: xanh 3 giây, vàng 3,5 giây, chu kỳ 26 giây. Vàng dài 3,5 giây vì lối vào 60 km/h cần 186 tick để dừng kịp.
 - Vạch đi bộ ở trạm 1 cách đầu đường 75 m; lượt đúng luật đứng chờ người đi bộ ở đó khoảng 2,6 giây.
