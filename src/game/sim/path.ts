@@ -69,7 +69,7 @@ function roomFrom(
       place.id,
     );
     const toEnd = connector.length - place.pos;
-    if (blocked < toEnd) return blocked;
+    if (blocked < toEnd) return gone > 0 ? Math.max(0, blocked) : blocked;
     if (toEnd >= reach) return toEnd;
     const onto: Heading = {
       place: {
@@ -86,7 +86,7 @@ function roomFrom(
   }
   const toEnd = segmentOf(level, place.id).length - place.pos;
   const nearest = Math.min(blocked, roomBeforeLaneEnd(level, heading, toEnd));
-  if (nearest < toEnd) return nearest;
+  if (nearest < toEnd) return gone > 0 ? Math.max(0, nearest) : nearest;
   const lane = laneAcross(level, heading);
   if (lane === -1) return FAR;
   const ahead =
