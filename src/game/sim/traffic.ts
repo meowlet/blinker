@@ -12,6 +12,7 @@ import { segmentOf, type Level } from "./level";
 import { lightAt, watchYellow } from "./lights";
 import { FAR, roomAhead, travel, type Driver, type Hazards } from "./path";
 import type { Place, RunState } from "./run-state";
+import { spotFree } from "./spawns";
 import { capBeforeObstacle, stopDistance } from "./speed";
 import {
   ACCEL,
@@ -164,15 +165,6 @@ function moved(
   };
 }
 
-function spotFree(level: Level, place: Place, bodies: readonly Body[]) {
-  return bodies.every((body) => {
-    const front = frontOn(level, place, body);
-    return (
-      front === null || Math.abs(front - place.pos) >= CAR_LENGTH + FOLLOW_GAP
-    );
-  });
-}
-
 export function moveTraffic(
   level: Level,
   state: Pick<RunState, "npcs" | "waiting">,
@@ -195,13 +187,13 @@ export function moveTraffic(
   });
   if (waiting.length === 0 && !due) return { npcs: next, waiting };
   const held: number[] = [];
-  const present: Body[] = [car, ...next];
+  const present: Body[] = [car, ...next.map(routed)];
   const appear = (index: number) => {
     const spawn = level.traffic[index];
     if (!spawn) return;
     const { segmentId: id, lane, pos } = spawn;
     const place: Place = { kind: "segment", id, lane, pos };
-    if (!spotFree(level, place, present)) {
+    if (!spotFree(level, place, spawn.mkmh, present)) {
       held.push(index);
       return;
     }
