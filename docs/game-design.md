@@ -148,3 +148,68 @@ Cần kiểm tra bằng văn bản luật trước khi code thành lỗi phạt:
 - Va chạm tính gần đúng bằng các hình tròn.
 - Còi chỉ phát tiếng, chưa ảnh hưởng tới xe khác.
 - Dùng để tham khảo hành vi và con số. Không chép nguyên vào repo.
+
+## 13. Cập nhật sau buổi brainstorm 2026-12-31
+
+Mục này **thay cho** các chỗ khác nhau ở mục 4, 5 và 12. Dòng ghi "đề xuất" là ý của Claude, chưa được duyệt riêng.
+
+### 13.1. Bối cảnh và điểm
+
+- Game là **giao hàng**: nhận hàng ở kho, lái tới điểm giao, tấp lề để giao.
+- Không dựng từ bản thử `prototype/index.html`. Các con số ở mục 12 chỉ còn là tham khảo.
+- Điểm leaderboard vẫn là một con số tính bằng giây, thấp hơn là tốt hơn (đề xuất):
+
+| Yếu tố | Tính |
+|---|---|
+| Thời gian giao | Số bước từ lúc xuất phát tới lúc dừng ở điểm giao, đổi ra giây |
+| Vi phạm luật | Cộng giây phạt theo bảng mục 5 |
+| Hàng bị xô | Cộng giây phạt khi vào cua nhanh hơn tốc độ an toàn (+5) hoặc dùng phanh khẩn cấp (+3). Thay cho lỗi "vào cua quá nhanh (trên 38 km/h)" |
+| Xi nhan đủ ở vòng xuyến | Trừ 2 giây mỗi lần (vào, ra) |
+| Va chạm, đi ngược chiều | Hủy đơn |
+
+- Nhường người đi bộ là luật, nên không nhường thì phạt (+10), không phải thưởng.
+- Sao (đề xuất): 1 sao là giao tới nơi; 2 sao là kịp hạn giao; 3 sao là kịp hạn và không có giây phạt nào.
+- Tiền không vào điểm. Màn kết quả có thể ghi mức phạt ngoài đời của từng lỗi, sau khi tra văn bản.
+
+### 13.2. Điều khiển (đề xuất)
+
+| Thay đổi | Lý do |
+|---|---|
+| Phanh khẩn cấp là phím **Space**, bỏ "nhấn nhanh S 2 lần" | Nhấp S hai lần để giảm nhẹ tốc độ sẽ bị hiểu nhầm thành phanh gấp |
+| Còi chuyển sang **H**, chưa làm trong core | Còi chưa ảnh hưởng gì tới xe khác |
+| Xi nhan **tự tắt sau khi chuyển làn xong**, giống sau khi rẽ | Quên tắt là việc vặt, không dạy điều luật nào |
+| Vòng xuyến không có phím riêng | Vòng xuyến là một vòng đường có các nút nhỏ; → là "ra ở nút kế tiếp", D là sang làn ngoài, như mọi nơi khác |
+
+Chỗ thiết kế cũ chưa nói, nay chốt (đề xuất):
+
+- Lối ra bên trái hướng đi thẳng và quay đầu cần xi nhan trái; bên phải cần xi nhan phải; đi thẳng không xi nhan.
+- Lối ra đổi được cho tới khi xe qua vạch dừng.
+- Xe **không tự phanh** khi gặp xe chậm phía trước. Giữ khoảng cách là việc của người chơi.
+- Không bắt đầu chuyển làn được nếu đoạn đường còn lại không đủ cho 1,5 giây ở tốc độ hiện tại.
+- Tay trái lái xe (W, S, A, D, Q, E, Space), tay phải chọn đường (←, →).
+
+Giữ nguyên, chờ chơi thử: A/D tách khỏi ← →, 1,5 giây sang làn, thả W thì chạy đều.
+
+### 13.3. Thị trấn thử
+
+Một bản đồ để dựng và kiểm core gameplay: vòng khép kín khoảng 3,1 km, từ kho tới điểm giao qua 11 trạm.
+
+| Trạm | Đoạn đường | Tình huống | Lỗi kiểm được |
+|---|---|---|---|
+| 1 | Rời lề ở kho, đường dân cư 40 km/h, vạch đi bộ | Xuất phát, giữ tốc độ, nhường người đi bộ | Quá tốc độ, không nhường |
+| 2 | Ngã ba không có đường thẳng; một nhánh là đường cấm | Bắt buộc chọn lối ra | Vào đường cấm |
+| 3 | Đại lộ 2 làn mỗi chiều, 50 km/h, xe buýt chạy chậm | Xi nhan, chuyển làn, hủy chuyển làn | Không xi nhan, xi nhan trễ, xi nhan sai bên |
+| 4 | Ngã tư đèn, mũi tên làn, vạch liền; phải rẽ trái | Vào đúng làn sớm, dừng đèn | Sai làn, đè vạch liền, đèn vàng, đèn đỏ |
+| 5 | Hai làn nhập còn một | Nhập làn trước khi hết | Bị dừng cuối làn |
+| 6 | Vòng xuyến 2 làn, 4 lối; ra lối thứ ba | Nhường xe trong vòng, đổi làn, ra đúng lối | Lỡ lối, không nhường |
+| 7 | Quốc lộ 1 làn mỗi chiều, 60 km/h, xe tải chậm, vạch đứt rồi vạch liền | Vượt bằng làn ngược chiều | Vượt ở vạch liền, va xe ngược chiều |
+| 8 | Khúc cua có biển giảm tốc | Giảm tốc trước cua | Hàng xô |
+| 9 | Ngã ba không đèn, biển nhường đường | Nhường xe trên đường ưu tiên | Không nhường |
+| 10 | Ngã năm có đèn | Chọn đúng một trong bốn lối ra | Xi nhan một bên, đi bên kia |
+| 11 | Đường có dải phân cách, điểm giao bên kia; đoạn đầu cấm dừng đỗ | Quay đầu, tấp lề đúng chỗ | Dừng đỗ sai |
+
+- **Chọn sai lối ra thì đi tiếp được** (đề xuất): mỗi lối sai là một đường cụt dài 150 m, cuối đường có chỗ quay đầu để trở lại đúng nút đó. Sai thì chỉ mất thời gian.
+- Có vạch dẫn đường kiểu GPS cho tuyến nên đi.
+- Người và xe khác: xe chậm cùng chiều, xe ngược chiều, xe cắt ngang, người đi bộ. Tất cả chạy theo kịch bản của màn, giống nhau ở mọi lượt.
+- Để ngoài: cao tốc, đêm, đường sắt, cấm theo giờ. **Mưa** vẫn ở chương 5, nhưng độ bám đường và tầm nhìn là thông số của màn ngay từ core.
+- Cần thêm vào danh sách kiểm tra luật ở mục 9: nghĩa vụ giảm tốc độ và tăng khoảng cách khi trời mưa.

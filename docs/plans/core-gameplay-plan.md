@@ -1,0 +1,727 @@
+# Core gameplay: kế hoạch thực hiện
+
+> **Cho agent thực hiện:** làm lần lượt từng task theo mục Workflow của `CLAUDE.md` (test trước, commit sau mỗi task, không để trạng thái đỏ). Mỗi bước có ô `- [ ]` để đánh dấu.
+
+**Mục tiêu:** chơi được trọn một đơn giao hàng trên thị trấn thử 11 trạm trong trình duyệt, với mọi cơ chế cốt lõi, điểm và replay chạy lại ra đúng kết quả.
+
+**Kiến trúc:** `sim` là một máy trạng thái thuần số nguyên: xe chạy theo làn trên một đồ thị đường, không có tọa độ. Màn chơi được **dựng sẵn** từ một file nguồn gọn thành JSON toàn số nguyên; lúc chạy chỉ đọc JSON đó. `render` nội suy hình từ `shape` trong JSON; `input` đổi phím thành sự kiện gắn số bước.
+
+**Công nghệ:** TypeScript 7, PixiJS 8, Next.js 16, Vitest, Playwright, zod (đã có). Không thêm dependency.
+
+**Spec:** `docs/game-design.md` (mục 13 thay cho các chỗ khác nhau ở mục 4, 5, 12) và `docs/plans/v1-plan.md` mục 4.
+
+**Ngoài phạm vi:** server chấm điểm, leaderboard, đăng nhập, chương và nhiều màn, biển SVG thật, còi, âm thanh, điện thoại, mưa (chỉ có thông số `grip`).
+
+## Ràng buộc chung
+
+- `src/game/sim/` chỉ dùng số nguyên. Không `Math.sin/cos/atan2/hypot/pow`, không `**`, không `Date`, `performance`, `Math.random`. Được dùng `Math.sqrt`, `Math.floor`, `Math.trunc`, `Math.min`, `Math.max`, `Math.abs`.
+- `step` tiến đúng 1 bước, 60 bước mỗi giây, không nhận thời gian.
+- Đầu vào của `sim` chỉ là `press`/`release` của một lệnh tại một bước.
+- `sim` và `loop` không import PixiJS, React, Next, Supabase. `levels/build/` chỉ chạy lúc dựng màn và trong test, không được import từ code chạy trong trình duyệt hay server.
+- Mọi luật có một test phạm và một test không phạm.
+- File dưới khoảng 250 dòng. Không `any`, không `!`, không comment kể chuyện.
+- Commit một dòng kiểu Conventional Commits, không trailer.
+- Các con số trong `tuning.ts` là số tạm, đổi được mà không đổi cấu trúc.
+
+## Điểm cần reviewer để ý
+
+Năm tình huống spec không nói nhưng người chơi sẽ gặp. Mỗi cái có test ở task ghi kèm.
+
+1. Cùng một lệnh nhấn hai lần liền (phím lặp), thả khi chưa nhấn, nhấn và thả trong cùng một bước: lần thừa bị bỏ qua, không lỗi (Task 3).
+2. Replay có bước lùi, lệnh lạ, hoặc sự kiện sau khi lượt đã kết thúc: `runReplay` ném `ReplayError`, không chạy tiếp (Task 3).
+3. Người chơi đứng yên mãi: lượt kết thúc với `status: "timedOut"` khi `tick` đạt `level.parTicks * 4` (Task 10).
+4. Đang chuyển làn thì hết đoạn đường: không bắt đầu được nếu `pos + speed * 90 > length`; nếu vẫn chạm cuối đoạn thì xe ở làn đích khi còn không quá 45 bước, ngược lại ở làn cũ (Task 5).
+5. Tab mất focus khi đang giữ phím: mọi lệnh đang giữ được thả ở bước hiện tại (Task 12).
+
+## Cấu trúc file
+
+```
+src/game/sim/
+  units.ts          hằng đơn vị và hàm đổi
+  tuning.ts         số cân chỉnh, bảng phạt
+  level.ts          kiểu Level, Segment, Junction, Connector…
+  commands.ts       Command, InputEvent, Replay, SIM_VERSION
+  run-state.ts      RunState, initialState
+  step.ts           step(): gọi các phần dưới theo thứ tự cố định
+  speed.ts          ga, phanh, chạy đều, chặn tốc độ trước vật cản
+  path.ts           tiến dọc đoạn và lối nối, chọn lối ra
+  lane-change.ts    xi nhan, chuyển làn, lề
+  lights.ts         màu đèn theo bước
+  rules.ts          phát hiện lỗi và thưởng
+  traffic.ts        xe khác
+  crossings.ts      người đi bộ
+  collision.ts      va chạm
+  score.ts          kết quả, sao
+  replay.ts         runReplay
+  replays/          replay mẫu và trạng thái cuối mong đợi (*.json)
+src/game/levels/
+  build/            dựng màn từ nguồn (được dùng lượng giác): source.ts, roads.ts, junctions.ts, roundabout.ts, build.ts
+  src/test-town.ts  nguồn của thị trấn thử
+  src/fixtures.ts   nguồn các màn nhỏ cho test
+  test-town.level.json   đã dựng, commit
+  schema.ts         zod + validateLevel
+  index.ts          loadLevel(id)
+src/game/input/     keymap.ts, recorder.ts
+src/game/render/    geometry.ts, camera.ts, world-view.ts, vehicles-view.ts, guide-view.ts
+src/features/play/  game-stage.tsx, hud.tsx, result-panel.tsx
+scripts/build-levels.ts
+```
+
+Xóa khi tới Task 13: `src/game/sim/state.ts`, `state.spec.ts`, `src/game/render/blinker-view.ts`.
+
+---
+
+### Task 1: Đơn vị, số cân chỉnh, kiểu màn chơi
+
+**Files:** tạo `src/game/sim/units.ts`, `tuning.ts`, `level.ts`, `units.spec.ts`.
+
+**Produces:**
+
+```ts
+// units.ts — 1 km/h = 1000 mkmh; vị trí cộng thẳng tốc độ mỗi bước
+export const TICKS_PER_SECOND = 60;
+export const MKMH_PER_KMH = 1000;
+export const POS_PER_METRE = 216_000;
+export function kmh(value: number): number;      // → mkmh
+export function metres(value: number): number;   // → đơn vị vị trí
+export function seconds(value: number): number;  // → số bước
+export function brakeDistance(speed: number, decel: number): number; // Math.floor(speed*speed / (2*decel))
+export function speedToStopWithin(distance: number, decel: number): number; // Math.floor(Math.sqrt(2*decel*distance)), 0 khi distance <= 0
+
+// tuning.ts (mkmh mỗi bước; 60 = 1 m/s²)
+ACCEL = 120; BRAKE_MIN = 120; BRAKE_MAX = 360; BRAKE_RAMP_TICKS = 60;
+EMERGENCY_BRAKE = 540; AUTO_STOP_DECEL = 240; MAX_SPEED = kmh(90);
+CRUISE_STEP = kmh(10); CRUISE_SNAP = 2_500; STOP_BELOW = kmh(5);
+LANE_CHANGE_TICKS = 90; SIGNAL_MIN_TICKS = 60;
+SPEEDING_MARGIN = kmh(4); SPEEDING_TICKS = 72;
+CAR_LENGTH = metres(4.5); YIELD_GAP_TICKS = 120;
+PENALTY_SECONDS: Record<PenaltyCode, number> = {
+  NO_SIGNAL: 3, LATE_SIGNAL: 3, WRONG_SIGNAL: 3, SIGNAL_NO_TURN: 3, WRONG_LANE: 3,
+  SOLID_LINE: 5, SPEEDING: 5, CARGO_CURVE: 5, CARGO_EMERGENCY: 3,
+  YELLOW_LIGHT: 10, RED_LIGHT: 20, NO_ENTRY: 10, BAD_STOP: 10, NO_YIELD: 10 };
+BONUS_SECONDS = { ROUNDABOUT_SIGNAL: 2 };
+```
+
+```ts
+// level.ts
+export type Turn = "left" | "straight" | "right" | "uturn";
+export type Range = { from: number; to: number };
+export type Segment = {
+  id: number; length: number; lanes: number; from: number; to: number; // junction id
+  oppositeId: number | null; median: boolean; noEntry: boolean;
+  limits: { from: number; mkmh: number }[];
+  solid: (Range & { boundary: number })[];   // boundary b ngăn làn b-1 và b; 0 = vạch tim đường
+  laneEnds: { lane: number; at: number }[];
+  curves: (Range & { safeMkmh: number })[];
+  kerb: (Range & { noStopping: boolean })[];
+  shape: [number, number][];                 // milimét, chỉ render dùng
+};
+export type Connector = {
+  id: number; from: number; fromLane: number; to: number; toLane: number;
+  length: number; turn: Turn; legal: boolean; safeMkmh: number;
+  yieldTo: number[]; conflicts: number[]; shape: [number, number][];
+};
+export type LightPhase = { segmentId: number; green: number; yellow: number; red: number }; // số bước, theo thứ tự xanh→vàng→đỏ
+export type Junction = {
+  id: number; roundabout: boolean; connectors: Connector[];
+  exits: { from: number; to: number[] }[];   // lối ra của từng đoạn vào, trái → phải
+  lights: { offset: number; phases: LightPhase[] } | null;
+};
+export type Crossing = Range & { segmentId: number; period: number; offset: number; wait: number; cross: number };
+export type TrafficSpawn = { tick: number; segmentId: number; lane: number; pos: number; mkmh: number; exits: number[] };
+export type Level = {
+  id: string; version: number; parTicks: number; grip: number; // 1000 = khô
+  segments: Segment[]; junctions: Junction[]; crossings: Crossing[]; traffic: TrafficSpawn[];
+  start: { segmentId: number; pos: number };  // đứng yên trên lề
+  goal: Range & { segmentId: number };        // vùng lề để giao
+  guide: number[];                            // id các đoạn của tuyến nên đi
+};
+```
+
+- [ ] **Bước 1: viết test** `units.spec.ts`
+
+```ts
+expect(kmh(50)).toBe(50_000);
+expect(metres(1)).toBe(216_000);
+expect(metres(4.5)).toBe(972_000);
+expect(seconds(1.5)).toBe(90);
+expect(brakeDistance(kmh(50), 240)).toBe(5_208_333);       // ≈ 24,1 m
+expect(speedToStopWithin(5_208_333, 240)).toBe(49_999);
+expect(speedToStopWithin(0, 240)).toBe(0);
+// 50 km/h trong 60 bước đi đúng 50_000 * 60 đơn vị = 13,888… m
+expect((kmh(50) * 60) / POS_PER_METRE).toBeCloseTo(13.889, 3);
+```
+
+- [ ] **Bước 2:** `bun run test src/game/sim/units.spec.ts` → đỏ (chưa có file).
+- [ ] **Bước 3:** viết ba file theo khối Produces.
+- [ ] **Bước 4:** chạy lại → xanh; `bun run lint` sạch.
+- [ ] **Bước 5:** `git commit -m "feat(sim): add integer units, tuning and level types"`
+
+### Task 2: Trình dựng màn
+
+Màn được tả bằng nút, đường và cách điều khiển nút; trình dựng sinh ra đoạn có hướng, lối nối, xung đột và độ dài số nguyên.
+
+**Files:** tạo `src/game/levels/build/{source,roads,junctions,roundabout,build}.ts`, `src/game/levels/src/fixtures.ts`, `src/game/levels/schema.ts`, `src/game/levels/build/build.spec.ts`.
+
+**Consumes:** kiểu ở Task 1.
+
+**Produces:**
+
+```ts
+// source.ts — mét, y hướng lên
+export type NodeSource = { id: string; at: [number, number];
+  control: "none" | "lights" | "priority" | "roundabout" | "turnaround";
+  radiusM?: number;                      // roundabout
+  priorityRoad?: [string, string];       // hai đường được ưu tiên tại nút "priority"
+  lightSeconds?: { green: number; yellow: number; red: number } };
+export type RoadSource = { id: string; from: string; to: string;
+  lanes: [number, number];               // [chiều from→to, chiều ngược lại]; 0 = một chiều
+  median?: boolean; limitKmh: number; noEntryFrom?: "from" | "to";
+  arc?: { radiusM: number; side: "left" | "right"; safeKmh: number };
+  laneEnd?: { direction: "forward" | "backward"; lane: number; atM: number };
+  centreSolidM?: [number, number][];     // các khoảng vạch tim liền, tính từ `from`
+  lineSolidBeforeJunctionM?: number;     // mặc định 30
+  laneArrows?: Partial<Record<"forward" | "backward", Turn[][]>>; // theo làn, từ trái
+  kerbM?: { direction: "forward" | "backward"; from: number; to: number; noStopping?: boolean }[] };
+export type LevelSource = { id: string; parSeconds: number; grip?: number;
+  nodes: NodeSource[]; roads: RoadSource[];
+  crossings: { road: string; atM: number; widthM: number; periodS: number; offsetS: number; waitS: number; crossS: number }[];
+  traffic: { atSecond: number; road: string; direction: "forward" | "backward"; lane: number; atM: number; kmh: number; exits: number[] }[];
+  start: { road: string; direction: "forward" | "backward"; atM: number };
+  goal: { road: string; direction: "forward" | "backward"; fromM: number; toM: number };
+  guide: string[] };                     // id đường theo thứ tự
+// build.ts
+export function buildLevel(source: LevelSource): Level;
+// schema.ts
+export const levelSchema: z.ZodType<Level>;
+export function validateLevel(level: Level): string[];  // rỗng = hợp lệ
+// fixtures.ts
+export function straightRoad(o?: { lengthM?: number; lanes?: number; limitKmh?: number; median?: boolean }): LevelSource;
+export function crossroads(o?: { lights?: boolean }): LevelSource;   // 4 nhánh 300 m, 2 làn mỗi chiều, xe đi từ nam lên
+export function teeJunction(): LevelSource;                          // xe đi vào từ chân chữ T
+export function roundabout(): LevelSource;                           // 4 nhánh, bán kính 20 m, 2 làn
+```
+
+Quy tắc dựng (trình dựng quyết định, sim không biết):
+
+- Mỗi chiều của một đường là một `Segment`. Đoạn kết thúc ở vạch dừng, cách tâm nút 12 m (vòng xuyến: tại mép vòng).
+- Lối nối là cung Bézier bậc hai giữa cuối làn vào và đầu làn ra; `length` = độ dài đường gấp khúc 16 đoạn, làm tròn về số nguyên.
+- Mỗi cặp (làn vào, lối ra) có một lối nối. `legal` theo `laneArrows`; không có `laneArrows` thì mọi lối nối đều hợp lệ.
+- `turn` theo góc lệch giữa hướng vào và hướng ra: dưới 30° là `straight`, trên 150° là `uturn`, còn lại `left` hoặc `right`.
+- `exits` xếp theo góc, từ trái sang phải; `uturn` (nếu đường có hai chiều và không phải vòng xuyến) nằm ngoài cùng bên trái.
+- `safeMkmh` của lối nối: `straight` = giới hạn của đoạn vào; `left`/`right` = 30 km/h; `uturn` = 15 km/h.
+- `conflicts`: hai lối nối có đường gấp khúc cắt nhau hoặc cùng đích làn. `yieldTo`: tại nút `priority`, lối nối từ đường phụ nhường mọi lối nối xung đột từ đường ưu tiên; tại vòng xuyến, lối vào nhường lối nối chạy trên vòng.
+- Vòng xuyến = các `Segment` cung tròn giữa hai nhánh liên tiếp (ngược chiều kim đồng hồ), 2 làn, `curves` phủ cả cung với `safeMkmh` = 25 km/h, cộng một nút nhỏ ở mỗi nhánh. Tại nút nhỏ, từ cung vòng: lối ra `straight` là chạy tiếp trên vòng, `right` là rời vòng. Rời vòng chỉ có lối nối từ làn ngoài (làn 1). Mọi nút nhỏ có `roundabout: true`.
+- `turnaround`: nút một nhánh, chỉ có lối nối `uturn`.
+- Đèn: các nhánh chia hai nhóm theo góc. Nhánh lệch dưới 45° so với trục của nhánh khai báo đầu tiên vào nhóm 1, còn lại nhóm 2 (ngã năm cũng vậy). Nhóm 2 lệch `green + yellow` so với nhóm 1, nên pha đỏ luôn bằng `green + yellow` của nhóm kia.
+- `validateLevel` báo lỗi khi: độ dài lệch hình quá 0,5 m; có (làn, lối ra) thiếu lối nối ngoài vòng xuyến; từ một đoạn nào đó không tới được `goal`; pha đỏ dài hơn `PENALTY_SECONDS.RED_LIGHT` giây; có số không nguyên.
+
+- [ ] **Bước 1: viết test** `build.spec.ts`
+
+```ts
+const cross = buildLevel(crossroads({ lights: true }));
+expect(validateLevel(cross)).toEqual([]);
+expect(cross.segments).toHaveLength(8);
+const fromSouth = cross.junctions[0].exits.find((e) => e.from === cross.start.segmentId);
+expect(fromSouth?.to).toHaveLength(4);                       // quay đầu, trái, thẳng, phải
+const turns = connectorsFrom(cross, cross.start.segmentId, 0).map((c) => c.turn);
+expect(turns).toEqual(["uturn", "left", "straight", "right"]);
+expect(everyNumberIsInteger(cross)).toBe(true);
+expect(JSON.stringify(buildLevel(crossroads()))).toBe(JSON.stringify(buildLevel(crossroads()))); // dựng hai lần giống nhau
+
+const ring = buildLevel(roundabout());
+expect(ring.junctions.filter((j) => j.roundabout)).toHaveLength(4);
+expect(leaveRingConnectors(ring).every((c) => c.fromLane === 1)).toBe(true);
+
+const tee = buildLevel(teeJunction());
+expect(exitsFromStart(tee).map((e) => e.turn)).toEqual(["uturn", "left", "right"]);
+```
+
+- [ ] **Bước 2:** chạy → đỏ.
+- [ ] **Bước 3:** viết trình dựng. `roads.ts` lo đoạn và vạch, `junctions.ts` lo lối nối, xung đột và đèn, `roundabout.ts` lo vòng xuyến, `build.ts` ghép và đánh id theo thứ tự khai báo.
+- [ ] **Bước 4:** chạy → xanh.
+- [ ] **Bước 5:** `git commit -m "feat(levels): build integer level data from a road source"`
+
+### Task 3: Trạng thái lượt chơi, tốc độ, replay
+
+**Files:** tạo `src/game/sim/commands.ts`, `run-state.ts`, `speed.ts`, `path.ts`, `step.ts`, `replay.ts`, `speed.spec.ts`, `replay.spec.ts`.
+
+**Produces:**
+
+```ts
+// commands.ts
+export const SIM_VERSION = 1;
+export const COMMANDS = ["throttle", "brake", "emergencyBrake", "signalLeft", "signalRight",
+  "laneLeft", "laneRight", "exitLeft", "exitRight"] as const;
+export type Command = (typeof COMMANDS)[number];
+export type InputEvent = { tick: number; command: Command; kind: "press" | "release" };
+export type Replay = { levelId: string; simVersion: number; seed: number; events: [number, number, 0 | 1][] }; // [bước, chỉ số lệnh, 1 = nhấn]
+// run-state.ts
+export type Place = { kind: "segment"; id: number; lane: number; pos: number } | { kind: "connector"; id: number; junctionId: number; pos: number };
+export type Vehicle = { place: Place; speed: number };
+export type Car = Vehicle & { signal: "off" | "left" | "right"; signalTicks: number;
+  laneChange: { to: number; ticksLeft: number } | null; exit: number | null;
+  brakeTicks: number; speedingTicks: number };
+export type RunState = { tick: number; status: "running" | "delivered" | "crashed" | "voided" | "timedOut";
+  car: Car; npcs: (Vehicle & { spawn: number; exitIndex: number })[]; held: Command[];
+  penalties: { code: PenaltyCode; tick: number }[]; bonuses: { code: BonusCode; tick: number }[] };
+export function initialState(level: Level): RunState;
+// step.ts
+export function step(level: Level, state: RunState, events: readonly InputEvent[]): RunState;
+// replay.ts
+export class ReplayError extends Error {}
+export function encodeReplay(levelId: string, events: readonly InputEvent[]): Replay;
+export function runReplay(level: Level, replay: Replay): RunState;  // chạy tới khi status khác "running"
+```
+
+Làn: 0 là làn sát tim đường, tăng dần sang phải; `-1` là làn ngược chiều; `segment.lanes` là lề. Vị trí là đầu xe; xe chiếm `[pos - CAR_LENGTH, pos]`.
+
+Thứ tự trong một bước, cố định: nhận sự kiện → xi nhan và chuyển làn → tốc độ → tiến → xe khác → người đi bộ → luật → va chạm → kết thúc → `tick + 1`.
+
+Tốc độ mỗi bước:
+
+- Giữ `emergencyBrake`: giảm `EMERGENCY_BRAKE * grip / 1000`.
+- Giữ `brake`: giảm `(BRAKE_MIN + (BRAKE_MAX - BRAKE_MIN) * min(brakeTicks, 60) / 60) * grip / 1000`, lấy phần nguyên; `brakeTicks` tăng 1, về 0 khi thả.
+- Giữ `throttle` (và không phanh): tăng `ACCEL`, tối đa `MAX_SPEED`.
+- Không giữ gì: nếu `speed < STOP_BELOW` thì về 0; nếu lệch bội số gần nhất của `CRUISE_STEP` không quá `CRUISE_SNAP` thì bằng bội số đó; ngoài ra giữ nguyên.
+
+- [ ] **Bước 1: viết test** (màn: `buildLevel(straightRoad({ lengthM: 2000, limitKmh: 90 }))`, xe đặt sẵn ở làn 0; hàm phụ `drive(level, script)` trong `src/game/sim/testing.ts` chạy `step` theo danh sách `[bước, lệnh, "press" | "release"]` và trả về trạng thái sau N bước)
+
+```ts
+// speed.spec.ts
+expect(after(60, hold("throttle")).car.speed).toBe(7_200);                 // 60 * 120
+expect(after(2000, hold("throttle")).car.speed).toBe(kmh(90));
+const cruise = drive(level, [[0, "throttle", "press"], [400, "throttle", "release"]], 500);
+expect(cruise.car.speed).toBe(kmh(50));                                     // 48_000 hút về 50
+const noSnap = drive(level, [[0, "throttle", "press"], [380, "throttle", "release"]], 500);
+expect(noSnap.car.speed).toBe(45_600);                                      // lệch 4,4 km/h, không hút
+expect(drive(level, [[0, "throttle", "press"], [30, "throttle", "release"]], 40).car.speed).toBe(0); // dưới 5 km/h
+expect(stoppingTicks(kmh(50), "brake")).toBeGreaterThan(stoppingTicks(kmh(50), "emergencyBrake"));
+expect(stoppingDistance({ grip: 700 })).toBeGreaterThan(stoppingDistance({ grip: 1000 }));
+// replay.spec.ts
+expect(runReplay(level, encodeReplay(level.id, events))).toEqual(playDirectly(level, events));
+expect(() => runReplay(level, { ...replay, events: [[10, 0, 1], [5, 0, 0]] })).toThrow(ReplayError);   // bước lùi
+expect(() => runReplay(level, { ...replay, events: [[1, 99, 1]] })).toThrow(ReplayError);              // lệnh lạ
+expect(() => runReplay(level, { ...replay, simVersion: 999 })).toThrow(ReplayError);
+expect(pressTwice("throttle")).toEqual(pressOnce("throttle"));              // phím lặp
+expect(releaseWithoutPress("brake").car.speed).toBe(0);
+expect(pressAndReleaseSameTick("throttle").held).toEqual([]);
+```
+
+- [ ] **Bước 2:** chạy → đỏ.
+- [ ] **Bước 3:** viết code. `step` trả về đối tượng mới, không sửa đối số. `runReplay` dừng với `ReplayError` nếu còn sự kiện sau khi lượt kết thúc, hoặc sau `level.parTicks * 4` bước.
+- [ ] **Bước 4:** chạy → xanh.
+- [ ] **Bước 5:** `git commit -m "feat(sim): add run state, speed control and replay"`
+
+### Task 4: Giới hạn tốc độ, lỗi phạt, điểm
+
+**Files:** tạo `src/game/sim/rules.ts`, `score.ts`, `rules-speed.spec.ts`, `score.spec.ts`; sửa `step.ts`.
+
+**Produces:**
+
+```ts
+export function limitAt(segment: Segment, pos: number): number;   // mkmh
+export type RunResult = { status: RunState["status"]; ticks: number; timeMs: number; penaltyMs: number; bonusMs: number; totalMs: number; stars: 0 | 1 | 2 | 3 };
+export function scoreRun(level: Level, state: RunState): RunResult;
+```
+
+- `SPEEDING`: `speed > limit + SPEEDING_MARGIN` liên tục quá `SPEEDING_TICKS` bước → một lỗi. Chỉ tính lại sau khi tốc độ đã về không quá `limit + SPEEDING_MARGIN`.
+- `timeMs = Math.round(ticks * 1000 / 60)`; `totalMs = timeMs + penaltyMs - bonusMs`.
+- Sao: 0 nếu `status` khác `"delivered"`; 1 khi giao được; 2 khi `ticks <= parTicks`; 3 khi thêm `penalties.length === 0`.
+
+- [ ] **Bước 1: viết test**
+
+```ts
+// đường giới hạn 50, sau 500 m xuống 40
+expect(cruiseAt(kmh(54)).penalties).toEqual([]);                            // trong biên 4 km/h
+expect(cruiseAt(kmh(60), { ticks: 72 }).penalties).toEqual([]);             // chưa quá 1,2 giây
+expect(codes(cruiseAt(kmh(60), { ticks: 73 }))).toEqual(["SPEEDING"]);
+expect(codes(cruiseAt(kmh(60), { ticks: 600 }))).toEqual(["SPEEDING"]);     // không cộng dồn
+expect(codes(passLimitChangeAt(kmh(50)))).toEqual(["SPEEDING"]);            // giữ 50 khi vào vùng 40
+expect(scoreRun(level, delivered({ ticks: 600, penalties: ["RED_LIGHT"] })).totalMs).toBe(30_000);
+expect(scoreRun(level, delivered({ ticks: 601 })).timeMs).toBe(10_017);
+expect(scoreRun(level, crashed()).stars).toBe(0);
+```
+
+- [ ] **Bước 2 → 4:** đỏ, viết, xanh.
+- [ ] **Bước 5:** `git commit -m "feat(sim): add speed limits, penalties and scoring"`
+
+### Task 5: Xi nhan và chuyển làn
+
+**Files:** tạo `src/game/sim/lane-change.ts`, `lane-change.spec.ts`; sửa `rules.ts`, `step.ts`.
+
+- `signalLeft`/`signalRight` khi nhấn: bật bên đó; nhấn lại cùng bên thì tắt; nhấn bên kia thì đổi bên. `signalTicks` đếm số bước đã bật.
+- `laneLeft`/`laneRight` khi nhấn, lúc không đang chuyển làn: bắt đầu chuyển sang làn kề, mất `LANE_CHANGE_TICKS`. Bị bỏ qua nếu `speed === 0`, nếu làn đích không tồn tại (kể cả `-1` khi `median` hoặc đường một chiều, và lề khi `kerb` không phủ vị trí đó), hoặc nếu `pos + speed * LANE_CHANGE_TICKS > length`.
+- Đang chuyển mà nhấn phím ngược lại: quay về làn cũ, mất số bước đã đi. Chuyển xong: `signal` tự tắt.
+- Trong lúc chuyển, xe chiếm cả hai làn.
+- Lúc bắt đầu chuyển: xi nhan tắt → `NO_SIGNAL`; sai bên → `WRONG_SIGNAL`; đúng bên nhưng `signalTicks < SIGNAL_MIN_TICKS` → `LATE_SIGNAL`. Chỉ một trong ba.
+- `SOLID_LINE`: trong lúc chuyển có bước nào `pos` nằm trong một khoảng `solid` của vạch ngăn hai làn đó. Một lỗi mỗi lần chuyển, kể cả lần bị hủy.
+- Làn hết: `laneEnds` là vật cản ở `at`. Tốc độ sau bước tính ga, phanh bị chặn ở `speedToStopWithin(at - pos, AUTO_STOP_DECEL * grip / 1000)` và xe không vượt qua `at`.
+
+- [ ] **Bước 1: viết test** (đường 2 làn, 50 km/h, vạch liền 30 m cuối)
+
+```ts
+expect(codes(change({ signalTicksBefore: 60 }))).toEqual([]);
+expect(codes(change({ signalTicksBefore: 59 }))).toEqual(["LATE_SIGNAL"]);
+expect(codes(change({ signal: "off" }))).toEqual(["NO_SIGNAL"]);
+expect(codes(change({ signal: "left", press: "laneRight" }))).toEqual(["WRONG_SIGNAL"]);
+expect(change({ signalTicksBefore: 60 }).car).toMatchObject({ signal: "off", laneChange: null });
+expect(laneAfter(89)).toBe(0); expect(laneAfter(90)).toBe(1);
+expect(cancelAfter(30)).toMatchObject({ lane: 0, ticksUsed: 60 });
+expect(changeWhileStopped().car.laneChange).toBeNull();
+expect(codes(changeOver({ solidFromM: 100, startAtM: 95 }))).toEqual(["SOLID_LINE"]);
+expect(changeTooCloseToEnd().car.laneChange).toBeNull();                    // pos + speed*90 > length
+expect(reachEndMidChange({ ticksLeft: 45 }).lane).toBe(1);
+expect(reachEndMidChange({ ticksLeft: 46 }).lane).toBe(0);
+expect(driveIntoLaneEnd().car).toMatchObject({ speed: 0 });                 // dừng trước `at`
+expect(driveIntoLaneEnd().car.place.pos).toBeLessThanOrEqual(laneEndAt);
+```
+
+- [ ] **Bước 2 → 4:** đỏ, viết, xanh.
+- [ ] **Bước 5:** `git commit -m "feat(sim): add indicators and lane changes"`
+
+### Task 6: Nút giao và lối ra
+
+**Files:** sửa `path.ts`, `rules.ts`, `step.ts`; tạo `junction.spec.ts`.
+
+- Vào một đoạn mới: `car.exit` = chỉ số lối ra `straight` trong `exits` của đoạn đó tại nút phía trước, hoặc `null` nếu không có.
+- `exitLeft`/`exitRight` khi nhấn, lúc đang ở trên đoạn: dịch `exit` một nấc, không vượt ra ngoài danh sách; từ `null`, `exitLeft` chọn lối ngoài cùng bên trái không phải `uturn`, `exitRight` chọn lối ngoài cùng bên phải.
+- Tới cuối đoạn: `exit === null` → cuối đoạn là vật cản (xe tự dừng trước vạch). Có lối nối cho (làn, lối ra) → vào lối nối đó. Không có (vòng xuyến, làn trong) → dùng lối ra `straight`.
+- Ở làn `-1` khi tới cuối đoạn → `status: "voided"`.
+- Vào lối nối: `legal === false` → `WRONG_LANE`. `turn` cần xi nhan (`left` và `uturn` cần trái, `right` cần phải) thì xét như chuyển làn: `NO_SIGNAL`, `WRONG_SIGNAL` hoặc `LATE_SIGNAL`. `turn === "straight"` mà xi nhan đang bật → `SIGNAL_NO_TURN`. Ở nút `roundabout` không có lỗi xi nhan nào; đủ xi nhan thì thêm thưởng `ROUNDABOUT_SIGNAL` (trái lúc vào vòng, phải lúc rời vòng).
+- Ra khỏi lối nối: `signal` tắt, xe sang đoạn `to`, làn `toLane`. Đoạn có `noEntry` → `NO_ENTRY`.
+- `CARGO_CURVE`: tốc độ lớn hơn `safeMkmh * grip / 1000` khi đang trên lối nối, hoặc trong một khoảng `curves` của đoạn. Một lỗi mỗi lối nối hoặc mỗi khoảng.
+- Giữ `emergencyBrake` khi `speed > 0` → `CARGO_EMERGENCY`, một lỗi mỗi lần nhấn.
+
+- [ ] **Bước 1: viết test** (màn `crossroads()` có `laneArrows`: làn 0 `["uturn","left"]`, làn 1 `["straight","right"]`; `teeJunction()`; `roundabout()`)
+
+```ts
+expect(startOf(cross).car.exit).toBe(2);                                    // thẳng
+expect(press("exitLeft").car.exit).toBe(1); expect(press("exitLeft", 5).car.exit).toBe(0);
+expect(codes(turn({ lane: 0, exit: "left", signal: "left", ticks: 60, kmh: 25 }))).toEqual([]);
+expect(codes(turn({ lane: 1, exit: "left", signal: "left", ticks: 60, kmh: 25 }))).toEqual(["WRONG_LANE"]);
+expect(codes(turn({ lane: 0, exit: "left", signal: "off", kmh: 25 }))).toEqual(["NO_SIGNAL"]);
+expect(codes(turn({ lane: 0, exit: "left", signal: "right", ticks: 60, kmh: 25 }))).toEqual(["WRONG_SIGNAL"]);
+expect(codes(turn({ lane: 1, exit: "straight", signal: "right", ticks: 60 }))).toEqual(["SIGNAL_NO_TURN"]);
+expect(codes(turn({ lane: 0, exit: "left", signal: "left", ticks: 60, kmh: 40 }))).toEqual(["CARGO_CURVE"]);
+expect(turn({ lane: 0, exit: "left", signal: "left", ticks: 60, kmh: 25 }).car.signal).toBe("off");
+expect(approachTee({ exit: null }).car).toMatchObject({ speed: 0 });         // dừng trước vạch
+expect(approachTee({ exit: null }).car.place.kind).toBe("segment");
+expect(reachEndInOncomingLane().status).toBe("voided");
+expect(codes(enterNoEntryRoad())).toEqual(["NO_ENTRY"]);
+expect(leaveRingFrom({ lane: 0 }).car.place).toMatchObject({ kind: "segment", id: nextRingSegment }); // lỡ lối
+expect(bonuses(leaveRingFrom({ lane: 1, signal: "right", ticks: 60 }))).toEqual(["ROUNDABOUT_SIGNAL"]);
+expect(codes(leaveRingFrom({ lane: 1, signal: "off" }))).toEqual([]);
+expect(codes(emergencyStopFrom(kmh(50)))).toEqual(["CARGO_EMERGENCY"]);
+```
+
+- [ ] **Bước 2 → 4:** đỏ, viết, xanh.
+- [ ] **Bước 5:** `git commit -m "feat(sim): add junctions, exit choice and turn rules"`
+
+### Task 7: Đèn tín hiệu
+
+**Files:** tạo `src/game/sim/lights.ts`, `lights.spec.ts`; sửa `run-state.ts` (thêm `car.couldStopOnYellow: boolean | null`), `rules.ts`.
+
+**Produces:** `export function lightAt(junction: Junction, segmentId: number, tick: number): "green" | "yellow" | "red" | null;` (`null` khi nút không có đèn).
+
+- Ở bước đèn của đoạn xe đang đi chuyển sang vàng: `couldStopOnYellow = brakeDistance(speed, AUTO_STOP_DECEL * grip / 1000) <= length - pos`. Về `null` khi sang đoạn khác hoặc đèn xanh lại.
+- Qua vạch dừng (vào lối nối) khi vàng và `couldStopOnYellow === true` → `YELLOW_LIGHT`. Khi đỏ → `RED_LIGHT`.
+
+- [ ] **Bước 1: viết test** (`crossroads({ lights: true })`, pha 8 / 3 / 11 giây)
+
+```ts
+expect(lightAt(junction, south, 0)).toBe("green");
+expect(lightAt(junction, south, seconds(8))).toBe("yellow");
+expect(lightAt(junction, south, seconds(11))).toBe("red");
+expect(lightAt(junction, east, 0)).toBe("red");
+expect(lightAt(junction, south, seconds(22))).toBe("green");                // hết chu kỳ
+expect(codes(crossOn("green"))).toEqual([]);
+expect(codes(crossOn("red"))).toEqual(["RED_LIGHT"]);
+expect(codes(crossOnYellow({ distanceAtOnsetM: 40, kmh: 50 }))).toEqual(["YELLOW_LIGHT"]); // 24 m là đủ dừng
+expect(codes(crossOnYellow({ distanceAtOnsetM: 15, kmh: 50 }))).toEqual([]);               // không kịp dừng
+expect(waitForGreenThenCross().penalties).toEqual([]);
+expect(score(crossOn("red")).totalMs).toBeGreaterThan(score(waitForGreenThenCross()).totalMs); // phạt lớn hơn thời gian lợi
+```
+
+- [ ] **Bước 2 → 4:** đỏ, viết, xanh.
+- [ ] **Bước 5:** `git commit -m "feat(sim): add traffic lights"`
+
+### Task 8: Xe khác, va chạm, vượt xe
+
+**Files:** tạo `src/game/sim/traffic.ts`, `collision.ts`, `traffic.spec.ts`, `collision.spec.ts`; sửa `step.ts`.
+
+- Xe khác xuất hiện đúng `spawn.tick`, chạy theo `exits` (chỉ số lối ra ở từng nút gặp), biến mất khi hết `exits` và tới cuối đoạn.
+- Tốc độ của chúng: tăng `ACCEL` tới `mkmh`, bị chặn bởi `speedToStopWithin` trước vật cản gần nhất: đèn không xanh, người đi bộ, đuôi xe phía trước cùng làn trừ 5 m (kể cả xe người chơi), và lối nối đang phải nhường.
+- Phải nhường: lối nối có `yieldTo` và có xe nào đang ở trên một lối nối trong `yieldTo`, hoặc sẽ tới đầu lối nối đó trong `YIELD_GAP_TICKS` bước ở tốc độ hiện tại.
+- Va chạm (`status: "crashed"`): hai xe cùng đoạn, cùng làn (tính cả làn đang chuyển sang) mà khoảng chiếm chỗ chồng nhau; xe người chơi ở làn `-1` chồng với xe trên đoạn `oppositeId` tại `length - pos`; hoặc hai xe cùng lúc ở trên hai lối nối xung đột nhau.
+- Chỉ va chạm có xe người chơi mới được xét.
+
+- [ ] **Bước 1: viết test**
+
+```ts
+expect(npcBehindPlayerStopped().status).toBe("running");                    // xe sau tự dừng
+expect(gapM(npcBehindPlayerStopped())).toBeGreaterThanOrEqual(5);
+expect(playerRunsIntoSlowNpc().status).toBe("crashed");                     // xe người chơi không tự phanh
+expect(npcAtRedLight().npcs[0].speed).toBe(0);
+expect(overtake({ oncomingAtM: 600 }).status).toBe("running");              // vượt xong, về làn
+expect(overtake({ oncomingAtM: 120 }).status).toBe("crashed");
+expect(codes(overtake({ centreSolid: true, oncomingAtM: 600 }))).toEqual(["SOLID_LINE"]);
+expect(laneLeftOnMedianRoad().car.laneChange).toBeNull();
+expect(crossWhileNpcOnConflictingConnector().status).toBe("crashed");
+expect(changeLaneIntoOccupiedLane().status).toBe("crashed");
+```
+
+- [ ] **Bước 2 → 4:** đỏ, viết, xanh.
+- [ ] **Bước 5:** `git commit -m "feat(sim): add traffic, collisions and overtaking"`
+
+### Task 9: Nhường đường và người đi bộ
+
+**Files:** tạo `src/game/sim/crossings.ts`, `yield.spec.ts`; sửa `rules.ts`.
+
+**Produces:** `export function crossingPhase(crossing: Crossing, tick: number): "clear" | "waiting" | "crossing";` (trong mỗi `period`: từ `offset` là `waiting` trong `wait` bước, rồi `crossing` trong `cross` bước).
+
+- Xe người chơi vào một lối nối có `yieldTo` khi điều kiện "phải nhường" ở Task 8 đang đúng → `NO_YIELD`.
+- Đầu xe vào vùng vạch đi bộ khi `waiting` → `NO_YIELD` (một lỗi mỗi lần qua). Khi `crossing` → `status: "crashed"`.
+
+- [ ] **Bước 1: viết test**
+
+```ts
+expect(codes(enterRing({ npcOnRingTicksAway: 60 }))).toEqual(["NO_YIELD"]);
+expect(codes(enterRing({ npcOnRingTicksAway: 300 }))).toEqual([]);
+expect(codes(enterMajorRoad({ npcTicksAway: 100 }))).toEqual(["NO_YIELD"]);
+expect(codes(passCrossing("clear"))).toEqual([]);
+expect(codes(passCrossing("waiting"))).toEqual(["NO_YIELD"]);
+expect(passCrossing("crossing").status).toBe("crashed");
+expect(stopBeforeCrossingThenGo().penalties).toEqual([]);
+```
+
+- [ ] **Bước 2 → 4:** đỏ, viết, xanh.
+- [ ] **Bước 5:** `git commit -m "feat(sim): add yielding and pedestrian crossings"`
+
+### Task 10: Lề đường, giao hàng, kết thúc lượt
+
+**Files:** sửa `lane-change.ts`, `rules.ts`, `step.ts`, `run-state.ts`; tạo `delivery.spec.ts`.
+
+- `initialState`: xe đứng yên trên lề (`lane === segment.lanes`) tại `level.start`.
+- Trên lề, tốc độ tối đa 20 km/h. Rời lề là `laneLeft` (cần xi nhan trái); tấp lề là `laneRight` từ làn ngoài cùng (cần xi nhan phải), chỉ khi `kerb` phủ vị trí đó.
+- Đứng yên trên lề trong một khoảng `kerb` có `noStopping` → `BAD_STOP`, một lỗi mỗi lần dừng.
+- Đứng yên trên lề của đoạn `goal.segmentId` với `pos` trong `[from, to]` → `status: "delivered"`.
+- `tick >= level.parTicks * 4` → `status: "timedOut"`.
+- Sau khi `status` khác `"running"`, `step` trả lại đúng trạng thái đó.
+
+- [ ] **Bước 1: viết test**
+
+```ts
+expect(initialState(level).car).toMatchObject({ speed: 0, place: { lane: 2 } });
+expect(codes(pullOut({ signal: "left", ticks: 60 }))).toEqual([]);
+expect(codes(pullOut({ signal: "off" }))).toEqual(["NO_SIGNAL"]);
+expect(stopOnKerb({ atM: goalM }).status).toBe("delivered");
+expect(stopInLane({ atM: goalM }).status).toBe("running");                  // dừng giữa đường không tính
+expect(codes(stopOnKerb({ atM: noStoppingM }))).toEqual(["BAD_STOP"]);
+expect(pullOverWhereNoKerb().car.laneChange).toBeNull();
+expect(idle(level.parTicks * 4).status).toBe("timedOut");
+expect(step(level, delivered, [])).toBe(delivered);
+```
+
+- [ ] **Bước 2 → 4:** đỏ, viết, xanh.
+- [ ] **Bước 5:** `git commit -m "feat(sim): add kerb stops, delivery and run end"`
+
+### Task 11: Thị trấn thử
+
+**Files:** tạo `src/game/levels/src/test-town.ts`, `scripts/build-levels.ts`, `src/game/levels/test-town.level.json` (sinh ra), `src/game/levels/index.ts`, `src/game/levels/test-town.spec.ts`; sửa `package.json` (script `levels:build`: `bun scripts/build-levels.ts`), `.prettierignore` và `.oxlintrc.json` (bỏ qua `*.level.json`), `.github/workflows/ci.yml` (bước "màn đã dựng khớp nguồn": chạy `levels:build` rồi `git diff --exit-code`).
+
+**Produces:** `export function loadLevel(id: "test-town"): Level;` (đọc JSON đã dựng, kiểm bằng `levelSchema`).
+
+Nút (mét, y hướng lên):
+
+| Nút | Tọa độ | Điều khiển | Ghi chú |
+|---|---|---|---|
+| `S0` | (0, -300) | turnaround | sau kho |
+| `N2` | (0, 0) | none | ngã ba: nam, tây, đông |
+| `W2` | (-150, 0) | turnaround | cuối đường cấm |
+| `N4` | (700, 0) | lights 8/3/11 | ngã tư |
+| `E4` | (850, 0), `S4` (700, -150) | turnaround | lối sai |
+| `N6` | (700, 500) | roundabout, bán kính 20 | 4 nhánh |
+| `E6` | (870, 500), `N6x` (700, 670) | turnaround | lối sai |
+| `C8` | (250, 500) | none | đầu khúc cua |
+| `N9` | (200, 250) | priority, đường ưu tiên `major-e`–`major-w` | ngã ba |
+| `E9` | (350, 250) | turnaround | lối sai, nơi xe cắt ngang xuất phát |
+| `N10` | (-100, 250) | lights 8/3/11 | ngã năm |
+| `X10a` (-250, 250), `X10b` (-206, 356), `X10c` (-206, 144) | | turnaround | ba lối sai |
+| `N11` | (-100, -200) | turnaround | chỗ quay đầu qua dải phân cách |
+
+Đường:
+
+| Đường | Từ → tới | Làn | Giới hạn | Chi tiết |
+|---|---|---|---|---|
+| `depot` | S0 → N2 | 1 + 1 | 40 | lề chiều đi 0–60 m; vạch đi bộ ở 180 m, rộng 4 m, chu kỳ 20 s, chờ 3 s, qua 6 s |
+| `no-entry` | N2 → W2 | 1 + 1 | 40 | `noEntryFrom: "from"` |
+| `avenue` | N2 → N4 | 2 + 2, có dải phân cách | 50 | mũi tên làn chiều đi: `[["uturn","left"],["straight","right"]]`; xe buýt 25 km/h ở làn 1 từ giây 0, tại 150 m |
+| `east4`, `south4` | N4 → E4, N4 → S4 | 1 + 1 | 50 | lối sai |
+| `merge` | N4 → N6 | 2 + 1 | 50 | chiều đi: làn 1 hết ở 200 m |
+| `east6`, `north6` | N6 → E6, N6 → N6x | 1 + 1 | 50 | lối sai |
+| `highway` | N6 → C8 | 1 + 1 | 60 | vạch tim liền từ 250 m tới cuối; xe tải 30 km/h tại 60 m từ giây 0; xe ngược chiều 60 km/h xuất phát từ C8 ở giây 60, 75, 110 |
+| `bend` | C8 → N9 | 1 + 1 | 40 | cung bán kính 50 m rẽ trái, an toàn 30 km/h, rồi đi thẳng tới N9 |
+| `major-e` | N9 → E9 | 1 + 1 | 50 | xe cắt ngang 50 km/h từ E9 mỗi 12 giây, từ giây 90 tới 200 |
+| `major-w` | N9 → N10 | 1 + 1 | 50 | |
+| `x10a`, `x10b`, `x10c` | N10 → X10a, X10b, X10c | 1 + 1 | 40 | lối sai |
+| `delivery` | N10 → N11 | 2 + 2, có dải phân cách | 40 | lề chiều về (N11 → N10): 0–80 m cấm dừng đỗ, 80–200 m được dừng; `goal` = chiều về, 100–140 m |
+
+Thời điểm và vị trí xuất hiện của xe khác là số tạm: Task 15 chỉnh sao cho một lượt lái đúng luật gặp đủ xe buýt, xe tải, xe ngược chiều và xe cắt ngang.
+
+`start`: `depot`, chiều đi, 20 m. `guide`: `depot, avenue, merge, highway, bend, major-w, delivery`. `parSeconds`: 330.
+
+- [ ] **Bước 1: viết test** `test-town.spec.ts`
+
+```ts
+const town = loadLevel("test-town");
+expect(validateLevel(town)).toEqual([]);
+expect(town).toEqual(buildLevel(testTownSource));                           // JSON đã commit khớp nguồn
+expect(routeLengthM(town, town.guide)).toBeGreaterThan(2_900);
+expect(routeLengthM(town, town.guide)).toBeLessThan(3_300);
+expect(exitsAt(town, "N10", "major-w")).toHaveLength(5);                     // 4 lối ra + quay đầu
+expect(town.junctions.filter((j) => j.roundabout)).toHaveLength(4);
+expect(reachesGoalFromEverySegment(town)).toBe(true);                       // lối sai nào cũng quay lại được
+```
+
+- [ ] **Bước 2:** chạy → đỏ.
+- [ ] **Bước 3:** viết nguồn theo hai bảng trên, chạy `bun run levels:build`, sửa cho tới khi `validateLevel` rỗng.
+- [ ] **Bước 4:** chạy → xanh.
+- [ ] **Bước 5:** `git commit -m "feat(levels): add the test town"`
+
+### Task 12: Bàn phím
+
+**Files:** tạo `src/game/input/keymap.ts`, `recorder.ts`, `recorder.spec.ts`.
+
+**Produces:**
+
+```ts
+export const KEYMAP: Record<string, Command> = { KeyW: "throttle", KeyS: "brake", Space: "emergencyBrake",
+  KeyQ: "signalLeft", KeyE: "signalRight", KeyA: "laneLeft", KeyD: "laneRight",
+  ArrowLeft: "exitLeft", ArrowRight: "exitRight" };       // theo KeyboardEvent.code
+export type Recorder = { keyDown(code: string): void; keyUp(code: string): void; releaseAll(): void;
+  drain(tick: number): InputEvent[];                      // sự kiện chờ, gắn với bước sắp chạy
+  recorded(): readonly InputEvent[] };
+export function createRecorder(): Recorder;
+```
+
+`recorder.ts` không đụng DOM: `create-game.ts` nối nó với `keydown`, `keyup`, `blur` và `visibilitychange`.
+
+- [ ] **Bước 1: viết test**
+
+```ts
+r.keyDown("KeyW"); expect(r.drain(7)).toEqual([{ tick: 7, command: "throttle", kind: "press" }]);
+r.keyDown("KeyW"); expect(r.drain(8)).toEqual([]);                          // phím lặp
+r.keyDown("KeyZ"); expect(r.drain(9)).toEqual([]);                          // phím không dùng
+r.keyDown("KeyS"); r.releaseAll();
+expect(r.drain(10).filter((e) => e.kind === "release").map((e) => e.command)).toEqual(["throttle", "brake"]);
+expect(r.recorded()).toHaveLength(4);
+```
+
+- [ ] **Bước 2 → 4:** đỏ, viết, xanh.
+- [ ] **Bước 5:** `git commit -m "feat(input): map keys to commands and record them per tick"`
+
+### Task 13: Vẽ thế giới
+
+Đọc skill `pixijs` trước (application, scene-graphics, scene-container, scene-text, ticker, performance).
+
+**Files:** tạo `src/game/render/geometry.ts`, `camera.ts`, `world-view.ts`, `vehicles-view.ts`, `guide-view.ts`, `geometry.spec.ts`; sửa `src/game/create-game.ts`; xóa `src/game/sim/state.ts`, `state.spec.ts`, `src/game/render/blinker-view.ts`.
+
+**Produces:**
+
+```ts
+// geometry.ts — số thực, mét
+export function pointAt(shape: readonly [number, number][], distanceM: number): { x: number; y: number; heading: number };
+export function carPose(level: Level, car: Car): { x: number; y: number; heading: number }; // có nội suy lệch làn khi đang chuyển
+// create-game.ts
+export type GameEvents = { onHud(hud: Hud): void; onEnd(result: RunResult, replay: Replay): void };
+export type Hud = { kmh: number; limitKmh: number; seconds: number; penaltySeconds: number; lastPenalty: PenaltyCode | null; signal: Car["signal"] };
+export async function createGame(host: HTMLElement, level: Level, events: GameEvents): Promise<Game>; // Game = { restart(): void; destroy(): void }
+```
+
+- `world-view`: vẽ một lần lúc dựng: mặt đường, vạch làn (đứt, liền), vạch dừng, lề, vạch đi bộ, vùng giao hàng. Biển là hình vẽ đơn giản có chữ (giới hạn tốc độ, cấm vào, nhường đường, cấm dừng đỗ), luôn thẳng đứng theo màn hình.
+- `vehicles-view`: xe người chơi, đèn xi nhan nhấp nháy, xe khác, người đi bộ, đèn tín hiệu theo `lightAt`, nhãn tốc độ cạnh xe bằng `BitmapText`.
+- `guide-view`: vạch dẫn dọc `level.guide`; mũi tên vàng ở lối ra đang chọn, các lối khác mờ.
+- `camera`: xe ở 1/4 màn hình tính từ đáy, hướng xe luôn lên trên; góc quay bám theo `heading` với hằng thời gian 0,5 giây; tỉ lệ sao cho thấy 110 m phía trước.
+- `onHud` chỉ được gọi khi một giá trị hiển thị đổi (tốc độ làm tròn về km/h, giây làm tròn xuống).
+- Phím R gọi `restart()`. Esc dừng và chạy lại ticker.
+
+- [ ] **Bước 1: viết test** `geometry.spec.ts`
+
+```ts
+const line: [number, number][] = [[0, 0], [0, 100_000]];
+expect(pointAt(line, 25)).toMatchObject({ x: 0, y: 25 });
+expect(pointAt(line, 25).heading).toBeCloseTo(Math.PI / 2);
+expect(pointAt(line, 500)).toMatchObject({ x: 0, y: 100 });                 // kẹp ở cuối
+```
+
+- [ ] **Bước 2 → 4:** đỏ, viết, xanh.
+- [ ] **Bước 5:** `bun run typecheck && bun run lint && bun run test`, rồi `bun run dev` và nhìn tận mắt: đường, xe, vạch dẫn hiện đúng; xe chạy khi giữ W.
+- [ ] **Bước 6:** `git commit -m "feat(render): draw the level, vehicles and guide with a following camera"`
+
+### Task 14: Màn hình chơi và kết quả
+
+Đọc skill `game-ui-ux` và `web-game-playtest` trước.
+
+**Files:** sửa `src/features/play/game-stage.tsx`, `src/styles/stage.css`, `e2e/smoke.e2e.ts`; tạo `src/features/play/hud.tsx`, `result-panel.tsx`, `penalty-text.ts`, `src/styles/hud.css`, `e2e/delivery.e2e.ts`.
+
+- HUD (DOM): đồng hồ, tổng giây phạt, và dòng báo lỗi vừa mắc trong 3 giây (tên lỗi tiếng Việt lấy từ `penalty-text.ts`).
+- Bảng kết quả khi lượt kết thúc: trạng thái, thời gian, từng lỗi kèm số giây, tổng, số sao, nút "Chơi lại" (cũng là phím R). `data-testid`: `hud-speed`, `hud-time`, `hud-penalty`, `result-status`, `result-total`.
+- Mỗi lượt kết thúc: replay được lưu vào `window.__lastReplay` để lấy ra khi cần (bản dev).
+
+- [ ] **Bước 1: viết test** `e2e/delivery.e2e.ts`
+
+```ts
+await page.goto("/");
+await expect(page.getByTestId("hud-speed")).toHaveText("0");
+await page.keyboard.down("KeyW");
+await expect(page.getByTestId("hud-speed")).not.toHaveText("0");            // trước → nhấn → sau
+await page.keyboard.up("KeyW");
+await page.keyboard.press("KeyR");
+await expect(page.getByTestId("hud-speed")).toHaveText("0");                // chơi lại về đầu
+// chạy thẳng không xi nhan ra khỏi lề → có giây phạt
+await page.keyboard.down("KeyW"); await page.keyboard.press("KeyA");
+await expect(page.getByTestId("hud-penalty")).toHaveText("3");
+expect(errors).toEqual([]);
+```
+
+- [ ] **Bước 2:** `bun run test:e2e` → đỏ.
+- [ ] **Bước 3:** viết giao diện; sửa `smoke.e2e.ts` cho khớp màn hình mới.
+- [ ] **Bước 4:** `bun run test:e2e` → xanh trên Chromium và Firefox.
+- [ ] **Bước 5:** `git commit -m "feat(play): add the hud and the result panel"`
+
+### Task 15: Replay mẫu và kiểm tra chéo engine
+
+**Files:** tạo `src/game/sim/replays/test-town-clean.json`, `test-town-clean.expected.json`, `test-town-reckless.json`, `src/game/sim/replays/replays.spec.ts`, `src/app/dev/parity/page.tsx`, `src/features/dev/parity-check.tsx`, `e2e/parity.e2e.ts`; sửa `CLAUDE.md` (mục structure, lệnh `levels:build`, `SIM_VERSION` đã có).
+
+- `test-town-clean.json`: một lượt giao tới nơi, không lỗi nào. Viết bằng kịch bản `[bước, lệnh, kiểu]`, chạy `drive` và chỉnh dần cho tới khi đạt; hoặc lấy từ `window.__lastReplay` sau một lượt chơi tay sạch.
+- `test-town-reckless.json`: cùng tuyến nhưng vượt đèn đỏ ở trạm 4, không xi nhan, chạy quá tốc độ.
+- `test-town-clean.expected.json`: `JSON.stringify` của trạng thái cuối.
+- Trang `/dev/parity`: chạy `runReplay` với replay sạch trong trình duyệt, ghi `JSON.stringify` của trạng thái cuối vào `<pre data-testid="final-state">`.
+
+- [ ] **Bước 1: viết test**
+
+```ts
+// replays.spec.ts
+const end = runReplay(town, clean);
+expect(end.status).toBe("delivered");
+expect(end.penalties).toEqual([]);
+expect(scoreRun(town, end).stars).toBe(3);
+expect(JSON.stringify(end)).toBe(JSON.stringify(expected));                 // đổi hành vi sim → đỏ → tăng SIM_VERSION
+const wild = runReplay(town, reckless);
+expect(wild.status).toBe("delivered");
+expect(scoreRun(town, wild).totalMs).toBeGreaterThan(scoreRun(town, end).totalMs); // chạy ẩu không có lợi
+// parity.e2e.ts (chạy trên mọi project của Playwright)
+await page.goto("/dev/parity");
+await expect(page.getByTestId("final-state")).toHaveText(JSON.stringify(expected));
+```
+
+- [ ] **Bước 2:** chạy → đỏ.
+- [ ] **Bước 3:** viết hai replay, sinh file `expected`, viết trang parity.
+- [ ] **Bước 4:** `bun run test` và `bun run test:e2e` → xanh trên Node, Chromium, Firefox.
+- [ ] **Bước 5:** chơi tay một lượt trọn thị trấn theo skill `web-game-playtest`; ghi lại chỗ nào khó chịu vào mục 11 của `docs/game-design.md`.
+- [ ] **Bước 6:** `git commit -m "test(sim): pin sample replays and check them in every engine"`
+
+## Sau plan này
+
+Các câu hỏi chơi thử ở mục 11 của thiết kế trả lời được sau Task 15. Bước 4 và 5 của `v1-plan.md` (chương 1, server và leaderboard) cần plan riêng.
