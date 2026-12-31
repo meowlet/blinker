@@ -14,6 +14,7 @@ export type Hud = {
   limitKmh: number;
   seconds: number;
   penaltySeconds: number;
+  penaltyCount: number;
   lastPenalty: PenaltyCode | null;
   signal: Car["signal"];
 };
@@ -34,6 +35,7 @@ export function hudOf(level: Level, state: RunState): Hud {
     limitKmh: Math.round(limitMkmh(level, state.car) / MKMH_PER_KMH),
     seconds: Math.floor(state.tick / TICKS_PER_SECOND),
     penaltySeconds,
+    penaltyCount: state.penalties.length,
     lastPenalty: state.penalties.at(-1)?.code ?? null,
     signal: state.car.signal,
   };
@@ -45,6 +47,7 @@ export function sameHud(a: Hud, b: Hud): boolean {
     a.limitKmh === b.limitKmh &&
     a.seconds === b.seconds &&
     a.penaltySeconds === b.penaltySeconds &&
+    a.penaltyCount === b.penaltyCount &&
     a.lastPenalty === b.lastPenalty &&
     a.signal === b.signal
   );

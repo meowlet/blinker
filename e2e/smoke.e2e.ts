@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("the game mounts and the car speeds up while W is held", async ({
+test("the game mounts with its hud and the car speeds up while W is held", async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -15,6 +15,13 @@ test("the game mounts and the car speeds up while W is held", async ({
   await expect(page.locator(".stage-canvas canvas")).toBeVisible();
   await expect(page.locator(".stage-canvas canvas")).toHaveCount(1);
   await expect(speed).toHaveText("0");
+  await expect(page.getByTestId("hud-time")).toBeVisible();
+  await expect(page.getByTestId("hud-penalty")).toHaveText("0");
+
+  const keys = page.getByRole("list", { name: "Phím điều khiển" });
+  await expect(keys).toBeVisible();
+  await page.getByRole("button", { name: "Phím" }).click();
+  await expect(keys).toBeHidden();
 
   await page.keyboard.down("KeyW");
   await expect(speed).not.toHaveText("0");

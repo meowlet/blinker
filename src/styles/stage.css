@@ -14,13 +14,28 @@
   display: block;
 }
 
-.hud {
+.stage-paused {
   position: absolute;
-  top: 16px;
-  left: 16px;
-  font-size: 24px;
-  font-variant-numeric: tabular-nums;
+  top: 38%;
+  left: 50%;
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 12px 24px;
+  border-radius: 10px;
+  background: var(--color-panel);
+  text-align: center;
+  translate: -50% -50%;
   pointer-events: none;
+}
+
+.stage-paused strong {
+  font-size: 28px;
+}
+
+.stage-paused span {
+  color: var(--color-muted);
+  font-size: 15px;
 }
 
 .stage-error {

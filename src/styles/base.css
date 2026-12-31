@@ -2,6 +2,11 @@
   --color-bg: #0b0d12;
   --color-text: #f2f4f8;
   --color-danger: #ff7a7a;
+  --color-warn: #ffc94d;
+  --color-good: #7be0a0;
+  --color-muted: #aab2c0;
+  --color-line: #ffffff40;
+  --color-panel: #0b0d12cc;
   color-scheme: dark;
 }
 
@@ -22,4 +27,21 @@ body {
   color: var(--color-text);
   font-family: system-ui, sans-serif;
   overflow: hidden;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+kbd {
+  padding: 0 0.35em;
+  border: 1px solid var(--color-line);
+  border-radius: 4px;
+  font: inherit;
+  font-size: 0.9em;
 }

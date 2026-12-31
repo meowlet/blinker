@@ -17,6 +17,7 @@ import { encodeReplay } from "@/game/sim/replay";
 import { initialState } from "@/game/sim/run-state";
 import { scoreRun, type RunResult } from "@/game/sim/score";
 import { step } from "@/game/sim/step";
+import type { BonusCode, PenaltyCode } from "@/game/sim/tuning";
 import { TICKS_PER_SECOND } from "@/game/sim/units";
 
 export type { Hud } from "@/game/hud";
@@ -26,9 +27,18 @@ export type Game = {
   destroy(): void;
 };
 
+export type RunEnd = {
+  result: RunResult;
+  replay: Replay;
+  penalties: PenaltyCode[];
+  bonuses: BonusCode[];
+};
+
 export type GameEvents = {
   onHud(hud: Hud): void;
-  onEnd(result: RunResult, replay: Replay): void;
+  onEnd(end: RunEnd): void;
+  onPause(paused: boolean): void;
+  onRestart(): void;
 };
 
 type Release = { beforeApp: (() => void)[]; afterApp: (() => void)[] };
@@ -78,10 +88,12 @@ function start(
     if (state.status !== "running") return;
     state = step(level, state, recorder.drain(state.tick));
     if (state.status !== "running")
-      events.onEnd(
-        scoreRun(level, state),
-        encodeReplay(level.id, recorder.recorded()),
-      );
+      events.onEnd({
+        result: scoreRun(level, state),
+        replay: encodeReplay(level.id, recorder.recorded()),
+        penalties: state.penalties.map(({ code }) => code),
+        bonuses: state.bonuses.map(({ code }) => code),
+      });
   }
 
   function draw(deltaMs: number, cut: boolean): void {
@@ -115,6 +127,7 @@ function start(
       recorder.releaseAll();
       app.ticker.stop();
     } else app.ticker.start();
+    events.onPause(paused);
   }
 
   const layout = (width: number, height: number) => {
@@ -134,13 +147,25 @@ function start(
     previous = state;
     blend = 1;
     recorder.reset();
+    events.onRestart();
     draw(0, true);
     setPaused(false);
   };
+  const togglePause = () => {
+    if (paused || state.status === "running") setPaused(!paused);
+  };
+  const onVisibility = () => {
+    if (document.visibilityState === "hidden" && state.status === "running")
+      setPaused(true);
+  };
+  document.addEventListener("visibilitychange", onVisibility);
+  release.beforeApp.push(() =>
+    document.removeEventListener("visibilitychange", onVisibility),
+  );
   release.beforeApp.push(
     bindKeyboard(recorder, {
       onRestart: restart,
-      onPause: () => setPaused(!paused),
+      onPause: togglePause,
       acceptsPresses: () => !paused,
     }),
   );
