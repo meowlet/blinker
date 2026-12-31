@@ -1,0 +1,167 @@
+# Plan: tăng nhịp game và mật độ xe
+
+> Làm theo kiểu subagent như `core-gameplay-plan.md`: mỗi task một agent làm, một agent khác soát (chỉ đọc), sửa xong mới sang task kế. Các bước dùng ô `- [ ]`.
+
+**Mục tiêu:** một lượt chạy đúng luật trên thị trấn thử dài khoảng 2 phút thay vì 5 phút rưỡi, xe phản hồi nhanh hơn, và người chơi gần như lúc nào cũng có xe khác để xử lý.
+
+**Cách làm:** bốn đòn bẩy, theo thứ tự rủi ro tăng dần. (1) Hằng số điều khiển trong `sim/tuning.ts`. (2) Nhớ phím chuyển làn trong `sim`. (3) Thị trấn thử ngắn lại và giới hạn tốc độ cao hơn ở đường rộng. (4) Dòng xe sinh theo chu kỳ thay cho vài xe đặt tay. Cuối cùng là minimap và gợi ý rẽ kế tiếp ở phần vẽ. Camera zoom gần đã làm xong (`7035f00`), chuyển động thân xe nằm ở Task 7 của `game-assets-plan.md`.
+
+**Công nghệ:** như hiện có; không thêm package.
+
+**Bản thiết kế:** `docs/game-design.md` (mục 4 điều khiển, 5 mức phạt, 6 hiển thị, 7 màn chơi). Mỗi task đổi luật sửa luôn mục tương ứng bằng skill `game-docs`.
+
+## Ràng buộc chung
+
+- `src/game/sim/` thuần, số nguyên, tái lập từng bit (xem `CLAUDE.md`). Mọi thay đổi hành vi tăng `SIM_VERSION` và dựng lại replay mẫu (`bun run replays:build`) trong cùng commit.
+- Không đổi nghĩa của luật giao thông: thời gian xi nhan tối thiểu `SIGNAL_MIN_TICKS = 60` giữ nguyên; mọi mức phạt giữ nguyên.
+- Chạy đúng luật phải cho tổng điểm tốt nhất, trên thị trấn có xe và trên `{ ...town, traffic: [] }` (`test-town-run.spec.ts`).
+- Xe khác không va nhau, không kẹt, không phanh quá `BRAKE_MAX` (`traffic-town.spec.ts`, `traffic-dense*.spec.ts`).
+- Bản đồ sửa ở nguồn `src/game/levels/src/test-town.ts`, dựng bằng `bun run levels:build`; không sửa tay file JSON.
+- Test viết trước, thấy đỏ rồi mới viết code. Commit một dòng, theo đường dẫn.
+
+## Số liệu hiện tại (đo trong code ngày 2027-01-01)
+
+| Đại lượng | Hiện tại |
+|---|---|
+| Gia tốc `ACCEL` | 120 mkm/h mỗi bước = 7,2 km/h mỗi giây; 0 → 50 km/h mất 6,9 s |
+| Phanh `BRAKE_MIN` → `BRAKE_MAX` | 120 → 360 trong 60 bước; quãng dừng ở 50 km/h là 20,3 m |
+| Chuyển làn `LANE_CHANGE_TICKS` | 90 bước = 1,5 s |
+| Phím chuyển làn bấm lúc chưa chuyển được | bị bỏ (`started` trong `lane-change.ts` trả lại xe cũ) |
+| Giới hạn tốc độ thị trấn | 40 (kho, cua, phố nhỏ, đường giao hàng), 50 (đại lộ, đường nhập, đường chính), 60 (quốc lộ) |
+| Đoạn dài nhất | đại lộ 700 m, đường nhập 500 m, quốc lộ 450 m |
+| Lượt đúng luật | 333,25 s chạy, tổng 329,25 s, mốc 360 s |
+| Xe khác | 18 xe trong cả lượt: 1 buýt, 1 xe tải, 3 xe ngược chiều, 14 xe cắt ngang ở N9, 1 xe quay đầu |
+
+## Quyết định cần duyệt trước khi làm
+
+| Mã | Nội dung | Đề xuất | Ghi chú |
+|---|---|---|---|
+| Q1 | Gia tốc | `ACCEL` 120 → 200 (12 km/h mỗi giây; 0 → 50 mất 4,2 s) | Xe khác dùng chung hằng số, nên dòng xe cũng thoát nút nhanh hơn |
+| Q2 | Phanh | `BRAKE_MIN` 120 → 180, `BRAKE_RAMP_TICKS` 60 → 40; `BRAKE_MAX` giữ 360 | Phanh "ăn" sớm hơn, quãng dừng ngắn lại một ít; phanh gấp giữ nguyên để lỗi xô hàng còn nghĩa |
+| Q3 | Chuyển làn | `LANE_CHANGE_TICKS` 90 → 60 (1 s) | Quãng cần trống phía trước cũng ngắn lại theo |
+| Q4 | Nhớ phím chuyển làn | Giữ lệnh 30 bước (0,5 s) và thực hiện khi được phép | Lỗi xi nhan xét lúc bắt đầu chuyển thật, tức có lợi cho người chơi |
+| Q5 | Giới hạn tốc độ | Đại lộ và đường giao hàng (có dải phân cách) 50/40 → 60; quốc lộ 60 → 80 | Tôi nhớ luật cho 60 km/h trong khu đông dân cư với đường đôi, 50 với đường hai chiều không dải phân cách, nhưng **chưa đối chiếu văn bản**; Task 3 phải đối chiếu trước khi đổi |
+| Q6 | Chiều dài thị trấn | Nhân toạ độ nút với 0,5; đoạn thẳng dài nhất còn khoảng 350 m | Giữ nguyên mọi tình huống (đèn, nhập làn, vòng xuyến, cua, nhường, giao hàng) |
+| Q7 | Mục tiêu thời gian | Lượt đúng luật 110–140 s; mốc = thời gian đúng luật + một chu kỳ đèn dài nhất + 10 s, làm tròn lên bội số của 10 | Thay cho 360 s |
+| Q8 | Mật độ xe | Mỗi đường trên tuyến có dòng xe cùng chiều 8–12 s một xe và ngược chiều 6–10 s một xe; không quá 30 xe cùng lúc | Từ 18 xe cả lượt lên khoảng 80–120 |
+| Q9 | Minimap | Góc dưới trái, 160 px, vẽ đường, tuyến, xe người chơi, đích; kèm dòng "rẽ trái sau 120 m" cạnh xe | Không hiện xe khác trên minimap, để mắt vẫn phải nhìn đường |
+
+## Trọng tâm soát
+
+- Nhớ phím làm xe tự chuyển làn muộn hơn ý người chơi 0,5 s đúng lúc tới vạch liền: lệnh đang nhớ phải bị hủy khi tới chỗ sẽ sinh `SOLID_LINE`, không được tự gây lỗi.
+- Gia tốc cao làm xe khác vọt vào nút khi đèn vừa xanh và cắt mặt người chơi đứng đầu vạch (`standsFirst`).
+- Thu nhỏ bản đồ làm vài đoạn ngắn hơn quãng dừng hoặc ngắn hơn `LANE_CHANGE_TICKS × tốc độ`: `validateLevel` phải báo, không được im lặng.
+- Dòng xe dày làm xe nhường ở N9 chờ vô hạn (`NPC_YIELD_GAP_TICKS = 300`) rồi xếp hàng tràn ngược qua nút trước.
+- Giới hạn 80 km/h trên quốc lộ: camera lùi tới 6,8 px/m, cần xem lại biển và xe có còn đọc được.
+
+---
+
+### Task 1: điều khiển phản hồi nhanh hơn
+
+**File:** sửa `src/game/sim/tuning.ts`, `src/game/sim/tuning` các spec liên quan (`speed.spec.ts`, `lane-change.spec.ts`, `lookahead.spec.ts`, `lights-dilemma.spec.ts`, `kerb-cap.spec.ts`), `src/game/levels/checks/*` nếu ngưỡng đổi, `src/game/sim/replays/*`, `docs/game-design.md`.
+
+**Giao diện:** không đổi kiểu dữ liệu. `ACCEL = 200`, `BRAKE_MIN = 180`, `BRAKE_RAMP_TICKS = 40`, `LANE_CHANGE_TICKS = 60`.
+
+- [ ] Viết test mới trong `speed.spec.ts`: từ 0, giữ ga 250 bước thì tốc độ đúng `kmh(50)`; giữ phanh từ `kmh(50)` thì dừng trong không quá 18,5 m (tính lại con số chính xác từ công thức và ghim).
+- [ ] Viết test trong `lane-change.spec.ts`: bấm chuyển làn thì sau đúng 60 bước xe nằm ở làn mới.
+- [ ] Chạy, thấy đỏ.
+- [ ] Đổi bốn hằng số. Sửa các spec ghim con số cũ, mỗi chỗ sửa ghi rõ số cũ và mới trong báo cáo.
+- [ ] `checks/lights.ts`: đèn vàng tối thiểu tính lại theo quãng dừng mới; thị trấn phải vẫn hợp lệ.
+- [ ] Chạy `test-town-run.spec.ts` và `traffic-town.spec.ts`; nếu đỏ vì lịch xe thì ghi lại, không canh lại ở task này (Task 4 thay toàn bộ lịch).
+- [ ] `SIM_VERSION` 2 → 3, `bun run replays:build`, cập nhật mục 4 bản thiết kế.
+- [ ] `bun run typecheck`, `lint`, `test`, `PLAYWRIGHT_CHANNEL=chrome bun run test:e2e`. Commit `feat(sim): make throttle, braking and lane changes quicker`.
+
+### Task 2: nhớ phím chuyển làn
+
+**File:** sửa `src/game/sim/run-state.ts` (kiểu `Car`), `src/game/sim/lane-change.ts`, `src/game/sim/tuning.ts`; tạo `src/game/sim/lane-wish.spec.ts`.
+
+**Giao diện:**
+- `LANE_WISH_TICKS = 30` trong `tuning.ts`.
+- `Car.laneWish: { side: "left" | "right"; ticksLeft: number } | null`.
+- `steerLanes(level, car, presses)` giữ chữ ký; hành vi mới bên dưới.
+
+Luật:
+1. Bấm chuyển làn mà `started` không bắt đầu được (đang chuyển làn cùng hướng, chưa đủ chỗ phía trước, không có làn bên đó ở vị trí này nhưng có ở phía trước trong tầm `speed × LANE_WISH_TICKS`) thì ghi `laneWish` với `ticksLeft = LANE_WISH_TICKS`.
+2. Mỗi bước, nếu có `laneWish` và xe không đang chuyển làn: thử bắt đầu; được thì xóa `laneWish`, không thì giảm `ticksLeft`, về 0 thì xóa.
+3. `laneWish` bị xóa ngay khi: bấm chuyển làn hướng ngược lại; xe vào lối nối; bắt đầu lúc đó sẽ sinh `SOLID_LINE`; xe đứng yên (giữ ngoại lệ rời lề hiện có).
+4. Lỗi xi nhan và `SOLID_LINE` chỉ xét lúc chuyển làn thật sự bắt đầu, như hiện tại.
+
+- [ ] Viết `lane-wish.spec.ts`, mỗi luật một test phạm và một test không: bấm lần hai khi đang chuyển làn → sau khi xong làn thứ nhất xe tự sang làn thứ hai; bấm trước chỗ làn mở 20 bước → chuyển khi làn mở; bấm rồi chờ 31 bước không đủ chỗ → không chuyển; bấm trái rồi phải → lệnh bị hủy; lệnh đang nhớ gặp vạch liền → bị hủy và không có `SOLID_LINE`; lệnh đang nhớ khi vào lối nối → bị hủy.
+- [ ] Chạy, thấy đỏ. Viết code. Chạy lại, xanh.
+- [ ] Thêm trường `laneWish` vào `initialState` và mọi chỗ dựng `Car` trong test (`testing.ts`).
+- [ ] `SIM_VERSION` 3 → 4, dựng lại replay, cập nhật mục 4 bản thiết kế.
+- [ ] Đủ bốn lệnh kiểm tra. Commit `feat(sim): remember a lane change pressed a moment early`.
+
+### Task 3: thị trấn ngắn lại, giới hạn cao hơn ở đường rộng
+
+**File:** sửa `src/game/levels/src/test-town.ts`, `src/game/levels/test-town.level.json` (dựng lại), `src/game/levels/test-town-meetings.spec.ts`, `test-town-run.spec.ts`, `docs/game-design.md` mục 7 và 9.
+
+- [ ] Đối chiếu Q5 với văn bản luật hiện hành về tốc độ tối đa trong và ngoài khu đông dân cư; ghi nguồn và điều khoản vào mục 9 bản thiết kế. Nếu văn bản khác đề xuất thì theo văn bản và báo lại.
+- [ ] Nhân toạ độ `at` của mọi nút với 0,5; bán kính vòng xuyến 30 m và bán kính cua 50 m giữ nguyên; các mốc theo mét trên đường (`kerbM`, `laneEnd.atM`, `centreSolidM`, vạch sang đường `atM`, `start`, `goal`) tính lại theo chiều dài mới và ghi bảng cũ → mới trong báo cáo.
+- [ ] Đặt giới hạn theo kết quả đối chiếu (đề xuất: `avenue` 60, `delivery` 60, `highway` 80, còn lại giữ).
+- [ ] `bun run levels:build`; `validateLevel` phải qua. Đoạn nào bị từ chối (ngắn hơn quãng dừng, làn lề quá ngắn, vạch sang đường quá gần nút) thì nới riêng đoạn đó, không tắt kiểm tra.
+- [ ] Thêm test vào `test-town-run.spec.ts`: lượt đúng luật trên `{ ...town, traffic: [] }` giao được hàng trong 90–130 s, 0 lỗi, và mọi kiểu phạm luật đã có vẫn cho tổng xấu hơn.
+- [ ] Tạm đặt `traffic: []` và `parSeconds` theo Q7; `test-town-meetings.spec.ts` chuyển sang `describe.todo` kèm tên từng cuộc gặp (Task 4 viết lại).
+- [ ] Mở game xem cả tuyến ở 1280×800: không đoạn nào quá 25 s không có nút, biển hay sự kiện.
+- [ ] `SIM_VERSION` không đổi (luật không đổi), nhưng replay mẫu dựng lại vì bản đồ đổi. Đủ bốn lệnh kiểm tra. Commit `feat(levels): halve the test town and raise the limits of its wide roads`.
+
+### Task 4: dòng xe theo chu kỳ
+
+**File:** tạo `src/game/levels/src/flows.ts` (+ spec); sửa `src/game/levels/src/test-town.ts`, `test-town-meetings.spec.ts`, `src/game/sim/traffic-town.spec.ts`; có thể sửa `src/game/sim/tuning.ts` (`NPC_YIELD_GAP_TICKS`).
+
+**Giao diện:**
+```ts
+type Flow = {
+  road: string;
+  direction: "forward" | "backward";
+  lane: number;
+  atM: number;
+  kmh: number;
+  exits: number[][];
+  everyS: number;
+  jitterS: number;
+  fromS: number;
+  untilS: number;
+  seed: number;
+};
+export function flowSpawns(flow: Flow): Spawn[];
+```
+`flowSpawns` sinh danh sách `Spawn` tĩnh lúc dựng bản đồ: xe thứ `n` ở giây `fromS + n × everyS + lệch`, `lệch` trong `[-jitterS, jitterS]` lấy từ bộ sinh số nguyên có seed (không `Math.random`), lối ra xoay vòng qua `exits`. `sim` không đổi: nó vẫn chỉ đọc `level.traffic`.
+
+- [ ] `flows.spec.ts`: cùng seed cho cùng danh sách; khoảng cách hai xe liên tiếp không dưới `everyS - 2 × jitterS` và không dưới 3 s; số xe đúng `floor((untilS - fromS) / everyS) + 1`; lối ra xoay vòng.
+- [ ] Viết các dòng xe cho thị trấn theo Q8: cùng chiều trên `avenue` (cả hai làn, làn phải chậm hơn giới hạn 10 km/h), `merge`, `highway`, `major-w`; ngược chiều trên `highway`, `avenue`; cắt ngang tại N4, N9, N10; một xe buýt chậm và một xe tải chậm giữ lại từ lịch cũ.
+- [ ] Viết lại `test-town-meetings.spec.ts`: trong lượt đúng luật, người chơi (a) dừng cho người sang đường, (b) đổi làn để vượt một xe chậm trên đại lộ, (c) xếp sau ít nhất một xe ở mỗi đèn đỏ gặp phải, (d) chờ khe trống ở vòng xuyến, (e) không được vượt ở đoạn vạch liền khi có xe ngược chiều, (f) nhường ít nhất một xe ở N9. Mỗi cuộc gặp lọc theo chỉ số xe và phải đỏ khi bỏ dòng xe tương ứng.
+- [ ] `traffic-town.spec.ts`: chạy riêng dòng xe suốt `parTicks × 2`: không chồng lấn, không xe nào đứng yên quá 60 s, số xe cùng lúc không quá 30, không lần phanh nào quá `BRAKE_MAX`.
+- [ ] Nếu xe nhường ở N9 chờ quá 60 s: giảm `NPC_YIELD_GAP_TICKS` hoặc thưa dòng chính, ghi lựa chọn và số đo.
+- [ ] `test-town-run.spec.ts` xanh trên cả bản có xe và không xe; đặt `parSeconds` theo Q7 với thời gian đúng luật mới.
+- [ ] Đo thời gian một bước `step` với 30 xe (vitest `bench` hoặc đo tay, ghi kết quả): một bước phải dưới 0,2 ms để 5 bước mỗi khung còn dư.
+- [ ] `SIM_VERSION` tăng nếu `tuning.ts` đổi; dựng lại replay. Đủ bốn lệnh kiểm tra. Commit `feat(levels): fill the test town with steady flows of traffic`.
+
+### Task 5: minimap và gợi ý rẽ kế tiếp
+
+**File:** tạo `src/game/render/minimap-view.ts`, `src/game/render/minimap-layout.ts` (+ spec), `src/game/render/next-turn.ts` (+ spec); sửa `src/game/render/world-view.ts`, `guide-view.ts`, `src/game/create-game.ts`. Chỉ phần vẽ; gọi skill `pixijs`, `game-ui-ux`, `web-game-playtest`.
+
+**Giao diện:**
+- `minimapLayout(level, sizePx): { scale: number; offset: [number, number] }` đặt cả bản đồ vừa khung, giữ tỉ lệ.
+- `nextTurn(level, guide, place): { turn: "left" | "right" | "straight" | "uturn" | "roundabout"; distanceM: number } | null`: nút kế tiếp trên tuyến mà xe phải rẽ, và khoảng cách tới đó.
+
+- [ ] Spec cho hai hàm thuần: bản đồ nằm trọn trong khung ở cả hai chiều; `nextTurn` trên đại lộ trả `left` với khoảng cách giảm dần; sau nút cuối trả `null`.
+- [ ] Minimap ở lớp màn hình (không xoay, không zoom theo camera), góc dưới trái, 160 px ở 1280×800 và 110 px ở 800×500: đường (một nét, không vạch), tuyến dẫn tô màu tuyến, chấm xe người chơi có hướng, ô đích. Lớp đường dựng một lần; mỗi khung chỉ dời chấm xe.
+- [ ] Gợi ý rẽ: `BitmapText` cạnh xe khi còn dưới 150 m tới nút phải rẽ ("↰ 120 m"), ẩn khi đi thẳng; không trùng nhãn tốc độ.
+- [ ] Nhãn "chọn lối ra" thu về cỡ cố định trên màn hình (hiện to quá khi zoom gần).
+- [ ] Xem game ở hai cỡ màn hình: minimap không che đường trước xe, không đè bảng phím; chụp ảnh, đọc ảnh.
+- [ ] E2e: thêm một test chạy tới nút đầu và đọc gợi ý rẽ đổi từ có sang ẩn sau khi rẽ (đọc qua `data-` trên `.stage` do `GameEvents` đẩy ra, chỉ khi giá trị đổi).
+- [ ] Đủ bốn lệnh kiểm tra. Commit `feat(render): add a minimap and a next turn hint`.
+
+### Task 6: chốt
+
+- [ ] Một agent soát đọc toàn bộ diff của plan này (chỉ đọc), thử đột biến ở `lane-change.ts`, `flows.ts`, và chạy lại bảng "phạm luật so với đúng luật".
+- [ ] Sửa theo kết quả soát.
+- [ ] Cập nhật `CLAUDE.md` nếu lệnh hoặc cấu trúc đổi; cập nhật `docs/game-design.md` mục 12 với số đo mới (thời gian lượt, số xe, mốc).
+- [ ] Ghi tiến độ vào cuối file này.
+
+## Tiến độ
+
+| Task | Trạng thái | Commit |
+|---|---|---|
+| 1–6 | chưa bắt đầu, chờ duyệt Q1–Q9 | |
