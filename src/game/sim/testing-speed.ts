@@ -56,10 +56,14 @@ export function entering(
   segmentId: number,
   away: number,
   over: number,
+  curveOver = 0,
 ): number {
   const onto = segmentOf(level, segmentId);
   let cap = ease(away, limitAt(onto, 0) + over);
   for (const curve of onto.curves)
-    cap = Math.min(cap, ease(away + curve.from, safe(level, curve)));
+    cap = Math.min(
+      cap,
+      ease(away + curve.from, safe(level, curve) + curveOver),
+    );
   return cap;
 }

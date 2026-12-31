@@ -1,13 +1,12 @@
 import { frontOn } from "./collision";
 import type { Command, InputEvent } from "./commands";
-import { connectorAhead, type Ahead } from "./exits";
-import { boxTaken, crossedByCommitted, mustYield } from "./gates";
+import { connectorAhead } from "./exits";
 import { laneExists } from "./lane-room";
-import { segmentOf, type Level } from "./level";
-import { lightAt } from "./lights";
+import { segmentOf, type Connector, type Level, type Segment } from "./level";
 import { limitAt, type Side } from "./rules";
 import type { Place, RunState } from "./run-state";
 import { controlSpeed } from "./speed";
+import { shut, sideOf, SIGNAL_READY, type Habits } from "./testing-gate";
 import { lanesToTake, nextOnGuide } from "./testing-route";
 import {
   ease,
@@ -18,25 +17,13 @@ import {
   walkersBy,
   type OnSegment,
 } from "./testing-speed";
-import {
-  BRAKE_MAX,
-  KERB_MAX_SPEED,
-  LANE_CHANGE_TICKS,
-  SIGNAL_MIN_TICKS,
-} from "./tuning";
+import { KERB_MAX_SPEED, LANE_CHANGE_TICKS } from "./tuning";
 import { kmh, metres } from "./units";
 
-export type Habits = {
-  lights: boolean;
-  signals: boolean;
-  overKmh: number;
-  ignoresLightsAt?: readonly number[];
-};
+export type { Habits } from "./testing-gate";
 
 export const LAWFUL: Habits = { lights: true, signals: true, overKmh: 0 };
 
-const SIGNAL_READY = SIGNAL_MIN_TICKS + 2;
-const GAP_TICKS = 360;
 const BESIDE = metres(25);
 
 function tap(tick: number, command: Command): InputEvent[] {
@@ -46,45 +33,25 @@ function tap(tick: number, command: Command): InputEvent[] {
   ];
 }
 
-function sideOf({ junction, connector }: Ahead, level: Level): Side | null {
-  const { turn } = connector;
-  if (junction.roundabout) {
-    if (!segmentOf(level, connector.from).ring) return "left";
-    return turn === "right" ? "right" : null;
-  }
-  if (turn === "straight") return null;
-  return turn === "right" ? "right" : "left";
+function overOn(habits: Habits, segmentId: number): number {
+  return kmh(habits.overOn?.[segmentId] ?? habits.overKmh);
 }
 
-function shut(
-  level: Level,
-  state: RunState,
-  ahead: Ahead,
-  side: Side | null,
-  habits: Habits,
-  eta: number,
-): boolean {
-  const { junction, connector } = ahead;
-  const { car, npcs, tick } = state;
-  const light = lightAt(junction, connector.from, tick);
-  const heeds = habits.lights && !habits.ignoresLightsAt?.includes(junction.id);
-  if (heeds && light === "red") return true;
-  if (heeds && light === "yellow" && car.couldStopOnYellow !== false)
-    return true;
-  if (heeds && lightAt(junction, connector.from, tick + eta) === "red")
-    return true;
-  const shown = car.signal === side && car.signalTicks >= SIGNAL_READY;
-  if (habits.signals && side !== null && !shown) return true;
-  const open = connector.yieldTo.filter((id) => {
-    const from = junction.connectors[id]?.from;
-    return from !== undefined && lightAt(junction, from, tick) !== "red";
-  });
-  const giving = { ...connector, yieldTo: open };
-  return (
-    boxTaken(level, junction, connector, npcs, -1) ||
-    crossedByCommitted(level, junction, connector, npcs, -1, BRAKE_MAX) ||
-    mustYield(level, junction, giving, npcs, -1, GAP_TICKS)
-  );
+function curveOver(habits: Habits, road: Segment | undefined): number {
+  return kmh(habits.curveOverOn?.[road?.id ?? -1] ?? 0);
+}
+
+function turnSpeed(level: Level, connector: Connector, habits: Habits) {
+  const ring = [connector.from, connector.to]
+    .map((id) => level.segments[id])
+    .find((road) => road?.ring);
+  return safe(level, connector) + curveOver(habits, ring);
+}
+
+function onto(level: Level, segmentId: number, away: number, habits: Habits) {
+  const road = level.segments[segmentId];
+  const over = overOn(habits, segmentId);
+  return entering(level, segmentId, away, over, curveOver(habits, road));
 }
 
 type Plan = { cap: number; events: InputEvent[] };
@@ -97,7 +64,7 @@ function onRoad(
 ): Plan {
   const { car, tick } = state;
   const road = segmentOf(level, place.id);
-  const over = kmh(habits.overKmh);
+  const over = overOn(habits, place.id);
   const events: InputEvent[] = [];
   const next = nextOnGuide(level, place.id);
   const atGoal = place.id === level.goal.segmentId;
@@ -167,7 +134,13 @@ function onRoad(
       cap = Math.min(cap, ease(limit.from - place.pos, limit.mkmh + over));
   for (const curve of road.curves)
     if (curve.to >= place.pos)
-      cap = Math.min(cap, ease(curve.from - place.pos, safe(level, curve)));
+      cap = Math.min(
+        cap,
+        ease(
+          curve.from - place.pos,
+          safe(level, curve) + curveOver(habits, road),
+        ),
+      );
   cap = Math.min(cap, walkersBy(level, place, car, tick));
   cap = Math.min(cap, follow(level, state, place));
   if (car.laneChange)
@@ -181,9 +154,12 @@ function onRoad(
     const parked = car.laneChange === null && place.lane === kerb;
     cap = Math.min(cap, parked ? ease(middle - place.pos, 0) : KERB_MAX_SPEED);
   } else if (ahead && settled) {
-    cap = Math.min(cap, ease(toLine, safe(level, ahead.connector)));
+    cap = Math.min(
+      cap,
+      ease(toLine, turnSpeed(level, ahead.connector, habits)),
+    );
     const { to, length } = ahead.connector;
-    cap = Math.min(cap, entering(level, to, toLine + length, over));
+    cap = Math.min(cap, onto(level, to, toLine + length, habits));
     const eta = Math.ceil(toLine / Math.max(car.speed, kmh(10))) + 2;
     if (shut(level, state, ahead, sideOf(ahead, level), habits, eta))
       cap = Math.min(cap, ease(toLine - MARGIN, 0));
@@ -201,8 +177,8 @@ function onConnector(
   if (!connector) return { cap: 0, events: [] };
   const toEnd = connector.length - place.pos;
   const cap = Math.min(
-    safe(level, connector),
-    entering(level, connector.to, toEnd, kmh(habits.overKmh)),
+    turnSpeed(level, connector, habits),
+    onto(level, connector.to, toEnd, habits),
     follow(level, state, place),
   );
   return { cap, events: [] };
