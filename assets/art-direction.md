@@ -50,9 +50,9 @@ red `rgba(255,226,220,1)` → `rgba(255,59,48,0.85)` → transparent. Lit shapes
 
 | Lamp            | Halo diameter | When               | Lit shape on `car-player` (cm, left side; mirror with x → 214 − x)                |
 | --------------- | ------------- | ------------------ | --------------------------------------------------------------------------------- |
-| Front indicator | 1.5 m         | signal on, pulsing | wedge along the nose corner: `M24 78 C27 46 44 22 73 14 C58 30 49 52 46 78 Z`     |
-| Rear indicator  | 1.3 m         | signal on, pulsing | outer tail corner: `M22 408 H38 V436 H36 C27 436 22 430 22 420 Z`                 |
-| Brake           | 1.3 m         | braking, steady    | two 34 × 18 rounded rectangles (radius 5) at x 40 and x 140, y 418; no centre bar |
+| Front indicator | 1.8 m         | signal on, pulsing | wedge along the nose corner: `M24 78 C27 46 44 22 73 14 C58 30 49 52 46 78 Z`     |
+| Rear indicator  | 1.56 m        | signal on, pulsing | outer tail corner: `M22 408 H38 V436 H36 C27 436 22 430 22 420 Z`                 |
+| Brake           | 1.56 m        | braking, steady    | two 34 × 18 rounded rectangles (radius 5) at x 40 and x 140, y 418; no centre bar |
 
 The indicator pulses softly instead of switching: over one blink period of the simulation (`BLINK_TICKS` on, then off),
 alpha is `sin(π · t)^0.6` during the on half (t from 0 to 1) and 0 during the off half. The rhythm stays the sim's.
