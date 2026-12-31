@@ -75,6 +75,7 @@ function start(
   const scene = new Container({ isRenderGroup: true });
   scene.addChild(
     world.roads,
+    world.scenery,
     guide.route,
     world.markings,
     guide.root,
