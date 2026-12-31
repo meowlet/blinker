@@ -46,11 +46,12 @@ Không có skill nào chuyên "asset vector cho game" đủ tin cậy ngoài `cr
 - Có nhiều bản theo quy chuẩn cũ nằm lẫn, tên dạng `Vietnam road sign P.134 (QCVN 41-2016-BGTVT).svg`, và có cả file `.png`. Script phải chọn đúng tên không kèm hậu tố quy chuẩn cũ và chỉ lấy `.svg`.
 - Script `tai_bien_bao_vn.py` nhắc trong mục 9 **không có trong repo**; Task 2 viết lại bằng TypeScript.
 
-## Cần quyết trước khi làm
+## Đã quyết (2026-12-31)
 
-1. Cài skill `create-game-assets` và thêm devDependency `svgo`?
-2. Hướng mỹ thuật: đề xuất **phẳng, nhìn thẳng từ trên xuống, viền tối mảnh, không đổ bóng mềm**, hợp với đường và vạch đang vẽ. Task 1 làm một xe mẫu để duyệt trước khi các agent vẽ hàng loạt.
-3. Danh sách biển đợt đầu (bảng ở Task 2): chỉ những biển game đang dùng, hay lấy luôn cả nhóm cho 5 màn của chương 1?
+1. Cài skill `create-game-assets` (đã cài, commit ở bản `1963ef1`; nằm trong `.agents/skills/`, `.claude/skills/create-game-assets` là liên kết tới đó) và thêm devDependency `svgo` (Task 1 cài).
+2. Hướng mỹ thuật: phẳng, nhìn thẳng từ trên xuống, viền tối mảnh, không đổ bóng mềm. Task 1 làm một xe mẫu để duyệt trước khi vẽ hàng loạt.
+3. Biển đợt đầu: người dùng trả lời "ok" mà không chọn; tạm lấy phương án hẹp, chỉ bốn loại game đang vẽ (bảng ở Task 2). Mở rộng cho 5 màn của chương 1 khi các màn đó có plan.
+4. Bắt đầu sau khi Task 10 của `core-gameplay-plan.md` và các bản sửa sau soát đã xong.
 
 ## Cấu trúc file
 
