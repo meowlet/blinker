@@ -75,7 +75,11 @@ function yellowNeeded(level: Level, segment: Segment | undefined): number {
 }
 
 export function lightErrors(level: Level): string[] {
-  const penalty = seconds(PENALTY_SECONDS.RED_LIGHT);
+  const fine = Math.min(
+    PENALTY_SECONDS.RED_LIGHT,
+    PENALTY_SECONDS.YELLOW_LIGHT,
+  );
+  const penalty = seconds(fine);
   return level.junctions.flatMap((junction) => {
     if (!junction.lights) return [];
     const { phases } = junction.lights;
@@ -102,7 +106,7 @@ export function lightErrors(level: Level): string[] {
         .filter((cycle) => cycles.size === 1 && cycle >= penalty)
         .map(
           (cycle) =>
-            `its lights come round in ${cycle} ticks, running a red (${PENALTY_SECONDS.RED_LIGHT} s) must cost more than waiting one round`,
+            `its lights come round in ${cycle} ticks, running a red or a yellow (${fine} s) must cost more than waiting one round`,
         ),
       ...phases.flatMap((phase) => {
         const needed = yellowNeeded(level, level.segments[phase.segmentId]);

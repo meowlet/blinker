@@ -83,7 +83,7 @@ Số đang dùng trong bản thử, đều là số tạm:
 | Đè vạch liền | +5 giây |
 | Quá tốc độ (hơn 4 km/h, kéo dài hơn 1,2 giây) | +5 giây |
 | Vào cua quá nhanh (trên 38 km/h) | +5 giây, đây là luật của game |
-| Vượt đèn vàng khi còn kịp dừng | +10 giây |
+| Vượt đèn vàng khi còn kịp dừng | +30 giây (2027-01-01, trước là +10; chờ chủ dự án duyệt): bằng mức vượt đèn đỏ, vì +10 giây rẻ hơn thời gian chờ đỏ 19,5 giây ở trạm 10 |
 | Vượt đèn đỏ | +30 giây |
 | Va chạm | Hủy lượt |
 

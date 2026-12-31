@@ -78,7 +78,7 @@ describe("validateLevel lights", () => {
     expect(PENALTY_SECONDS.RED_LIGHT).toBe(30);
     expect(validateLevel(longer(penalty - cycle - 1))).toEqual([]);
     expect(validateLevel(longer(penalty - cycle))).toEqual([
-      "junction 0: its lights come round in 1800 ticks, running a red (30 s) must cost more than waiting one round",
+      "junction 0: its lights come round in 1800 ticks, running a red or a yellow (30 s) must cost more than waiting one round",
     ]);
   });
 

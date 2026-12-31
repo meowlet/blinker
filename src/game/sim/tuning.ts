@@ -52,7 +52,7 @@ export const PENALTY_SECONDS: Record<PenaltyCode, number> = {
   SPEEDING: 5,
   CARGO_CURVE: 5,
   CARGO_EMERGENCY: 3,
-  YELLOW_LIGHT: 10,
+  YELLOW_LIGHT: 30,
   RED_LIGHT: 30,
   NO_ENTRY: 10,
   BAD_STOP: 10,

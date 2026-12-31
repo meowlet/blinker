@@ -116,7 +116,7 @@ describe("validateLevel", () => {
       buildLevel({ ...source, nodes: [slow, ...rest] }),
     );
     expect(errors).toEqual([
-      "junction 0: its lights come round in 1800 ticks, running a red (30 s) must cost more than waiting one round",
+      "junction 0: its lights come round in 1800 ticks, running a red or a yellow (30 s) must cost more than waiting one round",
     ]);
     const limit = { ...centre, lightSeconds: { green: 11, yellow: 3 } };
     expect(

@@ -26,7 +26,12 @@ import {
 } from "./tuning";
 import { kmh, metres } from "./units";
 
-export type Habits = { lights: boolean; signals: boolean; overKmh: number };
+export type Habits = {
+  lights: boolean;
+  signals: boolean;
+  overKmh: number;
+  ignoresLightsAt?: readonly number[];
+};
 
 export const LAWFUL: Habits = { lights: true, signals: true, overKmh: 0 };
 
@@ -62,10 +67,11 @@ function shut(
   const { junction, connector } = ahead;
   const { car, npcs, tick } = state;
   const light = lightAt(junction, connector.from, tick);
-  if (habits.lights && light === "red") return true;
-  if (habits.lights && light === "yellow" && car.couldStopOnYellow !== false)
+  const heeds = habits.lights && !habits.ignoresLightsAt?.includes(junction.id);
+  if (heeds && light === "red") return true;
+  if (heeds && light === "yellow" && car.couldStopOnYellow !== false)
     return true;
-  if (habits.lights && lightAt(junction, connector.from, tick + eta) === "red")
+  if (heeds && lightAt(junction, connector.from, tick + eta) === "red")
     return true;
   const shown = car.signal === side && car.signalTicks >= SIGNAL_READY;
   if (habits.signals && side !== null && !shown) return true;
