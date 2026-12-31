@@ -36,6 +36,7 @@ export type Connector = {
 
 export type LightPhase = {
   segmentId: number;
+  offset: number;
   green: number;
   yellow: number;
   red: number;
