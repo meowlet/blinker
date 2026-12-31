@@ -189,8 +189,8 @@ Hoãn theo quyết định ngày 2026-12-31; phải làm xong trước khi phát
 | 1 Pipeline, xe mẫu | xong | `bdd0f06`, `bca6061`, `aef2d80`, `7e2eca3` |
 | 2 Biển báo: tải và dựng | xong | `39486fb`, `74acdd1` |
 | 3–6 Xe, người, vật cạnh đường, icon | xong | `e4ccc49` |
-| 7 Xe vào game, đèn phát sáng | xong, đang soát | `6aa17e2` |
-| 8 Biển báo, người, cột đèn, điểm giao, cây và nhà vào game | xong, đang soát | `2980807`, `f7957c5`, `7383eee` |
+| 7 Xe vào game, đèn phát sáng | xong, đã soát và sửa | `6aa17e2`, `625819f`, `a27f03f`, `ec876be` |
+| 8 Biển báo, người, cột đèn, điểm giao, cây và nhà vào game | xong, đã soát và sửa | `2980807`, `f7957c5`, `7383eee`, `05226b5`, `b6b78e7`, `f008c30`, `5ede620` |
 | 9 Icon HUD | thay bằng `hud-plates-plan.md` (đang làm) | `c8e7816` |
 | 10 Dọn hình tạm, CI | chưa | |
 
@@ -198,9 +198,12 @@ Hoãn theo quyết định ngày 2026-12-31; phải làm xong trước khi phát
 
 - SVG được rasterise một lần thành texture có mipmap (`render/asset-book.ts`); thiếu texture thì vẽ hình tạm, game không dừng.
 - Xe khác chọn hình theo `spawn % 10` (4 màu xe con, minibus, xe tải nhỏ); không dùng xe buýt 11 m, xe tải 7,5 m, xe máy vì `sim` chỉ có thân 4,5 m.
-- Đèn phanh của xe khác suy từ việc tốc độ giảm (chỉ để nhìn); xi nhan của xe khác chưa vẽ vì `sim` không có.
+- Đèn phanh của xe khác suy từ việc tốc độ giảm (chỉ để nhìn), tắt sau 2 s đứng yên. Xi nhan của xe khác vẽ từ lối ra `sim` đã chọn, từ 30 m trước nút (`render/npc-signal.ts`).
+- Thân xe hướng theo điểm trên đường cách mũi 3 m về phía sau (`render/body-aim.ts`); ở cua tay áo đuôi còn lệch khoảng 1,1–1,25 m.
+- Cột đèn và biển tự lùi dọc nhánh của mình để không đứng trên mặt đường và gần vạch dừng của mình hơn vạch khác (`render/sign-spots.ts`). Ngoại lệ: một nhánh của nút năm nhánh đạt 65% thay vì 60%; muốn hết phải sửa hình nút trong bản đồ.
+- Asset không trả lời sau 5 s thì dùng hình tạm.
 - Xe nghiêng tối đa 4° khi chuyển làn (xoay quanh mũi) và co 3% khi phanh gấp; tắt khi `prefers-reduced-motion`.
 - Cây và nhà rải bằng hàm cố định theo bản đồ, chỉ ở phần vẽ: cách mọi mặt đường ít nhất 2 m, cách biển và cột đèn ít nhất 5 m. Bản đồ chưa có dữ liệu vị trí cho chúng.
 - Người đi bộ vẽ rộng 1,9 m (lớn hơn thật, như biển báo).
 
-Còn yếu: nhà trông như khối nâu chung chung; quầng xi nhan vàng mờ trên xe trắng; chưa đo khung hình với nhiều xe thật; chưa nhìn chế độ giảm chuyển động.
+Còn yếu: nhà trông như khối nâu chung chung; quầng xi nhan vàng mờ trên xe trắng; nút năm nhánh chật, cột đèn sát nhau. Đã đo (bản soát): 20 lần chơi lại bộ nhớ texture giữ 3,12 MB, khung hình p95 0,8 ms với 8 xe, 7 draw call.
