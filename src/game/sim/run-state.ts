@@ -11,7 +11,7 @@ export type Vehicle = { place: Place; speed: number };
 export type Car = Vehicle & {
   signal: "off" | "left" | "right";
   signalTicks: number;
-  laneChange: { to: number; ticksLeft: number } | null;
+  laneChange: { to: number; ticksLeft: number; solidCrossed: boolean } | null;
   exit: number | null;
   brakeTicks: number;
   speedingTicks: number;

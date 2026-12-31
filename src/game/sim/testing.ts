@@ -1,5 +1,5 @@
 import type { Command, InputEvent } from "./commands";
-import type { Level } from "./level";
+import type { Level, Segment } from "./level";
 import { initialState, type RunState } from "./run-state";
 import { step } from "./step";
 
@@ -15,6 +15,23 @@ export function toEvents(script: readonly ScriptEntry[]): InputEvent[] {
 
 export function hold(command: Command): ScriptEntry[] {
   return [[0, command, "press"]];
+}
+
+export function patchSegment(
+  level: Level,
+  id: number,
+  patch: Partial<Segment>,
+): Level {
+  return {
+    ...level,
+    segments: level.segments.map((segment) =>
+      segment.id === id ? { ...segment, ...patch } : segment,
+    ),
+  };
+}
+
+export function codesOf(state: RunState): string[] {
+  return state.penalties.map((penalty) => penalty.code);
 }
 
 export function startInLane(

@@ -1,4 +1,5 @@
 import { COMMANDS, type Command, type InputEvent } from "./commands";
+import { roomBeforeLaneEnd, settleAtEnd, steerLanes } from "./lane-change";
 import type { Level } from "./level";
 import { advance, roomAhead } from "./path";
 import { checkRules } from "./rules";
@@ -10,13 +11,17 @@ export const TIMEOUT_PARS = 4;
 function applyEvents(
   held: readonly Command[],
   events: readonly InputEvent[],
-): Command[] {
+): { held: Command[]; presses: Command[] } {
   const down = new Set(held);
+  const presses: Command[] = [];
   for (const { command, kind } of events) {
-    if (kind === "press") down.add(command);
-    else down.delete(command);
+    if (kind === "release") down.delete(command);
+    else if (!down.has(command)) {
+      down.add(command);
+      presses.push(command);
+    }
   }
-  return COMMANDS.filter((command) => down.has(command));
+  return { held: COMMANDS.filter((command) => down.has(command)), presses };
 }
 
 export function step(
@@ -25,20 +30,26 @@ export function step(
   events: readonly InputEvent[],
 ): RunState {
   if (state.status !== "running") return state;
-  const held = applyEvents(state.held, events);
-  const control = controlSpeed(state.car, held, level.grip);
-  const speed = capBeforeObstacle(
-    control.speed,
-    roomAhead(level, state.car.place),
-    level.grip,
+  const { held, presses } = applyEvents(state.held, events);
+  const steered = steerLanes(level, state.car, presses);
+  const control = controlSpeed(steered.car, held, level.grip);
+  const room = roomBeforeLaneEnd(
+    level,
+    steered.car,
+    roomAhead(level, steered.car.place),
   );
-  const place = advance(level, state.car.place, speed);
-  const judged = checkRules(level, {
-    ...state.car,
-    place,
-    speed,
-    brakeTicks: control.brakeTicks,
-  });
+  const speed = capBeforeObstacle(control.speed, room, level.grip);
+  const place = advance(level, steered.car.place, Math.min(speed, room));
+  const judged = checkRules(
+    level,
+    settleAtEnd(level, {
+      ...steered.car,
+      place,
+      speed,
+      brakeTicks: control.brakeTicks,
+    }),
+  );
+  const codes = [...steered.codes, ...judged.codes];
   const tick = state.tick + 1;
   return {
     ...state,
@@ -47,10 +58,10 @@ export function step(
     car: judged.car,
     held,
     penalties:
-      judged.codes.length > 0
+      codes.length > 0
         ? [
             ...state.penalties,
-            ...judged.codes.map((code) => ({ code, tick: state.tick })),
+            ...codes.map((code) => ({ code, tick: state.tick })),
           ]
         : state.penalties,
   };
