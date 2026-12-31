@@ -1,0 +1,31 @@
+.stage {
+  position: relative;
+  width: 100vw;
+  height: 100dvh;
+}
+
+.stage-canvas {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+
+.stage-canvas canvas {
+  display: block;
+}
+
+.hud {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.stage-error {
+  position: absolute;
+  inset: auto 16px 16px;
+  margin: 0;
+  color: var(--color-danger);
+}
