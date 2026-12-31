@@ -6,7 +6,9 @@ import {
 } from "@/game/sim/level";
 import { limitAt } from "@/game/sim/rules";
 import type { Car, RunState } from "@/game/sim/run-state";
+import { lampLit } from "@/game/signal-blink";
 import {
+  BONUS_SECONDS,
   PENALTY_SECONDS,
   type BonusCode,
   type PenaltyCode,
@@ -20,10 +22,21 @@ export type Hud = {
   penaltySeconds: number;
   penaltyCount: number;
   lastPenalty: PenaltyCode | null;
+  bonusSeconds: number;
   bonusCount: number;
   lastBonus: BonusCode | null;
   signal: Car["signal"];
+  signalLit: boolean;
 };
+
+export function secondsOf<Code extends string>(
+  entries: readonly { code: Code }[],
+  seconds: Record<Code, number>,
+): number {
+  let total = 0;
+  for (const { code } of entries) total += seconds[code];
+  return total;
+}
 
 function limitMkmh(level: Level, { place }: Car): number {
   if (place.kind === "segment")
@@ -33,19 +46,18 @@ function limitMkmh(level: Level, { place }: Car): number {
 }
 
 export function hudOf(level: Level, state: RunState): Hud {
-  let penaltySeconds = 0;
-  for (const { code } of state.penalties)
-    penaltySeconds += PENALTY_SECONDS[code];
   return {
     kmh: Math.round(state.car.speed / MKMH_PER_KMH),
     limitKmh: Math.round(limitMkmh(level, state.car) / MKMH_PER_KMH),
     seconds: Math.floor(state.tick / TICKS_PER_SECOND),
-    penaltySeconds,
+    penaltySeconds: secondsOf(state.penalties, PENALTY_SECONDS),
     penaltyCount: state.penalties.length,
     lastPenalty: state.penalties.at(-1)?.code ?? null,
+    bonusSeconds: secondsOf(state.bonuses, BONUS_SECONDS),
     bonusCount: state.bonuses.length,
     lastBonus: state.bonuses.at(-1)?.code ?? null,
     signal: state.car.signal,
+    signalLit: lampLit(state.car),
   };
 }
 
@@ -57,8 +69,10 @@ export function sameHud(a: Hud, b: Hud): boolean {
     a.penaltySeconds === b.penaltySeconds &&
     a.penaltyCount === b.penaltyCount &&
     a.lastPenalty === b.lastPenalty &&
+    a.bonusSeconds === b.bonusSeconds &&
     a.bonusCount === b.bonusCount &&
     a.lastBonus === b.lastBonus &&
-    a.signal === b.signal
+    a.signal === b.signal &&
+    a.signalLit === b.signalLit
   );
 }

@@ -1,5 +1,4 @@
 import type { Hud as HudValues } from "@/game/hud";
-import { BONUS_SECONDS } from "@/game/sim/tuning";
 
 import { DriveCluster } from "./drive-cluster";
 import { clockText } from "./format";
@@ -13,9 +12,11 @@ export const IDLE_HUD: HudValues = {
   penaltySeconds: 0,
   penaltyCount: 0,
   lastPenalty: null,
+  bonusSeconds: 0,
   bonusCount: 0,
   lastBonus: null,
   signal: "off",
+  signalLit: false,
 };
 
 function RunRecord({ hud }: { hud: HudValues }) {
@@ -53,7 +54,7 @@ function RunRecord({ hud }: { hud: HudValues }) {
               className="num hud-chip"
               data-tone="credit"
             >
-              −{hud.bonusCount * BONUS_SECONDS[hud.lastBonus]}
+              −{hud.bonusSeconds}
             </span>
             <span className="hud-unit">giây</span>
           </dd>

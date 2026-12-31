@@ -1,4 +1,5 @@
 import { ASSETS, type AssetId, type LampPoint } from "@/game/assets/asset-ids";
+import { BLINK_TICKS, blinkPhase } from "@/game/signal-blink";
 import {
   BRAKE_MIN,
   EMERGENCY_BRAKE,
@@ -10,7 +11,6 @@ import { MAX_PIXELS_PER_METRE } from "./camera-zoom";
 import type { Point } from "./geometry";
 import { WORLD_PER_M } from "./palette";
 
-export const BLINK_TICKS = 20;
 export const WORLD_PER_CM = WORLD_PER_M / 100;
 export const MAX_YAW = 0.07;
 export const MAX_DIP = 0.03;
@@ -65,7 +65,7 @@ export function turned(offset: Point, rotation: number): Point {
 }
 
 export function blinkGlow(signalTicks: number, steady: boolean): number {
-  const phase = Math.max(0, signalTicks) % (BLINK_TICKS * 2);
+  const phase = blinkPhase(signalTicks);
   if (phase >= BLINK_TICKS) return 0;
   if (steady) return 1;
   return Math.sin((Math.PI * phase) / BLINK_TICKS) ** 0.6;

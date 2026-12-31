@@ -86,13 +86,12 @@
   opacity: 0.65;
 }
 
-.hud-lamp[data-on="true"] .hud-lamp-lit {
+.hud-lamp[data-lit="true"] .hud-lamp-lit {
   opacity: 1;
-  animation: hud-blink var(--blink) steps(2, jump-none) infinite;
 }
 
-.hud-lamp[data-on="true"] .hud-lamp-lit::before {
-  animation: hud-pulse var(--blink) linear infinite;
+.hud-lamp[data-lit="true"] .hud-lamp-lit::before {
+  animation: hud-halo calc(var(--blink) / 2) linear;
 }
 
 .hud-limit {
@@ -149,7 +148,7 @@
   translate: -50% 0;
 }
 
-.hud[data-paused="true"] :is(.hud-lamp-lit, .hud-notice),
+.hud[data-paused="true"] .hud-notice,
 .hud[data-paused="true"] .hud-lamp-lit::before {
   animation-play-state: paused;
 }
@@ -168,29 +167,13 @@
   }
 }
 
-@keyframes hud-blink {
-  from {
-    opacity: 1;
-  }
-
-  to {
-    opacity: 0;
-  }
-}
-
-@keyframes hud-pulse {
+@keyframes hud-halo {
   0%,
-  50%,
   100% {
-    opacity: 0;
+    opacity: 0.25;
   }
 
-  10%,
-  40% {
-    opacity: 0.45;
-  }
-
-  25% {
+  50% {
     opacity: 0.65;
   }
 }
@@ -206,8 +189,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hud-lamp[data-on="true"] .hud-lamp-lit,
-  .hud-lamp[data-on="true"] .hud-lamp-lit::before {
+  .hud-lamp[data-on="true"] .hud-lamp-lit {
+    opacity: 1;
+  }
+
+  .hud-lamp[data-lit="true"] .hud-lamp-lit::before {
     animation: none;
   }
 

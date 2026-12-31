@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { ASSETS } from "@/game/assets/asset-ids";
+import { BLINK_TICKS } from "@/game/signal-blink";
 import {
   BRAKE_MAX,
   BRAKE_MIN,
@@ -14,7 +15,6 @@ import { textureResolution } from "./asset-needs";
 import { WORLD_PER_M } from "./palette";
 import {
   blinkGlow,
-  BLINK_TICKS,
   brakeDip,
   eased,
   lampOffset,

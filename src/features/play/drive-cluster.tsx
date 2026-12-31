@@ -19,9 +19,17 @@ const LAMP_ON = {
   right: assetUrl("icon-signal-right-on"),
 };
 
-function Lamp({ side, on }: { side: "left" | "right"; on: boolean }) {
+function Lamp({
+  side,
+  on,
+  lit,
+}: {
+  side: "left" | "right";
+  on: boolean;
+  lit: boolean;
+}) {
   return (
-    <span className="hud-lamp" data-on={on} aria-hidden>
+    <span className="hud-lamp" data-on={on} data-lit={on && lit} aria-hidden>
       <Picto src={LAMP_OFF[side]} alt="" />
       <span className="hud-lamp-lit">
         <Picto src={LAMP_ON[side]} alt="" />
@@ -56,14 +64,14 @@ export function DriveCluster({ hud }: { hud: HudValues }) {
   const over = hud.limitKmh > 0 && hud.kmh > hud.limitKmh;
   return (
     <div className="hud-drive">
-      <Lamp side="left" on={hud.signal === "left"} />
+      <Lamp side="left" on={hud.signal === "left"} lit={hud.signalLit} />
       <span className="plate plate-yellow hud-speed" data-over={over}>
         <span className="num" data-testid="hud-speed">
           {hud.kmh}
         </span>
         <span className="hud-unit">km/h</span>
       </span>
-      <Lamp side="right" on={hud.signal === "right"} />
+      <Lamp side="right" on={hud.signal === "right"} lit={hud.signalLit} />
       <span className="visually-hidden">{SIGNAL_TEXT[hud.signal]}</span>
       {hud.limitKmh > 0 ? (
         <Limit kmh={hud.kmh} limitKmh={hud.limitKmh} />
