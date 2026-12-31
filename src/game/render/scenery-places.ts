@@ -2,11 +2,9 @@ import type { AssetId } from "@/game/assets/asset-ids";
 import type { Level, Segment } from "@/game/sim/level";
 
 import { LANE_WIDTH_M, pointAt, type Point } from "./geometry";
-import { junctionShape } from "./junction-shape";
-import { kerbBands } from "./kerb-bands";
 import { WORLD_PER_M } from "./palette";
-import { islandOutline, ringLoops } from "./ring-shapes";
-import { edgePoint, lengthM, outerEdgeM, posToM, ribbon } from "./road-shapes";
+import { edgePoint, lengthM, outerEdgeM } from "./road-shapes";
+import { roadSurfaces, surfaceGapM } from "./road-surfaces";
 import { goalSpot, lightSpots, signSpots } from "./sign-spots";
 
 export const SCENERY_MARGIN_M = 2;
@@ -47,87 +45,16 @@ export function seeded(text: string): () => number {
 }
 
 export function ground(level: Level): Ground {
-  const surfaces: number[][] = [];
-  for (const segment of level.segments) {
-    const edge = (at: number) => outerEdgeM(segment, at);
-    surfaces.push(ribbon(segment, 0, lengthM(segment), 0, edge));
-    for (const { marks } of kerbBands(segment))
-      surfaces.push(
-        ribbon(
-          segment,
-          marks[0],
-          marks[3],
-          edge,
-          (at) => edge(at) + LANE_WIDTH_M,
-        ),
-      );
-  }
-  const goal = level.segments[level.goal.segmentId];
-  if (goal)
-    surfaces.push(
-      ribbon(
-        goal,
-        posToM(goal, level.goal.from),
-        posToM(goal, level.goal.to),
-        (at) => outerEdgeM(goal, at),
-        (at) => outerEdgeM(goal, at) + LANE_WIDTH_M,
-      ),
-    );
-  for (const junction of level.junctions) {
-    const { outline } = junctionShape(level, junction.id);
-    if (outline.length >= 6) surfaces.push(outline);
-  }
-  for (const loop of ringLoops(level)) {
-    const rim = islandOutline(loop);
-    if (rim.length >= 3)
-      surfaces.push(
-        rim.flatMap((point) => [point.x * WORLD_PER_M, -point.y * WORLD_PER_M]),
-      );
-  }
+  const { streets, rest } = roadSurfaces(level);
   const spot = goalSpot(level);
   return {
-    surfaces: surfaces.filter((surface) => surface.length >= 6),
+    surfaces: [...streets.flat(), ...rest],
     posts: [...signSpots(level), ...lightSpots(level), ...(spot ? [spot] : [])],
   };
 }
 
-function toEdge(point: Point, ax: number, ay: number, bx: number, by: number) {
-  const dx = bx - ax;
-  const dy = by - ay;
-  const span = dx * dx + dy * dy;
-  const part =
-    span > 0
-      ? Math.min(
-          1,
-          Math.max(0, ((point.x - ax) * dx + (point.y - ay) * dy) / span),
-        )
-      : 0;
-  return Math.hypot(point.x - ax - dx * part, point.y - ay - dy * part);
-}
-
-export function distanceToSurface(point: Point, surface: number[]): number {
-  let inside = false;
-  let nearest = Infinity;
-  const count = surface.length / 2;
-  for (let n = 0; n < count; n++) {
-    const ax = surface[n * 2] ?? 0;
-    const ay = surface[n * 2 + 1] ?? 0;
-    const bx = surface[((n + 1) % count) * 2] ?? 0;
-    const by = surface[((n + 1) % count) * 2 + 1] ?? 0;
-    if (
-      ay > point.y !== by > point.y &&
-      point.x < ax + ((point.y - ay) / (by - ay)) * (bx - ax)
-    )
-      inside = !inside;
-    nearest = Math.min(nearest, toEdge(point, ax, ay, bx, by));
-  }
-  return inside ? 0 : nearest;
-}
-
 export function clearanceM(at: Point, { surfaces, posts }: Ground): number {
-  let nearest = Infinity;
-  for (const surface of surfaces)
-    nearest = Math.min(nearest, distanceToSurface(at, surface) / WORLD_PER_M);
+  let nearest = surfaceGapM(at, surfaces);
   for (const post of posts)
     nearest = Math.min(
       nearest,

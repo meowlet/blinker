@@ -4,15 +4,24 @@ import type { Junction, Level, Segment } from "@/game/sim/level";
 import { LANE_WIDTH_M, type Point } from "./geometry";
 import { WORLD_PER_M } from "./palette";
 import { edgePoint, lengthM, outerEdgeM, posToM } from "./road-shapes";
+import { roadSurfaces, surfaceGapM, toEdge } from "./road-surfaces";
 import { givesWay } from "./sign-places";
 
 const BESIDE_ROAD_M = 3.4;
+export const POST_CLEAR_M = 1.5;
+export const OWN_LINE_SHARE = 0.6;
+const POST_BESIDE_M = [BESIDE_ROAD_M, 2.4, 1.6];
+const SIGN_STEP_M = 2;
 const GOAL_SHARES = [0.5, 0.35, 0.65, 0.2, 0.8, 0.05, 0.95];
 const GOAL_CLEAR = 7 * WORLD_PER_M;
 
 export type SignKind = "limit" | "noEntry" | "giveWay" | "noStopping";
 
-export type SignSpot = Point & { kind: SignKind; mkmh: number };
+export type SignSpot = Point & {
+  kind: SignKind;
+  mkmh: number;
+  segmentId: number;
+};
 export type LightSpot = Point & { junction: Junction; segmentId: number };
 
 const SIGN_IDS: Record<Exclude<SignKind, "limit">, AssetId> = {
@@ -25,19 +34,85 @@ function known(id: string): id is AssetId {
   return ASSET_IDS.some((asset) => asset === id);
 }
 
-export function signAsset({ kind, mkmh }: SignSpot): AssetId | null {
+export function signAsset({
+  kind,
+  mkmh,
+}: Pick<SignSpot, "kind" | "mkmh">): AssetId | null {
   if (kind !== "limit") return SIGN_IDS[kind];
   const id = `sign-p-127-${Math.round(mkmh / 1000)}`;
   return known(id) ? id : null;
 }
 
-function beside(segment: Segment, atM: number): Point {
+function kerbsideM(segment: Segment, atM: number, besideM: number): number {
   const pos = (atM / lengthM(segment)) * segment.length;
   const parked = segment.kerb.some((k) => k.from <= pos && pos <= k.to);
-  return edgePoint(
-    segment,
-    atM,
-    outerEdgeM(segment, atM) + (parked ? LANE_WIDTH_M : 0) + BESIDE_ROAD_M,
+  return outerEdgeM(segment, atM) + (parked ? LANE_WIDTH_M : 0) + besideM;
+}
+
+function beside(
+  level: Level,
+  segment: Segment,
+  atM: number,
+  left = false,
+  besideM = BESIDE_ROAD_M,
+): Point {
+  if (!left) return edgePoint(segment, atM, kerbsideM(segment, atM, besideM));
+  const opposite = level.segments[segment.oppositeId ?? -1];
+  const across = opposite
+    ? kerbsideM(opposite, lengthM(opposite) - atM, besideM)
+    : besideM;
+  return edgePoint(segment, atM, -across);
+}
+
+type Slide = {
+  startM: number;
+  stepM: number;
+  steps: number;
+  beside: readonly number[];
+};
+
+function settled(
+  level: Level,
+  segment: Segment,
+  slide: Slide,
+  misfit: (at: Point) => number,
+): Point {
+  const end = lengthM(segment);
+  let best = beside(level, segment, slide.startM);
+  let least = Infinity;
+  for (const left of [false, true])
+    for (let n = 0; n <= slide.steps; n++) {
+      const atM = slide.startM + n * slide.stepM;
+      if (atM < 0 || atM > end) break;
+      for (const besideM of slide.beside) {
+        const at = beside(level, segment, atM, left, besideM);
+        const off = misfit(at);
+        if (off <= 0) return at;
+        if (off < least) [best, least] = [at, off];
+      }
+    }
+  return best;
+}
+
+export function ownRoadGapsM(level: Level, segment: Segment, at: Point) {
+  const { streets } = roadSurfaces(level);
+  const own = streets.filter(
+    (_, id) => id === segment.id || id === segment.oppositeId,
+  );
+  const others = streets.filter(
+    (_, id) => id !== segment.id && id !== segment.oppositeId,
+  );
+  return {
+    own: surfaceGapM(at, own.flat()),
+    other: surfaceGapM(at, others.flat()),
+  };
+}
+
+function clear(level: Level, at: Point): boolean {
+  const { streets, rest } = roadSurfaces(level);
+  return (
+    surfaceGapM(at, rest) >= POST_CLEAR_M &&
+    surfaceGapM(at, streets.flat()) >= POST_CLEAR_M
   );
 }
 
@@ -45,33 +120,76 @@ export function signSpots(level: Level): SignSpot[] {
   const spots: SignSpot[] = [];
   for (const segment of level.segments) {
     const end = lengthM(segment);
-    const add = (kind: SignKind, atM: number, mkmh = 0) =>
-      spots.push({ ...beside(segment, atM), kind, mkmh });
+    const add = (kind: SignKind, startM: number, stepM: number, mkmh = 0) => {
+      const slide = { startM, stepM, steps: 30, beside: [BESIDE_ROAD_M] };
+      const at = settled(level, segment, slide, (point) => {
+        if (!clear(level, point)) return Infinity;
+        const { own, other } = ownRoadGapsM(level, segment, point);
+        return own < other ? 0 : own / other;
+      });
+      spots.push({ ...at, kind, mkmh, segmentId: segment.id });
+    };
     if (!segment.ring)
       for (const limit of segment.limits)
         add(
           "limit",
           Math.min(end, posToM(segment, limit.from) + 14),
+          SIGN_STEP_M,
           limit.mkmh,
         );
-    if (segment.noEntry) add("noEntry", 5);
-    if (givesWay(level, segment)) add("giveWay", end - 7);
+    if (segment.noEntry) add("noEntry", 5, SIGN_STEP_M);
+    if (givesWay(level, segment)) add("giveWay", end - 7, -SIGN_STEP_M);
     for (const kerb of segment.kerb)
-      if (kerb.noStopping) add("noStopping", posToM(segment, kerb.from) + 5);
+      if (kerb.noStopping)
+        add("noStopping", posToM(segment, kerb.from) + 5, SIGN_STEP_M);
   }
   return spots;
 }
 
-export function lightSpots(level: Level): LightSpot[] {
-  const spots: LightSpot[] = [];
-  for (const junction of level.junctions)
-    for (const phase of junction.lights?.phases ?? []) {
+function litApproaches(
+  level: Level,
+): { junction: Junction; segment: Segment }[] {
+  return level.junctions.flatMap((junction) =>
+    (junction.lights?.phases ?? []).flatMap((phase) => {
       const segment = level.segments[phase.segmentId];
-      if (!segment) continue;
-      const at = beside(segment, lengthM(segment) - 1.5);
-      spots.push({ ...at, junction, segmentId: segment.id });
-    }
-  return spots;
+      return segment ? [{ junction, segment }] : [];
+    }),
+  );
+}
+
+export function stopLineGapM(segment: Segment, at: Point): number {
+  const end = lengthM(segment);
+  const inner = edgePoint(segment, end, 0);
+  const outer = edgePoint(segment, end, outerEdgeM(segment, end));
+  return toEdge(at, inner.x, inner.y, outer.x, outer.y) / WORLD_PER_M;
+}
+
+export function otherLineShare(level: Level, segment: Segment, at: Point) {
+  let share = 0;
+  for (const other of litApproaches(level))
+    if (other.segment !== segment)
+      share = Math.max(
+        share,
+        stopLineGapM(segment, at) / stopLineGapM(other.segment, at),
+      );
+  return share;
+}
+
+export function lightSpots(level: Level): LightSpot[] {
+  return litApproaches(level).map(({ junction, segment }) => {
+    const slide = {
+      startM: lengthM(segment) - 1.5,
+      stepM: -0.5,
+      steps: 20,
+      beside: POST_BESIDE_M,
+    };
+    const at = settled(level, segment, slide, (point) => {
+      if (!clear(level, point)) return Infinity;
+      const share = otherLineShare(level, segment, point);
+      return share <= OWN_LINE_SHARE ? 0 : share;
+    });
+    return { ...at, junction, segmentId: segment.id };
+  });
 }
 
 export function goalSpot(level: Level): Point | null {
