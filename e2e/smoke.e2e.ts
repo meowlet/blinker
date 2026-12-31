@@ -21,7 +21,14 @@ test("the game mounts with its hud and the car speeds up while W is held", async
 
   const keys = page.getByRole("list", { name: "Phím điều khiển" });
   await expect(keys).toBeVisible();
-  await page.getByRole("button", { name: "Phím" }).click();
+  const toggle = page.getByRole("button", { name: "Phím" });
+  await toggle.click();
+  await expect(keys).toBeHidden();
+
+  await page.keyboard.press("KeyK");
+  await expect(keys).toBeVisible();
+  await expect(toggle).not.toBeFocused();
+  await page.keyboard.press("KeyK");
   await expect(keys).toBeHidden();
 
   await page.keyboard.down("KeyW");
