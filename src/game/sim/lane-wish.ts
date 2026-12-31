@@ -25,6 +25,7 @@ export function wishAfterRefusal(
 ): Wish {
   const to = laneBeside(lane, side);
   const soon = pos + car.speed * LANE_WISH_TICKS;
+  if (to === -1) return null;
   const opens =
     laneExists(road, to, pos) ||
     (to === road.lanes &&

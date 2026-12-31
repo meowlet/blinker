@@ -345,3 +345,52 @@ describe("a remembered press and a car that stands still", () => {
     expect(pressed.car.laneWish).toBeNull();
   });
 });
+
+describe("the oncoming lane", () => {
+  const one = buildLevel(straightRoad({ lanes: 1 }));
+  const shown: Partial<Car> = { signal: "left", signalTicks: 100 };
+  const twice: ScriptEntry[] = [left(0), [1, "laneLeft", "release"], left(10)];
+
+  it("is not entered by a second press while the car pulls out from the kerb", () => {
+    const rolling = from(
+      one,
+      { lane: 1, pos: metres(20), speed: kmh(20) },
+      shown,
+    );
+    expect(drive(one, twice, 15, rolling).car.laneWish).toBeNull();
+    const end = drive(one, twice, 300, rolling);
+    expect(laneOf(end)).toBe(0);
+    expect(end.car.laneChange).toBeNull();
+    expect(end.penalties).toEqual([]);
+  });
+
+  it("is still entered by a press of its own", () => {
+    const again: ScriptEntry[] = [
+      left(0),
+      [1, "laneLeft", "release"],
+      [LANE_CHANGE_TICKS, "signalLeft", "press"],
+      left(2 * LANE_CHANGE_TICKS + 10),
+    ];
+    const rolling = from(
+      one,
+      { lane: 1, pos: metres(20), speed: kmh(20) },
+      shown,
+    );
+    const end = drive(one, again, 4 * LANE_CHANGE_TICKS, rolling);
+    expect(laneOf(end)).toBe(-1);
+    expect(end.penalties).toEqual([]);
+  });
+
+  it("is not remembered when a press towards it is refused", () => {
+    const length = segmentOf(one, ROAD).length;
+    const near = from(one, { lane: 0, pos: length - metres(5) }, shown);
+    const refused = drive(one, [left(0)], 1, near);
+    expect(refused.car.laneChange).toBeNull();
+    expect(refused.car.laneWish).toBeNull();
+    const kerbSide = from(two, {
+      lane: 0,
+      pos: segmentOf(two, ROAD).length - metres(5),
+    });
+    expect(drive(two, [right(0)], 1, kerbSide).car.laneWish).not.toBeNull();
+  });
+});

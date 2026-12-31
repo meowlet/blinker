@@ -66,8 +66,11 @@ function steered(level: Level, car: Car, side: Side): Outcome {
     );
   }
   const heading: Side = laneChange.to < place.lane ? "left" : "right";
-  if (side === heading)
-    return { car: { ...car, laneWish: fresh(car, side) }, codes: [] };
+  if (side === heading) {
+    const oncoming = laneBeside(laneChange.to, side) === -1;
+    const laneWish = oncoming ? null : fresh(car, side);
+    return { car: { ...car, laneWish }, codes: [] };
+  }
   return {
     car: {
       ...car,
@@ -87,10 +90,11 @@ function granted(level: Level, car: Car): Outcome | null {
   const { place, laneWish } = car;
   if (laneWish === null || place.kind !== "segment") return null;
   const road = segmentOf(level, place.id);
+  const to = laneBeside(place.lane, laneWish.side);
+  if (to === -1) return { car: { ...car, laneWish: null }, codes: [] };
   const outcome = started(car, place, road, laneWish.side);
   if (outcome === null) return null;
-  const boundary = Math.max(place.lane, laneBeside(place.lane, laneWish.side));
-  if (solidInChange(road, boundary, place.pos, car.speed))
+  if (solidInChange(road, Math.max(place.lane, to), place.pos, car.speed))
     return { car: { ...car, laneWish: null }, codes: [] };
   return outcome;
 }
