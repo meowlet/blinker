@@ -1,16 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { BLINK_INTERVAL_MS, INITIAL_STATE, step } from "./state";
+import { BLINK_INTERVAL_TICKS, INITIAL_STATE, step } from "./state";
+
+function run(ticks: number) {
+  let state = INITIAL_STATE;
+  for (let i = 0; i < ticks; i += 1) state = step(state);
+  return state;
+}
 
 describe("step", () => {
+  it("advances one tick at a time", () => {
+    expect(run(3).tick).toBe(3);
+  });
+
   it("stays lit until the first interval ends", () => {
-    const state = step(INITIAL_STATE, BLINK_INTERVAL_MS - 1);
-    expect(state).toMatchObject({ lit: true, blinks: 0 });
+    expect(run(BLINK_INTERVAL_TICKS - 1)).toMatchObject({
+      lit: true,
+      blinks: 0,
+    });
   });
 
   it("toggles once per interval", () => {
-    const off = step(INITIAL_STATE, BLINK_INTERVAL_MS);
-    const on = step(off, BLINK_INTERVAL_MS);
-    expect(off).toMatchObject({ lit: false, blinks: 1 });
-    expect(on).toMatchObject({ lit: true, blinks: 2 });
+    expect(run(BLINK_INTERVAL_TICKS)).toMatchObject({ lit: false, blinks: 1 });
+    expect(run(BLINK_INTERVAL_TICKS * 2)).toMatchObject({
+      lit: true,
+      blinks: 2,
+    });
   });
 });

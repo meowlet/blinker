@@ -43,6 +43,140 @@
           }
         ]
       }
+    },
+    {
+      "files": ["src/game/sim/**"],
+      "rules": {
+        "no-restricted-properties": [
+          "error",
+          {
+            "object": "Math",
+            "property": "sin",
+            "message": "Its result may differ between JavaScript engines, which breaks replays. Use a lookup table, basic arithmetic or Math.sqrt."
+          },
+          {
+            "object": "Math",
+            "property": "cos",
+            "message": "Its result may differ between JavaScript engines, which breaks replays. Use a lookup table, basic arithmetic or Math.sqrt."
+          },
+          {
+            "object": "Math",
+            "property": "tan",
+            "message": "Its result may differ between JavaScript engines, which breaks replays. Use a lookup table, basic arithmetic or Math.sqrt."
+          },
+          {
+            "object": "Math",
+            "property": "asin",
+            "message": "Its result may differ between JavaScript engines, which breaks replays. Use a lookup table, basic arithmetic or Math.sqrt."
+          },
+          {
+            "object": "Math",
+            "property": "acos",
+            "message": "Its result may differ between JavaScript engines, which breaks replays. Use a lookup table, basic arithmetic or Math.sqrt."
+          },
+          {
+            "object": "Math",
+            "property": "atan",
+            "message": "Its result may differ between JavaScript engines, which breaks replays. Use a lookup table, basic arithmetic or Math.sqrt."
+          },
+          {
+            "object": "Math",
+            "property": "atan2",
+            "message": "Its result may differ between JavaScript engines, which breaks replays. Use a lookup table, basic arithmetic or Math.sqrt."
+          },
+          {
+            "object": "Math",
+            "property": "sinh",
+            "message": "Its result may differ between JavaScript engines, which breaks replays. Use a lookup table, basic arithmetic or Math.sqrt."
+          },
+          {
+            "object": "Math",
+            "property": "cosh",
+            "message": "Its result may differ between JavaScript engines, which breaks replays. Use a lookup table, basic arithmetic or Math.sqrt."
+          },
+          {
+            "object": "Math",
+            "property": "tanh",
+            "message": "Its result may differ between JavaScript engines, which breaks replays. Use a lookup table, basic arithmetic or Math.sqrt."
+          },
+          {
+            "object": "Math",
+            "property": "asinh",
+            "message": "Its result may differ between JavaScript engines, which breaks replays. Use a lookup table, basic arithmetic or Math.sqrt."
+          },
+          {
+            "object": "Math",
+            "property": "acosh",
+            "message": "Its result may differ between JavaScript engines, which breaks replays. Use a lookup table, basic arithmetic or Math.sqrt."
+          },
+          {
+            "object": "Math",
+            "property": "atanh",
+            "message": "Its result may differ between JavaScript engines, which breaks replays. Use a lookup table, basic arithmetic or Math.sqrt."
+          },
+          {
+            "object": "Math",
+            "property": "exp",
+            "message": "Its result may differ between JavaScript engines, which breaks replays. Use a lookup table, basic arithmetic or Math.sqrt."
+          },
+          {
+            "object": "Math",
+            "property": "expm1",
+            "message": "Its result may differ between JavaScript engines, which breaks replays. Use a lookup table, basic arithmetic or Math.sqrt."
+          },
+          {
+            "object": "Math",
+            "property": "log",
+            "message": "Its result may differ between JavaScript engines, which breaks replays. Use a lookup table, basic arithmetic or Math.sqrt."
+          },
+          {
+            "object": "Math",
+            "property": "log1p",
+            "message": "Its result may differ between JavaScript engines, which breaks replays. Use a lookup table, basic arithmetic or Math.sqrt."
+          },
+          {
+            "object": "Math",
+            "property": "log2",
+            "message": "Its result may differ between JavaScript engines, which breaks replays. Use a lookup table, basic arithmetic or Math.sqrt."
+          },
+          {
+            "object": "Math",
+            "property": "log10",
+            "message": "Its result may differ between JavaScript engines, which breaks replays. Use a lookup table, basic arithmetic or Math.sqrt."
+          },
+          {
+            "object": "Math",
+            "property": "cbrt",
+            "message": "Its result may differ between JavaScript engines, which breaks replays. Use a lookup table, basic arithmetic or Math.sqrt."
+          },
+          {
+            "object": "Math",
+            "property": "hypot",
+            "message": "Its result may differ between JavaScript engines, which breaks replays. Use a lookup table, basic arithmetic or Math.sqrt."
+          },
+          {
+            "object": "Math",
+            "property": "pow",
+            "message": "Its result may differ between JavaScript engines, which breaks replays. Use a lookup table, basic arithmetic or Math.sqrt."
+          },
+          {
+            "object": "Math",
+            "property": "random",
+            "message": "The simulation is deterministic: draw from the seeded generator in the state."
+          }
+        ],
+        "no-restricted-globals": [
+          "error",
+          {
+            "name": "Date",
+            "message": "The simulation has no clock: time is the tick count."
+          },
+          {
+            "name": "performance",
+            "message": "The simulation has no clock: time is the tick count."
+          }
+        ]
+      }
     }
   ]
 }

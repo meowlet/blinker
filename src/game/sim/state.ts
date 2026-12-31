@@ -1,15 +1,16 @@
-export const BLINK_INTERVAL_MS = 500;
+export const TICKS_PER_SECOND = 60;
+export const BLINK_INTERVAL_TICKS = 30;
 
 export type SimState = {
-  readonly elapsedMs: number;
+  readonly tick: number;
   readonly lit: boolean;
   readonly blinks: number;
 };
 
-export const INITIAL_STATE: SimState = { elapsedMs: 0, lit: true, blinks: 0 };
+export const INITIAL_STATE: SimState = { tick: 0, lit: true, blinks: 0 };
 
-export function step(state: SimState, stepMs: number): SimState {
-  const elapsedMs = state.elapsedMs + stepMs;
-  const blinks = Math.floor(elapsedMs / BLINK_INTERVAL_MS);
-  return { elapsedMs, lit: blinks % 2 === 0, blinks };
+export function step(state: SimState): SimState {
+  const tick = state.tick + 1;
+  const blinks = Math.floor(tick / BLINK_INTERVAL_TICKS);
+  return { tick, lit: blinks % 2 === 0, blinks };
 }

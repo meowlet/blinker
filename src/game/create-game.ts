@@ -1,7 +1,7 @@
 import { Application } from "pixi.js";
 import { createFixedStep } from "@/game/loop/fixed-step";
 import { createBlinkerView } from "@/game/render/blinker-view";
-import { INITIAL_STATE, step } from "@/game/sim/state";
+import { INITIAL_STATE, step, TICKS_PER_SECOND } from "@/game/sim/state";
 
 export type Game = {
   destroy(): void;
@@ -37,13 +37,13 @@ export async function createGame(
   layout(app.screen.width, app.screen.height);
   app.renderer.on("resize", layout);
 
-  const clock = createFixedStep();
+  const clock = createFixedStep(TICKS_PER_SECOND);
   let state = INITIAL_STATE;
 
   app.ticker.add((ticker) => {
     const blinksBefore = state.blinks;
-    clock.advance(ticker.deltaMS, (stepMs) => {
-      state = step(state, stepMs);
+    clock.advance(ticker.deltaMS, () => {
+      state = step(state);
     });
     view.draw(state);
     if (state.blinks !== blinksBefore) events.onBlinks(state.blinks);

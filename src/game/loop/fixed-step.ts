@@ -1,11 +1,11 @@
-export const STEP_MS = 1000 / 60;
 const MAX_STEPS_PER_FRAME = 5;
 
 export type FixedStep = {
-  advance(frameMs: number, step: (stepMs: number) => void): number;
+  advance(frameMs: number, step: () => void): number;
 };
 
-export function createFixedStep(stepMs: number = STEP_MS): FixedStep {
+export function createFixedStep(stepsPerSecond: number): FixedStep {
+  const stepMs = 1000 / stepsPerSecond;
   let accumulatorMs = 0;
 
   return {
@@ -15,7 +15,7 @@ export function createFixedStep(stepMs: number = STEP_MS): FixedStep {
         stepMs * MAX_STEPS_PER_FRAME,
       );
       while (accumulatorMs >= stepMs) {
-        step(stepMs);
+        step();
         accumulatorMs -= stepMs;
       }
       return accumulatorMs / stepMs;
