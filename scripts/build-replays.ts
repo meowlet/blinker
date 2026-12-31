@@ -3,7 +3,8 @@ import { fileURLToPath } from "node:url";
 
 import { loadLevel } from "@/game/levels";
 import type { Replay } from "@/game/sim/commands";
-import { encodeReplay, runReplay } from "@/game/sim/replay";
+import { encodeReplay } from "@/game/sim/replay";
+import { outcomeOf, traceReplay } from "@/game/sim/replays/trace";
 import { scoreRun } from "@/game/sim/score";
 import { LAWFUL, pilot, type Habits } from "@/game/sim/testing-pilot";
 import { fly } from "@/game/sim/testing-route";
@@ -30,12 +31,13 @@ function format({ events, ...rest }: Replay): string {
 for (const [name, habits] of RUNS) {
   const { events } = fly(town, (state) => pilot(town, state, habits));
   const replay = encodeReplay(town.id, events);
-  const end = runReplay(town, replay);
+  const { end, trace } = traceReplay(town, replay);
   const { status, ticks, totalMs, stars } = scoreRun(town, end);
   writeFileSync(path(name), format(replay));
-  writeFileSync(path(`${name}.expected`), `${JSON.stringify(end)}\n`);
+  writeFileSync(path(`${name}.expected`), `${outcomeOf(town, replay)}\n`);
   console.log(
     `${name}: ${events.length} events, ${status} after ${ticks} ticks, ` +
-      `${end.penalties.length} penalties, total ${totalMs} ms, ${stars} stars`,
+      `${end.penalties.length} penalties, total ${totalMs} ms, ${stars} stars, ` +
+      `trace ${trace}`,
   );
 }

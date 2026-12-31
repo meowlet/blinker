@@ -7,6 +7,7 @@ import { runReplay } from "../replay";
 import { scoreRun } from "../score";
 
 import { SAMPLES, type Sample } from "./index";
+import { outcomeOf } from "./trace";
 
 const town = loadLevel("test-town");
 
@@ -32,9 +33,21 @@ describe("the stored sample replays", () => {
   });
 
   it.each(SAMPLES)(
-    "$name ends in the stored state: a change here is a change of SIM_VERSION",
+    "$name gives the stored end, trace of every tick and score: a change here is a change of SIM_VERSION",
     ({ replay, expected }) => {
-      expect(JSON.stringify(runReplay(town, replay))).toBe(expected);
+      expect(outcomeOf(town, replay)).toBe(expected);
+    },
+  );
+
+  it.each(SAMPLES)(
+    "$name stores an end, a trace and a score",
+    ({ expected }) => {
+      const stored: unknown = JSON.parse(expected);
+      expect(stored).toEqual({
+        end: expect.objectContaining({ status: "delivered" }),
+        trace: expect.any(Number),
+        score: expect.objectContaining({ status: "delivered" }),
+      });
     },
   );
 

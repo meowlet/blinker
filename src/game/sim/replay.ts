@@ -76,7 +76,11 @@ function decode(row: unknown, notBefore: number): InputEvent {
   return { tick, command, kind: kind === 1 ? "press" : "release" };
 }
 
-export function runReplay(level: Level, replay: Replay): RunState {
+export function runReplay(
+  level: Level,
+  replay: Replay,
+  watch?: (state: RunState) => void,
+): RunState {
   if (replay.simVersion !== SIM_VERSION)
     throw new ReplayError(`replay of sim version ${replay.simVersion}`);
   if (replay.levelId !== level.id)
@@ -102,6 +106,7 @@ export function runReplay(level: Level, replay: Replay): RunState {
     const from = next;
     while (events[next]?.tick === state.tick) next++;
     state = step(level, state, events.slice(from, next));
+    watch?.(state);
   }
   if (next < events.length) throw new ReplayError("events after the run ended");
   return state;
