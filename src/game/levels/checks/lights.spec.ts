@@ -58,11 +58,11 @@ describe("validateLevel lights", () => {
           phase.yellow = yellow;
         }
       });
-    expect(validateLevel(short(166))).toEqual([]);
-    expect(validateLevel(short(165))).toEqual(
+    expect(validateLevel(short(171))).toEqual([]);
+    expect(validateLevel(short(170))).toEqual(
       [0, 3, 5, 7].map(
         (id) =>
-          `junction 0: yellow for segment ${id} lasts 165 ticks, a driver too close to stop needs 166 to cross`,
+          `junction 0: yellow for segment ${id} lasts 170 ticks, a driver too close to stop needs 171 to cross`,
       ),
     );
     expect(validateLevel({ ...short(166), grip: 700 })).toHaveLength(4);

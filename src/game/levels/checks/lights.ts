@@ -66,7 +66,9 @@ function clashErrors(
 function yellowNeeded(level: Level, segment: Segment | undefined): number {
   if (!segment || segment.limits.every((limit) => limit.from > segment.length))
     return 0;
-  const fastest = limitAt(segment, segment.length) + SPEEDING_MARGIN;
+  const limit = limitAt(segment, segment.length);
+  if (limit <= 0) return 0;
+  const fastest = limit + SPEEDING_MARGIN;
   const tooClose =
     stopDistance(fastest, level.grip) + fastest * YELLOW_REACTION_TICKS - 1;
   return Math.floor(tooClose / Math.max(1, fastest - CRUISE_SNAP)) + 1;

@@ -9,6 +9,7 @@ import { drive, startInLane, type ScriptEntry } from "./testing";
 import {
   ACCEL,
   AUTO_STOP_DECEL,
+  CRUISE_SNAP,
   KERB_MAX_SPEED,
   LANE_CHANGE_TICKS,
 } from "./tuning";
@@ -55,18 +56,19 @@ describe("the kerb speed during a lane change", () => {
       kmh(30) - AUTO_STOP_DECEL,
       kmh(30) - 2 * AUTO_STOP_DECEL,
     ]);
-    expect(seen.at(-1)).toBe(22_560);
+    expect(seen.at(-1)).toBe(KERB_MAX_SPEED);
   });
 
-  it("has a fast pull-in at the kerb speed two ticks after the change", () => {
-    const seen = pullIn(dry, LANE_CHANGE_TICKS + 3);
-    expect(seen.slice(LANE_CHANGE_TICKS - 1)).toEqual([
-      22_800,
-      22_560,
-      22_320,
-      KERB_MAX_SPEED,
-      KERB_MAX_SPEED,
-    ]);
+  it("has a fast pull-in at the kerb speed once it is within the cruise snap of it", () => {
+    const seen = pullIn(dry);
+    const near = seen.findIndex(
+      (speed) => speed - KERB_MAX_SPEED <= CRUISE_SNAP,
+    );
+    expect(seen[near]).toBe(kmh(30) - 25 * AUTO_STOP_DECEL);
+    expect(
+      seen.slice(near + 1).every((speed) => speed === KERB_MAX_SPEED),
+    ).toBe(true);
+    expect(near + 1).toBeLessThan(LANE_CHANGE_TICKS);
   });
 
   it("has a 25 km/h pull-in at the kerb speed by the end of the change", () => {

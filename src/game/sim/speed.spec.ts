@@ -102,12 +102,12 @@ describe("coasting", () => {
   });
 
   it("settles down as well as up, at exactly the snap distance", () => {
-    const down = startInLane(level, { speed: 52_500 });
+    const down = startInLane(level, { speed: 54_000 });
     expect(drive(level, [], 1, down).car.speed).toBe(kmh(50));
-    const up = startInLane(level, { speed: 47_500 });
+    const up = startInLane(level, { speed: 46_000 });
     expect(drive(level, [], 1, up).car.speed).toBe(kmh(50));
-    const outside = startInLane(level, { speed: 52_501 });
-    expect(drive(level, [], 1, outside).car.speed).toBe(52_501);
+    const outside = startInLane(level, { speed: 54_001 });
+    expect(drive(level, [], 1, outside).car.speed).toBe(54_001);
   });
 
   it("stops below 5 km/h", () => {
