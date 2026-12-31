@@ -21,7 +21,8 @@ Nhánh `feat/core-gameplay`, chưa push. Cách làm đã chọn: **subagent**. M
 | 1 | xong, đã soát | `7feba3d`, `67021ca` |
 | 2 | xong, đã soát hai vòng, đã sửa | `19309e8`, `7820862`, `4d2abe9`, `ff35727` |
 | 3 | xong, đã soát, đã sửa | `80713dd`, `5fecb47` |
-| 4–15 | chưa bắt đầu | |
+| 4 | xong, đã soát, đã sửa | `62902cd`, `563c2a8` |
+| 5–15 | chưa bắt đầu | |
 
 Khác với phần mô tả task bên dưới, cần biết trước khi làm tiếp:
 
@@ -35,6 +36,8 @@ Khác với phần mô tả task bên dưới, cần biết trước khi làm ti
 - `step` không đọc `event.tick`: nó áp mọi sự kiện được đưa vào, theo thứ tự; người gọi chỉ đưa sự kiện của bước đó.
 - Cuối đoạn hiện là vật cản (`roomAhead` trong `path.ts`); `capBeforeObstacle` trong `speed.ts` là chỗ chặn tốc độ dùng chung. Xe trên lối nối đứng yên cho tới Task 6.
 - Schema: `grip` 100–1000, `parTicks` dương. `runReplay` từ chối danh sách sự kiện dài hơn `parTicks * 4 * 9 * 2`.
+- Lỗi phạt ghi `tick` là số bước đang chạy (`state.tick` trước khi cộng 1). `checkRules` trong `rules.ts` nhận xe sau khi tiến và trả về `{ car, codes }`.
+- `SPEEDING`: giới hạn lấy tại đầu xe sau khi tiến; bộ đếm giữ nguyên khi đổi giới hạn mà vẫn quá, và không đếm cũng không về 0 khi xe ở trên lối nối.
 - Một bản dựng thử của thị trấn (Task 11) đã qua `validateLevel`: tuyến 3443 m kể cả lối nối, N4 có 2 nhóm đèn (8/3/11 giây), N10 có 4 nhóm (4/2/18 giây).
 
 Việc để lại cho task sau:
@@ -43,6 +46,9 @@ Việc để lại cho task sau:
 - **Task 5, 6:** `applyEvents` trong `step.ts` chưa trả về "cạnh nhấn". Quy tắc: một lần nhấn là sự kiện `press` của lệnh chưa được giữ tại thời điểm đó trong danh sách sự kiện, kể cả khi lệnh được thả ngay trong cùng bước.
 - **Task 12:** recorder dừng ghi khi lượt đã kết thúc (`runReplay` từ chối sự kiện sau bước cuối), và gắn số bước theo `state.tick`.
 - **Server (plan sau):** route nhận replay phải kiểm dạng của cả đối tượng `Replay` trước khi gọi `runReplay`.
+- **Mỗi task từ 5 tới 10:** luật nào đọc dữ liệu nào của màn thì thêm kiểm tra cho dữ liệu đó vào `levels/checks/`. Hiện chưa kiểm: `curves` chồng nhau hoặc `safeMkmh <= 0` (Task 6), `safeMkmh` của lối nối (Task 6), `kerb` chồng nhau khác `noStopping` (Task 10), nhiều `laneEnds` cùng làn (Task 5), `mkmh` của xe khác (Task 8), `period`/`wait`/`cross` của vạch đi bộ (Task 9).
+- **Task 8:** ở làn `-1`, giới hạn tốc độ phải lấy từ đoạn `oppositeId` tại `length - pos`.
+- **Chơi thử (cần quyết):** nhấp ga rồi phanh quanh ngưỡng `SPEEDING` cho trung bình 56,4 km/h trên đường 50 mà không bị phạt (chạy đều hợp lệ tối đa 54). Muốn đóng thì đổi luật: bộ đếm giảm dần thay vì về 0.
 - **Task 8:** "hai xe cùng ở trên hai lối nối xung đột là va chạm" còn thô, nay `conflicts` rộng hơn (dưới 2 m). Cần xét thêm vị trí trên lối nối, và hai xe nối đuôi trên cùng một lối nối phải xét như cùng làn.
 - **Task 8, 9:** xe rẽ trái trên đường ưu tiên không có `yieldTo` với xe đi thẳng ngược chiều.
 - **Task 13:** quãng đường trên cung vòng xuyến đo theo mép trong, nên xe ở làn ngoài trông nhanh hơn thật (khoảng 17% ở bán kính 30 m). Chấp nhận, xem lại khi chơi thử.
