@@ -76,6 +76,17 @@ describe("a spawn whose spot is taken", () => {
     expect(all.waiting).toEqual([]);
   });
 
+  it("lets a spawn that has waited go before one that is due on the same tick", () => {
+    const level = spawning(20, 10);
+    const blocked = drive(level, [], 20, carAt(level, SPOT));
+    expect(blocked.waiting).toEqual([1]);
+    expect(blocked.tick).toBe(20);
+    const cleared = { ...blocked, car: initialState(level).car };
+    const state = drive(level, [], 1, cleared);
+    expect(state.npcs.map((npc) => npc.spawn)).toEqual([1]);
+    expect(state.waiting).toEqual([0]);
+  });
+
   it("keeps the same list while nothing waits", () => {
     const level = spawning(10);
     const before = initialState(level);
