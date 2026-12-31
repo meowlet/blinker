@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import type { Level, TrafficSpawn } from "@/game/sim/level";
 import { CAR_LENGTH } from "@/game/sim/tuning";
 
+import { buildLevel } from "../build/build";
 import { loadLevel } from "../index";
+import { roundabout } from "../src/fixtures";
 import { validateLevel } from "../schema";
 import { broken } from "./testing";
 
@@ -60,6 +62,46 @@ describe("validateLevel traffic", () => {
       );
     });
     expect(validateLevel(level)).toEqual([]);
+  });
+
+  it("reports a vehicle that appears in a lane that ends ahead of it", () => {
+    const level = broken((changed) => {
+      changed.segments[0]?.laneEnds.push({ lane: 1, at: 20 * CAR_LENGTH });
+      changed.traffic.push({ ...spawn, lane: 1 }, { ...spawn, tick: 90 });
+      changed.traffic.push({
+        ...spawn,
+        tick: 120,
+        lane: 1,
+        pos: 30 * CAR_LENGTH,
+      });
+    });
+    expect(validateLevel(level)).toEqual([
+      "traffic 0: lane 1 of segment 0 ends on its way",
+    ]);
+  });
+
+  it("reports a vehicle whose route leads into a lane that ends", () => {
+    const level = broken((changed) => {
+      changed.segments[4]?.laneEnds.push({ lane: 0, at: 20 * CAR_LENGTH });
+      changed.traffic.push(
+        { ...spawn, exits: [2] },
+        { ...spawn, tick: 90, exits: [1] },
+      );
+    });
+    expect(validateLevel(level)).toEqual([
+      "traffic 0: lane 0 of segment 4 ends on its way",
+    ]);
+  });
+
+  it("reports a route that takes an exit its lane has no connector for", () => {
+    const ring = structuredClone(buildLevel(roundabout()));
+    ring.traffic.push(
+      { ...spawn, lane: 1, exits: [0, 1] },
+      { ...spawn, tick: 90, lane: 0, exits: [0, 1] },
+    );
+    expect(validateLevel(ring)).toEqual([
+      "traffic 1: lane 0 of segment 8 has no connector for exit 1",
+    ]);
   });
 
   it("accepts the traffic of the test town", () => {
