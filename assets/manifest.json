@@ -572,6 +572,70 @@
       "lengthM": 0.24,
       "anchor": [0.5, 0.5],
       "status": "draft"
+    },
+    {
+      "id": "sign-p-102",
+      "file": "signs/p-102.svg",
+      "widthM": 0.702,
+      "lengthM": 0.702,
+      "anchor": [0.5, 0.5],
+      "status": "draft"
+    },
+    {
+      "id": "sign-p-127-30",
+      "file": "signs/p-127-30.svg",
+      "widthM": 0.702,
+      "lengthM": 0.702,
+      "anchor": [0.5, 0.5],
+      "status": "draft"
+    },
+    {
+      "id": "sign-p-127-40",
+      "file": "signs/p-127-40.svg",
+      "widthM": 0.702,
+      "lengthM": 0.702,
+      "anchor": [0.5, 0.5],
+      "status": "draft"
+    },
+    {
+      "id": "sign-p-127-50",
+      "file": "signs/p-127-50.svg",
+      "widthM": 0.702,
+      "lengthM": 0.702,
+      "anchor": [0.5, 0.5],
+      "status": "draft"
+    },
+    {
+      "id": "sign-p-127-60",
+      "file": "signs/p-127-60.svg",
+      "widthM": 0.702,
+      "lengthM": 0.702,
+      "anchor": [0.5, 0.5],
+      "status": "draft"
+    },
+    {
+      "id": "sign-p-127-80",
+      "file": "signs/p-127-80.svg",
+      "widthM": 0.702,
+      "lengthM": 0.702,
+      "anchor": [0.5, 0.5],
+      "status": "draft"
+    },
+    {
+      "id": "sign-p-130",
+      "file": "signs/p-130.svg",
+      "widthM": 0.702,
+      "lengthM": 0.702,
+      "anchor": [0.5, 0.5],
+      "status": "draft"
+    },
+    {
+      "id": "sign-w-208",
+      "file": "signs/w-208.svg",
+      "widthM": 0.65076,
+      "lengthM": 0.573222,
+      "anchor": [0.5, 0.5],
+      "status": "draft"
     }
   ]
 }

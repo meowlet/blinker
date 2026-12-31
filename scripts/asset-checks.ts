@@ -224,32 +224,3 @@ export function checkSvg(
   }
   return errors;
 }
-
-export function optimiseSvg(text: string): string {
-  const { data } = optimize(text, {
-    multipass: true,
-    floatPrecision: 2,
-    js2svg: { indent: 0, pretty: false },
-    plugins: [
-      {
-        name: "preset-default",
-        params: {
-          overrides: {
-            convertColors: {
-              names2hex: true,
-              shorthex: true,
-              shortname: false,
-            },
-            convertShapeToPath: false,
-            convertTransform: false,
-            inlineStyles: false,
-            minifyStyles: false,
-            mergeStyles: false,
-            cleanupIds: false,
-          },
-        },
-      },
-    ],
-  });
-  return `${data}\n`;
-}

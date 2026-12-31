@@ -136,6 +136,22 @@ shown in the DOM, so their metres are nominal; they use a 24-unit grid, a 2-unit
 - `bun run assets:build` checks all of this, optimises into `public/assets/` and regenerates
   `src/game/assets/asset-ids.ts`. Never edit those outputs by hand.
 
+## Road signs (third-party)
+
+`assets/signs/*.svg` are the official drawings from Wikimedia Commons, kept byte-identical to the download; never edit
+them. `bun run signs:fetch` downloads them and runs on **node**, not bun: Wikimedia answers bun's requests for uncached
+originals with HTTP 429.
+
+- The build normalises them before the usual checks (`scripts/asset-normalise.ts`): `style` becomes attributes, every
+  `transform` is baked into path coordinates (shapes become paths), editor data, ids and the size in millimetres are
+  removed. The result must pass the same strict checks as a hand-drawn asset; a construct that cannot be normalised
+  fails the build.
+- They keep their own colours and their own viewBox (millimetres, not centimetres). Only the aspect is checked.
+- `widthM`/`lengthM` are the **real** size (0.702 m for a round sign: D = 700 mm plus the file's 1 mm margin), anchor
+  `[0.5, 0.5]`. The game draws signs several times larger than life (`docs/game-design.md` section 6); that scale
+  belongs to the render code, not to the manifest.
+- Ids are `sign-<code>`, e.g. `sign-p-127-50`.
+
 ## Before committing an asset
 
 Put it on `asphalt`, `kerbLane` and `ground` at 1×, 2× and 8×, rotated 0°, 30° and 90°, next to a 3.5 m lane with a

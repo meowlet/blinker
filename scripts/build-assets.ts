@@ -10,26 +10,30 @@ import { fileURLToPath } from "node:url";
 
 import { format } from "prettier";
 
-import {
-  checkManifest,
-  checkSvg,
-  optimiseSvg,
-  parseManifest,
-} from "./asset-checks";
+import { checkManifest, checkSvg, parseManifest } from "./asset-checks";
 import { renderAssetIds } from "./asset-ids";
+import { normaliseSvg } from "./asset-normalise";
+import { optimiseSvg } from "./asset-optimise";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const SOURCE = join(ROOT, "assets");
 const OUTPUT = join(ROOT, "public", "assets");
 const IDS_FILE = join(ROOT, "src", "game", "assets", "asset-ids.ts");
-const SKIPPED = ["signs/"];
+const THIRD_PARTY = ["signs/"];
 
 function svgFiles(): string[] {
   return readdirSync(SOURCE, { recursive: true, encoding: "utf8" })
     .map((file) => file.split(sep).join("/"))
     .filter((file) => file.endsWith(".svg"))
-    .filter((file) => !SKIPPED.some((folder) => file.startsWith(folder)))
     .toSorted();
+}
+
+function normalised(raw: string): string {
+  try {
+    return normaliseSvg(raw);
+  } catch {
+    return raw;
+  }
 }
 
 function fail(errors: readonly string[]): never {
@@ -48,7 +52,10 @@ const errors = checkManifest(manifest.entries, files);
 const outputs: { file: string; text: string }[] = [];
 for (const entry of manifest.entries) {
   if (!files.includes(entry.file)) continue;
-  const text = readFileSync(join(SOURCE, entry.file), "utf8");
+  const raw = readFileSync(join(SOURCE, entry.file), "utf8");
+  const text = THIRD_PARTY.some((folder) => entry.file.startsWith(folder))
+    ? normalised(raw)
+    : raw;
   const problems = checkSvg(entry.file, text, entry);
   if (problems.length > 0) {
     errors.push(...problems);
@@ -62,10 +69,8 @@ for (const entry of manifest.entries) {
 if (errors.length > 0) fail(errors);
 
 mkdirSync(OUTPUT, { recursive: true });
-for (const folder of readdirSync(OUTPUT, { withFileTypes: true }).filter(
-  (item) => !SKIPPED.includes(`${item.name}/`),
-)) {
-  rmSync(join(OUTPUT, folder.name), { recursive: true });
+for (const item of readdirSync(OUTPUT)) {
+  rmSync(join(OUTPUT, item), { recursive: true });
 }
 for (const { file, text } of outputs.toSorted((a, b) =>
   a.file < b.file ? -1 : 1,

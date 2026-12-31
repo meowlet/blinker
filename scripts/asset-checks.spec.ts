@@ -3,10 +3,10 @@ import { describe, expect, it } from "vitest";
 import {
   checkManifest,
   checkSvg,
-  optimiseSvg,
   parseManifest,
   type AssetEntry,
 } from "./asset-checks";
+import { optimiseSvg } from "./asset-optimise";
 import { renderAssetIds } from "./asset-ids";
 
 const CAR: AssetEntry = {

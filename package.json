@@ -16,6 +16,7 @@
     "test:e2e": "playwright test",
     "levels:build": "bun scripts/build-levels.ts",
     "assets:build": "bun scripts/build-assets.ts",
+    "signs:fetch": "node scripts/fetch-signs.ts",
     "db:start": "mise exec -- supabase start",
     "db:stop": "mise exec -- supabase stop",
     "db:status": "mise exec -- supabase status",
