@@ -2,20 +2,13 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 
-import type { Level } from "@/game/sim/level";
-import type { RunState } from "@/game/sim/run-state";
-
 const MAX_TEXT = 2_000_000;
 
-type Outcome = { state: string; summary: string };
-type Checked = Outcome & { name: string; matches: boolean };
-type Pasted = { outcome: Outcome } | { refusal: string } | null;
+type Shown = { text: string; summary: string };
+type Checked = Shown & { name: string; matches: boolean };
+type Pasted = { shown: Shown } | { refusal: string } | null;
 
-type Tools = {
-  level: Level;
-  run: (value: unknown) => RunState;
-  describe: (end: RunState) => string;
-};
+type Tools = { run: (value: unknown) => Shown };
 
 let tools: Promise<Tools> | null = null;
 
@@ -23,15 +16,18 @@ function loadTools(): Promise<Tools> {
   tools ??= Promise.all([
     import("@/game/levels"),
     import("@/game/sim/replay"),
-    import("@/game/sim/score"),
-  ]).then(([{ loadLevel }, { readReplay, runReplay }, { scoreRun }]) => {
+    import("@/game/sim/replays/trace"),
+  ]).then(([{ loadLevel }, { readReplay }, { replayOutcome }]) => {
     const level = loadLevel("test-town");
     return {
-      level,
-      run: (value) => runReplay(level, readReplay(value)),
-      describe: (end) => {
-        const { status, ticks, totalMs, stars } = scoreRun(level, end);
-        return `${status} · ${ticks} bước · ${end.penalties.length} lỗi · tổng ${totalMs} ms · ${stars} sao`;
+      run: (value) => {
+        const outcome = replayOutcome(level, readReplay(value));
+        const { status, ticks, totalMs, stars } = outcome.score;
+        const faults = outcome.end.penalties.length;
+        return {
+          text: JSON.stringify(outcome),
+          summary: `${status} · ${ticks} bước · ${faults} lỗi · tổng ${totalMs} ms · ${stars} sao · vết ${outcome.trace}`,
+        };
       },
     };
   });
@@ -39,24 +35,22 @@ function loadTools(): Promise<Tools> {
 }
 
 async function checkSamples(): Promise<Checked[]> {
-  const [{ run, describe }, { SAMPLES }] = await Promise.all([
+  const [{ run }, { SAMPLES }] = await Promise.all([
     loadTools(),
     import("@/game/sim/replays"),
   ]);
   return SAMPLES.map(({ name, replay, expected }) => {
-    const end = run(replay);
-    const state = JSON.stringify(end);
-    return { name, state, summary: describe(end), matches: state === expected };
+    const shown = run(replay);
+    return { name, ...shown, matches: shown.text === expected };
   });
 }
 
 async function runPasted(text: string): Promise<Pasted> {
   if (text.length > MAX_TEXT) return { refusal: "replay quá dài" };
   try {
-    const { run, describe } = await loadTools();
+    const { run } = await loadTools();
     const value: unknown = JSON.parse(text);
-    const end = run(value);
-    return { outcome: { state: JSON.stringify(end), summary: describe(end) } };
+    return { shown: run(value) };
   } catch (error) {
     return { refusal: error instanceof Error ? error.message : "lỗi lạ" };
   }
@@ -93,12 +87,12 @@ export function ParityCheck() {
     <main className="parity">
       <h1>Kiểm tra chéo engine</h1>
       <p>
-        Trình duyệt này chạy lại các replay mẫu và so trạng thái cuối với kết
-        quả đã lưu từ Node.
+        Trình duyệt này chạy lại các replay mẫu và so trạng thái cuối, vết của
+        từng bước và điểm với kết quả đã lưu từ Node.
       </p>
       {failed ? <p role="alert">Không chạy được replay mẫu.</p> : null}
       {checked === null && !failed ? <p>Đang chạy…</p> : null}
-      {checked?.map(({ name, state, summary, matches }) => (
+      {checked?.map(({ name, text, summary, matches }) => (
         <section key={name} data-replay={name}>
           <h2>{name}</h2>
           <p>
@@ -108,7 +102,7 @@ export function ParityCheck() {
             {" · "}
             <span data-testid="summary">{summary}</span>
           </p>
-          <pre data-testid="final-state">{state}</pre>
+          <pre data-testid="outcome">{text}</pre>
         </section>
       ))}
       <form onSubmit={submit}>
@@ -119,17 +113,16 @@ export function ParityCheck() {
           name="replay"
           rows={6}
           spellCheck={false}
-          maxLength={MAX_TEXT}
         />
         <button type="submit">Chạy replay</button>
       </form>
       {pasted && "refusal" in pasted ? (
         <p role="alert">Không chạy được: {pasted.refusal}</p>
       ) : null}
-      {pasted && "outcome" in pasted ? (
+      {pasted && "shown" in pasted ? (
         <section>
-          <p data-testid="pasted-summary">{pasted.outcome.summary}</p>
-          <pre data-testid="pasted-state">{pasted.outcome.state}</pre>
+          <p data-testid="pasted-summary">{pasted.shown.summary}</p>
+          <pre data-testid="pasted-outcome">{pasted.shown.text}</pre>
         </section>
       ) : null}
     </main>
