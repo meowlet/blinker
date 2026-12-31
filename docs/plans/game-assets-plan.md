@@ -4,7 +4,7 @@
 
 **Mục tiêu:** thay các hình vẽ tạm bằng code trong `src/game/render/` bằng bộ asset vector thống nhất (xe, người, vật cạnh đường, icon HUD) và biển báo Việt Nam thật lấy từ Wikimedia Commons, đưa vào game từng nhóm một mà không lúc nào game mất hình.
 
-**Kiến trúc:** asset là file SVG trong `assets/`, có một manifest ghi kích thước, tâm xoay, nguồn và giấy phép. Một script dựng kiểm tra và tối ưu chúng thành `public/assets/`. `render` nạp qua một bảng tra duy nhất; asset nào chưa có thì bảng tra trả về hình vẽ tạm hiện tại, nên mỗi nhóm asset vào game độc lập.
+**Kiến trúc:** asset là file SVG trong `assets/`, có một manifest ghi kích thước và tâm xoay. Một script dựng kiểm tra và tối ưu chúng thành `public/assets/`. `render` nạp qua một bảng tra duy nhất; asset nào chưa có thì bảng tra trả về hình vẽ tạm hiện tại, nên mỗi nhóm asset vào game độc lập.
 
 **Công nghệ:** SVG viết tay (không dùng công cụ sinh ảnh), PixiJS 8 (`Assets`, `Graphics.svg`, `GraphicsContext`), Bun script, Vitest, Playwright. Dependency mới cần duyệt: `svgo` (devDependency, tối ưu SVG).
 
@@ -15,7 +15,7 @@
 ## Ràng buộc chung
 
 - `render` chỉ vẽ, không quyết định. Không file nào trong `src/game/sim/` đổi vì plan này.
-- Biển báo: quy chuẩn đang áp dụng là **QCVN 41:2024/BGTVT**; lưu **mã biển** trong dữ liệu. Nguồn: Wikimedia Commons, file tên `Vietnam road sign <mã>.svg`. **Xem giấy phép từng file trước khi dùng** (mục 9).
+- Biển báo: quy chuẩn đang áp dụng là **QCVN 41:2024/BGTVT**; lưu **mã biển** trong dữ liệu. Nguồn: Wikimedia Commons, file tên `Vietnam road sign <mã>.svg`. Ghi nguồn và giấy phép từng file **hoãn tới trước khi release** (quyết định 2026-12-31, xem mục "Trước khi release").
 - Biển vẽ phẳng cạnh đường, to hơn thật khoảng 3 lần, luôn thẳng đứng theo màn hình; chỉ hiện mặt biển dành cho hướng của người chơi (mục 6).
 - Xe dài 4,5 m (`CAR_LENGTH`), làn rộng `LANE_WIDTH_M`; tỉ lệ thế giới `WORLD_PER_M = 10`.
 - Màu lấy từ `src/game/render/palette.ts`; màu mới thêm vào đó, không viết số màu rời trong SVG của mình (biển báo giữ màu gốc).
@@ -50,20 +50,21 @@ Không có skill nào chuyên "asset vector cho game" đủ tin cậy ngoài `cr
 
 1. Cài skill `create-game-assets` (đã cài, commit ở bản `1963ef1`; nằm trong `.agents/skills/`, `.claude/skills/create-game-assets` là liên kết tới đó) và thêm devDependency `svgo` (Task 1 cài).
 2. Hướng mỹ thuật: phẳng, nhìn thẳng từ trên xuống, viền tối mảnh, không đổ bóng mềm. Task 1 làm một xe mẫu để duyệt trước khi vẽ hàng loạt.
-3. Biển đợt đầu: người dùng trả lời "ok" mà không chọn; tạm lấy phương án hẹp, chỉ bốn loại game đang vẽ (bảng ở Task 2). Mở rộng cho 5 màn của chương 1 khi các màn đó có plan.
-4. Bắt đầu sau khi Task 10 của `core-gameplay-plan.md` và các bản sửa sau soát đã xong.
+3. Ghi nguồn và giấy phép từng file: hoãn tới trước khi release.
+4. Biển đợt đầu: người dùng trả lời "ok" mà không chọn; tạm lấy phương án hẹp, chỉ bốn loại game đang vẽ (bảng ở Task 2). Mở rộng cho 5 màn của chương 1 khi các màn đó có plan.
+5. Bắt đầu sau khi Task 10 của `core-gameplay-plan.md` và các bản sửa sau soát đã xong.
 
 ## Cấu trúc file
 
 ```
 assets/
-├── manifest.json            # mọi asset: id, file, rộng/dài theo mét, tâm xoay, nguồn, giấy phép, trạng thái
+├── manifest.json            # mọi asset: id, file, rộng/dài theo mét, tâm xoay, trạng thái
 ├── art-direction.md         # brief: hình khối, viền, bảng màu, tỉ lệ
 ├── vehicles/*.svg           # xe con, xe buýt, xe tải, xe máy
 ├── people/*.svg             # người đi bộ
 ├── props/*.svg              # cột đèn, cây, nhà, điểm giao hàng
 ├── ui/*.svg                 # icon HUD
-└── signs/*.svg + SOURCES.md # biển tải về, kèm nguồn và giấy phép từng file
+└── signs/*.svg + codes.json # biển tải về theo danh sách mã
 scripts/
 ├── fetch-signs.ts           # tải biển theo danh sách mã
 └── build-assets.ts          # kiểm tra + svgo → public/assets/, sinh src/game/render/asset-ids.ts
@@ -90,11 +91,11 @@ create-game ──loadAssets()──► AssetBook ──get(id)──► view (x
 - Sửa: `package.json` (script `assets:build`), `src/game/create-game.ts`, `src/game/render/vehicles-view.ts`, `.github/workflows/ci.yml` (bước "asset đã dựng khớp nguồn", giống bước của level)
 
 **Interfaces (các task sau dựa vào):**
-- Một dòng manifest: `{ id: string, file: string, widthM: number, lengthM: number, anchor: [number, number], source: string, license: string, status: "draft" | "approved" }`.
+- Một dòng manifest: `{ id: string, file: string, widthM: number, lengthM: number, anchor: [number, number], status: "draft" | "approved" }`.
 - `loadAssets(): Promise<AssetBook>`; `AssetBook.get(id: AssetId): GraphicsContext | null` (null = chưa có, view vẽ hình tạm); `AssetBook.destroy()`.
 - Quy ước SVG: `viewBox` theo đơn vị 1 = 1 cm, mũi xe hướng lên, tâm xoay ghi trong manifest; chỉ dùng `path`, `rect`, `circle`, `polygon`, tô màu phẳng; không `filter`, `mask`, `image`, `text`, `style`, script hay liên kết ngoài.
 
-- [ ] Viết test đỏ cho `build-assets`: từ chối SVG có `script`, `image`, `filter`, liên kết ngoài; từ chối id trùng, file thiếu, `viewBox` lệch tỉ lệ `widthM`/`lengthM` quá 1%; từ chối asset thiếu `source` hoặc `license`.
+- [ ] Viết test đỏ cho `build-assets`: từ chối SVG có `script`, `image`, `filter`, liên kết ngoài; từ chối id trùng, file thiếu, `viewBox` lệch tỉ lệ `widthM`/`lengthM` quá 1%.
 - [ ] Viết test đỏ cho `assets.ts`: id có trong manifest trả `GraphicsContext`, id chưa dựng trả `null`, `destroy()` giải phóng hết.
 - [ ] Viết `art-direction.md` và vẽ `car-player.svg` (4,5 m × 1,8 m), dựng, cho `vehicles-view.ts` dùng nó cho xe người chơi; đèn xi nhan và đèn phanh vẫn vẽ bằng code chồng lên.
 - [ ] Chụp màn hình ở 1280×800 và 800×500, kiểm tra xe đọc được khi xoay và khi đứng cạnh vạch; **dừng lại chờ duyệt hướng mỹ thuật**.
@@ -102,10 +103,10 @@ create-game ──loadAssets()──► AssetBook ──get(id)──► view (x
 
 ### Task 2: Biển báo từ Wikimedia Commons
 
-**Skill:** `create-game-assets` (phần provenance), `pixijs`, `web-security-review` (SVG tải từ ngoài), `web-game-playtest`.
+**Skill:** `create-game-assets`, `pixijs`, `web-security-review` (SVG tải từ ngoài), `web-game-playtest`.
 
 **Files:**
-- Tạo: `scripts/fetch-signs.ts`, `scripts/fetch-signs.spec.ts`, `assets/signs/codes.json`, `assets/signs/SOURCES.md`, `assets/signs/*.svg`
+- Tạo: `scripts/fetch-signs.ts`, `scripts/fetch-signs.spec.ts`, `assets/signs/codes.json`, `assets/signs/*.svg`
 - Sửa: `assets/manifest.json`, `src/game/render/signs-view.ts`, `docs/game-design.md` mục 9 (bỏ dòng về `tai_bien_bao_vn.py`, ghi kết quả so hình)
 
 Danh sách đợt đầu, theo những gì `signs-view.ts` đang vẽ:
@@ -119,8 +120,8 @@ Danh sách đợt đầu, theo những gì `signs-view.ts` đang vẽ:
 
 Mã và tên biển trong bảng là theo hiểu biết của tôi về QCVN 41, **chưa đối chiếu với văn bản**; bước đầu của task là đối chiếu.
 
-- [ ] Viết test đỏ cho phần thuần của script: chọn đúng file giữa các bản trùng mã (bỏ bản có hậu tố quy chuẩn cũ, bỏ `.png`), từ chối file có giấy phép không thuộc danh sách cho phép (public domain, CC0, CC BY, CC BY-SA), dựng đúng dòng `SOURCES.md` (mã, URL trang file, tác giả, giấy phép, ngày tải).
-- [ ] Viết `fetch-signs.ts`: đọc `codes.json`, hỏi API của Commons (`imageinfo` + `extmetadata`), tải SVG, ghi `SOURCES.md`. Mã không tìm thấy thì báo lỗi rõ, không tải bừa.
+- [ ] Viết test đỏ cho phần thuần của script: chọn đúng file giữa các bản trùng mã (bỏ bản có hậu tố quy chuẩn cũ, bỏ `.png`).
+- [ ] Viết `fetch-signs.ts`: đọc `codes.json`, hỏi API của Commons (`imageinfo`), tải SVG. Mã không tìm thấy thì báo lỗi rõ, không tải bừa.
 - [ ] Chạy thật, rồi **so từng hình với QCVN 41:2024/BGTVT** và ghi kết quả vào mục 9 của bản thiết kế; biển nào lệch mẫu hoặc không có thì giữ hình tạm và ghi lại.
 - [ ] Đưa SVG qua `build-assets` (cùng bộ lọc `script`/liên kết ngoài); nếu SVG gốc dùng thứ bị cấm (ví dụ `text`, `clipPath`), ghi rõ và xử lý từng file, không nới bộ lọc chung.
 - [ ] `signs-view.ts` lấy mặt biển từ `AssetBook`; số trên biển tốc độ đến từ file của đúng mức đó, không vẽ `BitmapText` đè lên.
@@ -165,6 +166,13 @@ Mỗi task:
 - [ ] Xóa các hình tạm không còn ai dùng trong `signs-view.ts`, `vehicles-view.ts`, `walkers-view.ts` và màu thừa trong `palette.ts`.
 - [ ] Cập nhật `CLAUDE.md` (cấu trúc thư mục, lệnh `assets:build`, skill `create-game-assets`) và `docs/game-design.md` mục 6.
 - [ ] `typecheck`, `lint`, `test`, e2e; commit `chore(render): remove the placeholder shapes`.
+
+## Trước khi release
+
+Hoãn theo quyết định ngày 2026-12-31; phải làm xong trước khi phát hành công khai:
+
+- [ ] Ghi nguồn và giấy phép từng file biển báo (URL trang file trên Commons, tác giả, giấy phép, ngày tải) vào `assets/signs/SOURCES.md`; bỏ file nào giấy phép không cho dùng.
+- [ ] Thêm `source` và `license` vào manifest cho mọi asset và cho `build-assets` từ chối asset thiếu hai trường đó.
 
 ## Trọng tâm soát
 
