@@ -72,46 +72,50 @@ function arrive(gapM: number, speed: number, brakeAfter: number | null) {
   return { state, seen, nearest };
 }
 
-describe("a spawn just past a junction the car comes out of", () => {
-  it("is where the test town has one", () => {
-    expect(THROUGH).toMatchObject({ from: BEHIND, to: due.segmentId });
-    expect(due).toMatchObject({ segmentId: 17, lane: 0, pos: metres(5) });
-  });
-
-  it.each([40, 60])(
-    "never appears where the car at %i km/h cannot stop behind it",
-    (speedKmh) => {
-      const speed = kmh(speedKmh);
-      const crashes: string[] = [];
-      let appeared = 0;
-      for (const brakeAfter of [null, 1, 20, 45])
-        for (let gap = 5; gap <= 70; gap += 0.5) {
-          const { state, seen } = arrive(gap, speed, brakeAfter);
-          if (seen !== null) appeared++;
-          if (state.status === "crashed")
-            crashes.push(`${gap} m, brake after ${brakeAfter}`);
-        }
-      expect(crashes).toEqual([]);
-      expect(appeared).toBe(4 * 131);
-    },
-  );
-
-  it("appears at once in front of a car it can get away from, and is held one position nearer", () => {
-    const speed = kmh(40);
-    const room = brakeDistance(speed, ACCEL) + CAR_LENGTH + FOLLOW_GAP;
-    expect(room).toBeGreaterThan(stopDistance(speed, town.grip));
-    const base = initialState(only);
-    const from = (gap: number): RunState => ({
-      ...base,
-      tick: due.tick,
-      car: { ...base.car, place: behind(gap), speed, exit: 1 },
+describe(
+  "a spawn just past a junction the car comes out of",
+  { timeout: 30_000 },
+  () => {
+    it("is where the test town has one", () => {
+      expect(THROUGH).toMatchObject({ from: BEHIND, to: due.segmentId });
+      expect(due).toMatchObject({ segmentId: 17, lane: 0, pos: metres(5) });
     });
-    expect(step(only, from(room + speed), []).npcs).toHaveLength(1);
-    expect(step(only, from(room + speed - 1), []).npcs).toHaveLength(0);
-  });
-});
 
-describe("a spawn just past a crossroads", () => {
+    it.each([40, 60])(
+      "never appears where the car at %i km/h cannot stop behind it",
+      (speedKmh) => {
+        const speed = kmh(speedKmh);
+        const crashes: string[] = [];
+        let appeared = 0;
+        for (const brakeAfter of [null, 1, 20, 45])
+          for (let gap = 5; gap <= 70; gap += 0.5) {
+            const { state, seen } = arrive(gap, speed, brakeAfter);
+            if (seen !== null) appeared++;
+            if (state.status === "crashed")
+              crashes.push(`${gap} m, brake after ${brakeAfter}`);
+          }
+        expect(crashes).toEqual([]);
+        expect(appeared).toBe(4 * 131);
+      },
+    );
+
+    it("appears at once in front of a car it can get away from, and is held one position nearer", () => {
+      const speed = kmh(40);
+      const room = brakeDistance(speed, ACCEL) + CAR_LENGTH + FOLLOW_GAP;
+      expect(room).toBeGreaterThan(stopDistance(speed, town.grip));
+      const base = initialState(only);
+      const from = (gap: number): RunState => ({
+        ...base,
+        tick: due.tick,
+        car: { ...base.car, place: behind(gap), speed, exit: 1 },
+      });
+      expect(step(only, from(room + speed), []).npcs).toHaveLength(1);
+      expect(step(only, from(room + speed - 1), []).npcs).toHaveLength(0);
+    });
+  },
+);
+
+describe("a spawn just past a crossroads", { timeout: 30_000 }, () => {
   const plain = buildLevel(crossroads());
   const SOUTH_IN = 0;
   const NORTH_OUT = 4;

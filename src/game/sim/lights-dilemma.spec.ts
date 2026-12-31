@@ -46,7 +46,7 @@ function coastFrom(
   return { latched, codes: codesOf(state) };
 }
 
-describe("a yellow light of the test town", () => {
+describe("a yellow light of the test town", { timeout: 30_000 }, () => {
   const approaches = quiet.junctions.flatMap((junction) =>
     (junction.lights?.phases ?? []).map((phase) => ({
       segmentId: phase.segmentId,

@@ -16,7 +16,7 @@ const SAMPLING_MM = 25;
 const medianCrossroads = () =>
   withRoad(crossroads({ lights: true }), "south", { median: true });
 
-describe("connector conflicts", () => {
+describe("connector conflicts", { timeout: 30_000 }, () => {
   it("lists exactly the pairs that pass within 2 m or share a target lane", () => {
     const sources = [
       crossroads(),

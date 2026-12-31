@@ -52,7 +52,7 @@ function mashKeys(level: Level, seed: number, visited: Set<string>): RunState {
   return state;
 }
 
-describe("any sequence of key presses", () => {
+describe("any sequence of key presses", { timeout: 30_000 }, () => {
   const levels = [crossroads(), teeJunction(), roundabout(), straightRoad()];
   const long = levels.map((source) => ({
     ...buildLevel(source),

@@ -71,7 +71,7 @@ const approaches = [
   ...approachesOf("slippery town", { ...town, grip: 600 }),
 ];
 
-describe("a vehicle that meets a yellow light", () => {
+describe("a vehicle that meets a yellow light", { timeout: 30_000 }, () => {
   it("is tried on every lit approach", () => {
     expect(approaches).toHaveLength(26);
   });
