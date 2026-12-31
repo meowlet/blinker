@@ -130,31 +130,27 @@ const ONCOMING: Spawn[] = [102, 170, 178].map((atSecond) => ({
 
 const CROSSING_EVERY_S = 12;
 const CROSSING_FROM_S = 90;
-const CROSSING_UNTIL_S = 186;
-const CROSSING_LATE_S = [222, 246];
+const CROSSING_UNTIL_S = 246;
 
-const CROSSING: Spawn[] = [
-  ...Array.from(
-    {
-      length:
-        Math.floor((CROSSING_UNTIL_S - CROSSING_FROM_S) / CROSSING_EVERY_S) + 1,
-    },
-    (_, index) => CROSSING_FROM_S + index * CROSSING_EVERY_S,
-  ),
-  ...CROSSING_LATE_S,
-].map((atSecond) => ({
-  atSecond,
-  road: "major-e",
-  direction: "backward",
-  lane: 0,
-  atM: 5,
-  kmh: 50,
-  exits: [1, 3],
-}));
+const CROSSING: Spawn[] = Array.from(
+  {
+    length:
+      Math.floor((CROSSING_UNTIL_S - CROSSING_FROM_S) / CROSSING_EVERY_S) + 1,
+  },
+  (_, index) => ({
+    atSecond: CROSSING_FROM_S + index * CROSSING_EVERY_S,
+    road: "major-e",
+    direction: "backward",
+    lane: 0,
+    atM: 5,
+    kmh: 50,
+    exits: [1, 3],
+  }),
+);
 
 export const testTownSource: LevelSource = {
   id: "test-town",
-  parSeconds: 330,
+  parSeconds: 360,
   nodes: NODES,
   roads: ROADS,
   crossings: [
