@@ -1,10 +1,18 @@
 import { z } from "zod";
 
 import type { Level } from "@/game/sim/level";
-import { PENALTY_SECONDS } from "@/game/sim/tuning";
-import { POS_PER_METRE, seconds } from "@/game/sim/units";
 
-const MAX_SHAPE_DRIFT_M = 0.5;
+import { lightErrors } from "./checks/lights";
+import { referenceErrors } from "./checks/references";
+import {
+  guideErrors,
+  kerbErrors,
+  legalRouteErrors,
+  missingConnectorErrors,
+  reachErrors,
+  trafficErrors,
+} from "./checks/routes";
+import { fractions, shapeErrors } from "./checks/shapes";
 
 const int = z.number().int();
 const range = { from: int, to: int };
@@ -103,103 +111,17 @@ export const levelSchema: z.ZodType<Level> = z.strictObject({
   guide: z.array(int),
 });
 
-function fractions(value: unknown, path: string): string[] {
-  if (typeof value === "number")
-    return Number.isInteger(value) ? [] : [`${path} is not an integer`];
-  if (typeof value !== "object" || value === null) return [];
-  return Object.entries(value).flatMap(([key, child]) =>
-    fractions(child, `${path}.${key}`),
-  );
-}
-
-function driftM(length: number, points: readonly [number, number][]): number {
-  let mm = 0;
-  points.forEach(([x, y], index) => {
-    const previous = points[index - 1];
-    if (!previous) return;
-    const [dx, dy] = [x - previous[0], y - previous[1]];
-    mm += Math.sqrt(dx * dx + dy * dy);
-  });
-  return Math.abs(length / POS_PER_METRE - mm / 1000);
-}
-
-function shapeErrors(level: Level): string[] {
-  const connectors = level.junctions.flatMap((junction) =>
-    junction.connectors.map((connector) => ({
-      name: `junction ${junction.id} connector ${connector.id}`,
-      ...connector,
-    })),
-  );
-  const segments = level.segments.map((segment) => ({
-    name: `segment ${segment.id}`,
-    ...segment,
-  }));
-  return [...segments, ...connectors]
-    .filter((item) => driftM(item.length, item.shape) > MAX_SHAPE_DRIFT_M)
-    .map((item) => `${item.name}: length is more than 0.5 m off its shape`);
-}
-
-function connectorErrors(level: Level): string[] {
-  return level.junctions
-    .filter((junction) => !junction.roundabout)
-    .flatMap((junction) =>
-      junction.exits.flatMap((exits) => {
-        const lanes = level.segments[exits.from]?.lanes ?? 0;
-        return exits.to.flatMap((to) =>
-          Array.from({ length: lanes }, (_, lane) => lane)
-            .filter(
-              (lane) =>
-                !junction.connectors.some(
-                  (c) =>
-                    c.from === exits.from && c.fromLane === lane && c.to === to,
-                ),
-            )
-            .map(
-              (lane) =>
-                `junction ${junction.id}: no connector from segment ${exits.from} lane ${lane} to segment ${to}`,
-            ),
-        );
-      }),
-    );
-}
-
-function reachErrors(level: Level): string[] {
-  const reached = new Set([level.goal.segmentId]);
-  const connectors = level.junctions.flatMap((junction) => junction.connectors);
-  let grew = true;
-  while (grew) {
-    grew = false;
-    for (const connector of connectors) {
-      if (!reached.has(connector.to) || reached.has(connector.from)) continue;
-      reached.add(connector.from);
-      grew = true;
-    }
-  }
-  return level.segments
-    .filter((segment) => !reached.has(segment.id))
-    .map(
-      (segment) => `segment ${segment.id}: the goal cannot be reached from it`,
-    );
-}
-
-function lightErrors(level: Level): string[] {
-  const longest = seconds(PENALTY_SECONDS.RED_LIGHT);
-  return level.junctions.flatMap((junction) =>
-    (junction.lights?.phases ?? [])
-      .filter((phase) => phase.red > longest)
-      .map(
-        (phase) =>
-          `junction ${junction.id}: red for segment ${phase.segmentId} lasts longer than ${PENALTY_SECONDS.RED_LIGHT} s`,
-      ),
-  );
-}
-
 export function validateLevel(level: Level): string[] {
+  const broken = [...fractions(level, "level"), ...referenceErrors(level)];
+  if (broken.length > 0) return broken;
   return [
-    ...fractions(level, "level"),
     ...shapeErrors(level),
-    ...connectorErrors(level),
+    ...missingConnectorErrors(level),
     ...reachErrors(level),
+    ...legalRouteErrors(level),
+    ...guideErrors(level),
+    ...kerbErrors(level),
+    ...trafficErrors(level),
     ...lightErrors(level),
   ];
 }

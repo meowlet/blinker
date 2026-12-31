@@ -1,0 +1,67 @@
+import { describe, expect, it } from "vitest";
+
+import type { Level, LightPhase } from "@/game/sim/level";
+
+import { validateLevel } from "../schema";
+import { broken, pick } from "./testing";
+
+const phases = (level: Level): LightPhase[] =>
+  pick(level.junctions, 0).lights?.phases ?? [];
+
+describe("validateLevel lights", () => {
+  it("reports arms of one junction with different cycle lengths", () => {
+    const level = broken((draft) => {
+      pick(phases(draft), 1).red -= 60;
+    });
+    expect(validateLevel(level)).toEqual([
+      "junction 0: its light cycles differ in length",
+    ]);
+  });
+
+  it("reports an incoming segment of a lit junction without a phase", () => {
+    const level = broken((draft) => {
+      phases(draft).splice(3, 1);
+    });
+    expect(validateLevel(level)).toEqual([
+      "junction 0: segment 7 has no light phase",
+    ]);
+  });
+
+  it("reports conflicting arms of different groups that are not red together", () => {
+    const early = broken((draft) => {
+      pick(phases(draft), 1).offset = 600;
+      pick(phases(draft), 3).offset = 600;
+    });
+    expect(validateLevel(early)).toEqual([
+      "junction 0: segments 0 and 3 conflict and are both not red at tick 600",
+      "junction 0: segments 0 and 7 conflict and are both not red at tick 600",
+      "junction 0: segments 3 and 5 conflict and are both not red at tick 600",
+      "junction 0: segments 5 and 7 conflict and are both not red at tick 600",
+    ]);
+    const lastTick = broken((draft) => {
+      pick(phases(draft), 1).offset = 661;
+      pick(phases(draft), 3).offset = 661;
+    });
+    expect(validateLevel(lastTick)).toEqual([
+      "junction 0: segments 0 and 3 conflict and are both not red at tick 0",
+      "junction 0: segments 0 and 7 conflict and are both not red at tick 0",
+      "junction 0: segments 3 and 5 conflict and are both not red at tick 0",
+      "junction 0: segments 5 and 7 conflict and are both not red at tick 0",
+    ]);
+  });
+
+  it("lets the arms of one group be green together", () => {
+    const level = broken(() => {});
+    const connectors = pick(level.junctions, 0).connectors;
+    expect(
+      connectors.some(
+        (a) =>
+          a.from === 0 &&
+          a.conflicts.some((id) => pick(connectors, id).from === 5),
+      ),
+    ).toBe(true);
+    const together = phases(level).filter((phase) => phase.offset === 0);
+    expect(together.map((phase) => phase.segmentId)).toEqual([0, 5]);
+    expect(validateLevel(level)).toEqual([]);
+  });
+});
