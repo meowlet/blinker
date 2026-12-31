@@ -23,7 +23,10 @@ Nhánh `feat/core-gameplay`, chưa push. Cách làm đã chọn: **subagent**. M
 | 3 | xong, đã soát, đã sửa | `80713dd`, `5fecb47` |
 | 4 | xong, đã soát, đã sửa | `62902cd`, `563c2a8` |
 | 5 | xong, đã soát, đã sửa | `86f3860`, `20171c1`, `7a86e0d`, `ec741b8` |
-| 6–15 | chưa bắt đầu | |
+| 6 | xong, đã soát, đã sửa | `b769596`, `e82fd16`, `aad58cb` |
+| 7–15 | chưa bắt đầu | |
+
+Thứ tự làm đã đổi để chơi thử được sớm: sau Task 6 làm Task 11, 12, 13, rồi quay lại Task 7–10 (và bổ sung phần vẽ đèn, xe khác, người đi bộ vào Task 13), sau đó Task 14, 15.
 
 Khác với phần mô tả task bên dưới, cần biết trước khi làm tiếp:
 
@@ -44,14 +47,23 @@ Khác với phần mô tả task bên dưới, cần biết trước khi làm ti
 - Chuyển làn: bước nhấn phím là bước 1 trên 90. Khi hủy, hai làn đổi chỗ: `place.lane` là làn đang rời, `laneChange.to` là làn đang tới, xe ở cách `to` một phần `ticksLeft / 90`. `laneChange` có thêm `solidCrossed`. Chuyển làn vẫn tiến theo bước khi xe đứng yên.
 - `solid[].boundary` b là vạch giữa làn b-1 và làn b (0 là vạch tim). `SOLID_LINE` xét cả vị trí lúc nhấn phím.
 - `applyEvents` trả về `{ held, presses }`; `signalPenalty(car, side)` trong `rules.ts` là hàm xét xi nhan dùng lại cho Task 6. `signalTicks` về 0 mỗi lần bật hoặc đổi bên.
+- **Khác luật trong plan, cần duyệt:** `CARGO_CURVE` có biên: ngưỡng là `floor(safeMkmh * grip / 1000) + SPEEDING_MARGIN`. Không có biên thì đi thẳng qua ngã tư ở 51–54 km/h trên đường 50 bị phạt.
+- **Khác luật trong plan, cần duyệt:** `CARGO_CURVE` tính một lỗi cho mỗi quãng chạy quá ngưỡng liên tục (không phải mỗi lối nối hoặc mỗi khoảng). Lỗi mới chỉ tính sau khi xe đã về không quá ngưỡng, hoặc đã ra khỏi mọi khúc cua và lối nối. Theo plan thì một lần qua vòng xuyến ở 26 km/h tốn 5 lỗi.
+- Từ `exit === null`, `exitLeft` chọn lối quay đầu nếu đó là lối duy nhất.
+- Nút giao: `travel` trong `path.ts` trả về `{ car, events, voided }`; mỗi lần qua vạch dừng là một `JunctionEvent` kiểu `"enter"`. Xe chỉ qua vạch khi đi quá `length`; đứng đúng tại vạch thì chưa qua. Chọn lối ra nằm ở `exits.ts`.
+- `roomAhead(level, car, reach)` nhìn trước theo quãng đường `max(speed, stopDistance + 1)`, qua cả lối nối, theo làn sẽ tới và lối ra mặc định của đoạn kế.
+- Xi nhan còn bật suốt lối nối, tắt khi sang đoạn mới. Xe trên lề tới cuối đoạn thì cuối đoạn là vật cản. Ở làn `-1`, lượt bị hủy khi qua vạch hoặc khi đứng ở cuối đoạn mà không đang chuyển làn.
+- `car.curveFault` là boolean: đang quá ngưỡng khúc cua và đã bị tính lỗi.
 - Một bản dựng thử của thị trấn (Task 11) đã qua `validateLevel`: tuyến 3443 m kể cả lối nối, N4 có 2 nhóm đèn (8/3/11 giây), N10 có 4 nhóm (4/2/18 giây).
 
 Việc để lại cho task sau:
 
 - **Task 3, 7:** `brakeDistance` là công thức liên tục. Chạy từng bước thì xe lố khoảng `speed / 2` đơn vị (0,12 m ở 50 km/h) nếu cộng vị trí trước khi giảm tốc. Chốt thứ tự trong `step` (giảm tốc rồi mới tiến) và có test xe không vượt vật cản.
-- **Task 6:** quy tắc cạnh nhấn (đã làm ở Task 5): một lần nhấn là sự kiện `press` của lệnh chưa được giữ tại thời điểm đó trong danh sách sự kiện, kể cả khi lệnh được thả ngay trong cùng bước.
+- Quy tắc cạnh nhấn (đã làm ở Task 5): một lần nhấn là sự kiện `press` của lệnh chưa được giữ tại thời điểm đó trong danh sách sự kiện, kể cả khi lệnh được thả ngay trong cùng bước.
 - **Task 6:** `settleAtEnd` đang chạy mỗi bước khi `pos >= length`; chuyển nó tới lúc xe chọn lối nối. Chuyển làn xong sát nút thì xi nhan tắt, người chơi phải bật lại trước khi rẽ. Xe trên lề tới cuối đoạn không có lối nối.
 - **Task 6, 8:** luật nào dựa vào `place.lane` (hủy lượt ở làn `-1`, va chạm) phải chạy sau `settleAtEnd` hoặc xét cả hai làn khi đang chuyển.
+- **Task 7, 9:** xét đèn và nhường đường trên `events` kiểu `"enter"` của `travel`. Đèn đỏ chặn xe khác là thêm một điều kiện "đóng" trong `roomFrom`.
+- **Mưa (plan sau):** khi `grip` thấp, đi thẳng qua ngã tư đúng giới hạn vẫn bị `CARGO_CURVE` (35 + 4 < 50). Lúc đó cho lối nối `straight` ở nút thường một `safeMkmh` không bao giờ chạm.
 - **Task 12:** recorder dừng ghi khi lượt đã kết thúc (`runReplay` từ chối sự kiện sau bước cuối), và gắn số bước theo `state.tick`.
 - **Server (plan sau):** route nhận replay phải kiểm dạng của cả đối tượng `Replay` trước khi gọi `runReplay`.
 - **Mỗi task từ 5 tới 10:** luật nào đọc dữ liệu nào của màn thì thêm kiểm tra cho dữ liệu đó vào `levels/checks/`. Hiện chưa kiểm: `curves` chồng nhau hoặc `safeMkmh <= 0` (Task 6), `safeMkmh` của lối nối (Task 6), `kerb` chồng nhau khác `noStopping` (Task 10), nhiều `laneEnds` cùng làn (Task 5), `mkmh` của xe khác (Task 8), `period`/`wait`/`cross` của vạch đi bộ (Task 9).
