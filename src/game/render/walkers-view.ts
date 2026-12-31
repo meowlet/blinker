@@ -1,14 +1,13 @@
 import { Container, Graphics, GraphicsContext } from "pixi.js";
 
-import { crossingClock } from "@/game/sim/crossings";
 import type { Crossing, Level, Segment } from "@/game/sim/level";
 
 import { COLOR, WORLD_PER_M } from "./palette";
 import { edgePoint, outerEdgeM, posToM } from "./road-shapes";
 import type { Point } from "./geometry";
+import { walkerLook } from "./walker-look";
 
-const RADIUS = 0.6 * WORLD_PER_M;
-const KERB_GAP_M = 0.9;
+const RADIUS = 0.95 * WORLD_PER_M;
 const ALONG = [0.2, 0.5, 0.8];
 
 export type WalkersView = {
@@ -36,7 +35,7 @@ export function createWalkersView(level: Level): WalkersView {
     .circle(0, 0, RADIUS)
     .fill(COLOR.walker)
     .circle(0, 0, RADIUS)
-    .stroke({ width: 1.5, color: COLOR.glass });
+    .stroke({ width: 3, color: COLOR.glass, alignment: 1 });
   const groups: Group[] = [];
 
   for (const crossing of level.crossings) {
@@ -47,14 +46,10 @@ export function createWalkersView(level: Level): WalkersView {
     const opposite = level.segments[segment.oppositeId ?? -1];
     const walkers = ALONG.map((part, index): Walker => {
       const atM = fromM + (toM - fromM) * part;
-      const near = edgePoint(
-        segment,
-        atM,
-        outerEdgeM(segment, atM) + KERB_GAP_M,
-      );
-      const far = edgePoint(segment, atM, -widthM(opposite, atM) - KERB_GAP_M);
+      const near = edgePoint(segment, atM, outerEdgeM(segment, atM));
+      const far = edgePoint(segment, atM, -widthM(opposite, atM));
       const dot = new Graphics(body);
-      dot.visible = false;
+      dot.alpha = 0;
       root.addChild(dot);
       return index % 2 === 0
         ? { dot, from: near, to: far }
@@ -67,11 +62,9 @@ export function createWalkersView(level: Level): WalkersView {
     root,
     draw(tick) {
       for (const { crossing, walkers } of groups) {
-        const { phase, at } = crossingClock(crossing, tick);
-        const part =
-          phase === "crossing" && crossing.cross > 0 ? at / crossing.cross : 0;
+        const { part, alpha } = walkerLook(crossing, tick);
         for (const { dot, from, to } of walkers) {
-          dot.visible = phase !== "clear";
+          dot.alpha = alpha;
           dot.position.set(
             from.x + (to.x - from.x) * part,
             from.y + (to.y - from.y) * part,
