@@ -7,6 +7,7 @@ const HEX = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
 const ASPECT_TOLERANCE = 0.01;
 
 const unit = z.number().min(0).max(1);
+const point = z.tuple([z.number(), z.number()]);
 const entrySchema = z.strictObject({
   id: z.string().regex(KEBAB),
   file: z.string().regex(FILE),
@@ -14,6 +15,17 @@ const entrySchema = z.strictObject({
   lengthM: z.number().positive(),
   anchor: z.tuple([unit, unit]),
   status: z.enum(["draft", "approved"]),
+  lamps: z
+    .strictObject({
+      indicators: z.strictObject({
+        frontLeft: point,
+        frontRight: point,
+        rearLeft: point,
+        rearRight: point,
+      }),
+      brakes: z.array(point),
+    })
+    .optional(),
 });
 const manifestSchema = z.strictObject({ assets: z.array(entrySchema) });
 
@@ -84,8 +96,24 @@ export function checkManifest(
   return errors;
 }
 
-function viewBoxError(value: string | undefined, entry: AssetEntry): string {
-  if (value === undefined) return "<svg> has no viewBox";
+function lampPoints(entry: AssetEntry): [string, readonly [number, number]][] {
+  if (!entry.lamps) return [];
+  return [
+    ...Object.entries(entry.lamps.indicators).map(
+      ([corner, at]): [string, readonly [number, number]] => [
+        `indicators.${corner}`,
+        at,
+      ],
+    ),
+    ...entry.lamps.brakes.map((at, n): [string, readonly [number, number]] => [
+      `brakes[${n}]`,
+      at,
+    ]),
+  ];
+}
+
+function viewBoxErrors(value: string | undefined, entry: AssetEntry): string[] {
+  if (value === undefined) return ["<svg> has no viewBox"];
   const parts = value
     .trim()
     .split(/[\s,]+/)
@@ -100,12 +128,24 @@ function viewBoxError(value: string | undefined, entry: AssetEntry): string {
     !(width > 0) ||
     !(height > 0)
   ) {
-    return `viewBox "${value}" is not "0 0 W H"`;
+    return [`viewBox "${value}" is not "0 0 W H"`];
   }
+  const errors: string[] = [];
   const expected = entry.widthM / entry.lengthM;
   const off = Math.abs(width / height / expected - 1);
-  if (off <= ASPECT_TOLERANCE) return "";
-  return `viewBox ${width}×${height} differs from ${entry.widthM} m × ${entry.lengthM} m by ${(off * 100).toFixed(1)}%`;
+  if (off > ASPECT_TOLERANCE) {
+    errors.push(
+      `viewBox ${width}×${height} differs from ${entry.widthM} m × ${entry.lengthM} m by ${(off * 100).toFixed(1)}%`,
+    );
+  }
+  for (const [name, [x, y]] of lampPoints(entry)) {
+    if (x < 0 || x > width || y < 0 || y > height) {
+      errors.push(
+        `lamp ${name} [${x}, ${y}] is outside the viewBox ${width}×${height}`,
+      );
+    }
+  }
+  return errors;
 }
 
 function checker(entry: AssetEntry, report: (problem: string) => void) {
@@ -131,8 +171,7 @@ function checker(entry: AssetEntry, report: (problem: string) => void) {
           if (parent.type === "root") {
             if (name !== "svg") report(`root element is <${name}>, not <svg>`);
             else {
-              const problem = viewBoxError(node.attributes["viewBox"], entry);
-              if (problem !== "") report(problem);
+              viewBoxErrors(node.attributes["viewBox"], entry).forEach(report);
             }
           } else if (name === "svg") {
             report("<svg> is nested");
@@ -213,31 +252,4 @@ export function optimiseSvg(text: string): string {
     ],
   });
   return `${data}\n`;
-}
-
-export function renderAssetIds(entries: readonly AssetEntry[]): string {
-  const sorted = entries.toSorted((a, b) => (a.id < b.id ? -1 : 1));
-  const ids = sorted.map((entry) => JSON.stringify(entry.id)).join(", ");
-  const rows = sorted.map(
-    ({ id, file, widthM, lengthM, anchor, status }) =>
-      `${JSON.stringify(id)}: ${JSON.stringify({ file, widthM, lengthM, anchor, status })},`,
-  );
-  return [
-    `export const ASSET_IDS = [${ids}] as const;`,
-    ``,
-    `export type AssetId = (typeof ASSET_IDS)[number];`,
-    ``,
-    `export type AssetInfo = {`,
-    `  readonly file: string;`,
-    `  readonly widthM: number;`,
-    `  readonly lengthM: number;`,
-    `  readonly anchor: readonly [number, number];`,
-    `  readonly status: "draft" | "approved";`,
-    `};`,
-    ``,
-    `export const ASSETS: Record<AssetId, AssetInfo> = {`,
-    ...rows,
-    `};`,
-    ``,
-  ].join("\n");
 }

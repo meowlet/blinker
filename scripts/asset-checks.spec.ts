@@ -5,9 +5,9 @@ import {
   checkSvg,
   optimiseSvg,
   parseManifest,
-  renderAssetIds,
   type AssetEntry,
 } from "./asset-checks";
+import { renderAssetIds } from "./asset-ids";
 
 const CAR: AssetEntry = {
   id: "car",
@@ -109,6 +109,57 @@ describe("checkSvg", () => {
     expect(checkSvg(CAR.file, svg(`${BODY}hello`), CAR)).toHaveLength(1);
     expect(checkSvg(CAR.file, `<svg><rect</svg>`, CAR)).toHaveLength(1);
     expect(checkSvg(CAR.file, `<g/>`, CAR).join("\n")).toContain("root");
+  });
+});
+
+describe("lamps", () => {
+  const LAMPS: NonNullable<AssetEntry["lamps"]> = {
+    indicators: {
+      frontLeft: [38, 44],
+      frontRight: [142, 44],
+      rearLeft: [30, 422],
+      rearRight: [150, 422],
+    },
+    brakes: [
+      [57, 430],
+      [123, 430],
+    ],
+  };
+
+  it("reads an entry with lamp points", () => {
+    const entry = { ...CAR, lamps: LAMPS };
+    expect(parseManifest({ assets: [entry] }).errors).toEqual([]);
+    expect(checkSvg(CAR.file, svg(BODY), entry)).toEqual([]);
+  });
+
+  it.each([
+    ["a missing corner", { ...LAMPS, indicators: { frontLeft: [38, 44] } }],
+    ["a point that is not a pair", { ...LAMPS, brakes: [[57]] }],
+    ["an unknown lamp", { ...LAMPS, fog: [[1, 2]] }],
+  ])("rejects %s", (_, lamps) => {
+    const result = parseManifest({ assets: [{ ...CAR, lamps }] });
+    expect(result.errors.length).toBeGreaterThan(0);
+  });
+
+  it("rejects a lamp point outside the viewBox and names it", () => {
+    const entry: AssetEntry = {
+      ...CAR,
+      lamps: {
+        ...LAMPS,
+        indicators: { ...LAMPS.indicators, rearRight: [190, 422] },
+        brakes: [[57, 460]],
+      },
+    };
+    expect(checkSvg(CAR.file, svg(BODY), entry)).toEqual([
+      "vehicles/car.svg: lamp indicators.rearRight [190, 422] is outside the viewBox 180×450",
+      "vehicles/car.svg: lamp brakes[0] [57, 460] is outside the viewBox 180×450",
+    ]);
+  });
+
+  it("writes the lamp points into the generated file", () => {
+    const source = renderAssetIds([{ ...CAR, lamps: LAMPS }]);
+    expect(source).toContain(`"frontLeft":[38,44]`);
+    expect(source).toContain("lamps?:");
   });
 });
 

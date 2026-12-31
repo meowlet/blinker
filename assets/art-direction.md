@@ -18,7 +18,7 @@ official artwork and keep their own colours; nothing here applies to them. Refer
   (the path sits 6 cm in from the edge). Inner details have no stroke. Assets under 1 m (people, cones) use 6 cm.
 - **Shape language:** rounded rectangles and single curves. Corner radii: 15–25 cm on square ends, 40–60 cm on a rounded
   nose. No detail smaller than 10 cm; anything under 20 cm disappears at 1× and is there only for the 8× view.
-- **Tones:** at most **two per colour**, the base and one shade (roof and bonnet panels). Glass and outline share `glass`.
+- **Tones:** at most **two per colour**, the base and one second tone, darker or lighter (roof and bonnet panels). Glass and outline share `glass`.
   An asset uses at most four colours.
 - **Silhouette first.** Two assets of different kinds must differ in outline, not only in colour: a bus is long and
   square at both ends, a motorbike is a thin body with a round rider, a pedestrian is a circle with shoulders.
@@ -28,21 +28,49 @@ official artwork and keep their own colours; nothing here applies to them. Refer
 Direction has to read at 20–25 px long, where only three things survive:
 
 1. **Nose and tail differ.** The nose is rounded and narrower (large radii), the tail is square (small radii).
-2. **The windscreen is the largest dark shape and sits in the front half**: about 75 cm deep, its front edge curved
-   towards the nose, starting 1.2–1.6 m behind it. The rear window is half as deep or less.
-3. **A plain bonnet** in the base colour between nose and windscreen, with one shade panel on it.
+2. **The windscreen is the largest dark shape and sits in the front half**: about 70 cm deep, its front edge curved
+   towards the nose, starting 1.0–1.6 m behind it. The rear window is clearly shallower (about 40 cm).
+3. **A plain bonnet** in the base colour between nose and windscreen, with one second-tone panel on it.
 
-Wing mirrors (small nubs at the base of the windscreen) help from 2× up. Do not rely on lamps, grilles or wheels.
+Wing mirrors (small nubs at the base of the windscreen) stick out **beyond** the body width and help from 2× up.
+Two vehicles of the same kind differ by where the cabin sits: the player's saloon has a long bonnet and a boot, the NPC
+hatchback a short bonnet, a long roof and its rear window at the tail.
 
-## Code-drawn parts
+## Lamps (Đèn)
 
-Indicators, the indicator arrow and brake lights stay in code (`vehicles-view.ts`) because they blink and switch with the
-state. Leave these zones in plain base colour, with no glass or shade panel in them:
+**No lamp is drawn in the SVG**: no headlights, indicator lenses, tail lamps or brake bar. With its lamps off a vehicle
+is plain body. Lamps are drawn by code (PixiJS), only while on, as two layers:
 
-- indicators: the four corners, 80 cm along the length and 40 cm in from each side;
-- brake lights: the last 15 cm of the tail, across the width.
+- a **lit shape** on the body, visible from about 2× up;
+- a **halo**: a sprite with a radial gradient, `blendMode: "add"`, alpha **0.65**, centred on the lamp point. At game
+  scale (about 5.5 px/m) the halo is the only part that can be seen, so it carries the signal.
 
-Do not draw headlights or tail lamps. The speed label, lane arrows and guide line are code-drawn too.
+Halo gradient (radius 0 → 0.25 → 1): amber `rgba(255,244,214,1)` → `rgba(255,167,38,0.85)` → transparent;
+red `rgba(255,226,220,1)` → `rgba(255,59,48,0.85)` → transparent. Lit shapes: amber `#ffc24a`, red `#ff5a4a`.
+
+| Lamp            | Halo diameter | When               | Lit shape on `car-player` (cm, left side; mirror with x → 214 − x)                |
+| --------------- | ------------- | ------------------ | --------------------------------------------------------------------------------- |
+| Front indicator | 1.5 m         | signal on, pulsing | wedge along the nose corner: `M24 78 C27 46 44 22 73 14 C58 30 49 52 46 78 Z`     |
+| Rear indicator  | 1.3 m         | signal on, pulsing | outer tail corner: `M22 408 H38 V436 H36 C27 436 22 430 22 420 Z`                 |
+| Brake           | 1.3 m         | braking, steady    | two 34 × 18 rounded rectangles (radius 5) at x 40 and x 140, y 418; no centre bar |
+
+The indicator pulses softly instead of switching: over one blink period of the simulation (`BLINK_TICKS` on, then off),
+alpha is `sin(π · t)^0.6` during the on half (t from 0 to 1) and 0 during the off half. The rhythm stays the sim's.
+
+**Lamp points belong to the asset.** Each vehicle's manifest entry may carry a `lamps` block with the halo centres in
+the SVG's own centimetres; the build checks they lie inside the viewBox and copies them to `asset-ids.ts`:
+
+```json
+"lamps": {
+  "indicators": { "frontLeft": [38, 44], "frontRight": [176, 44], "rearLeft": [30, 422], "rearRight": [184, 422] },
+  "brakes": [[57, 430], [157, 430]]
+}
+```
+
+The speed label, lane arrows and guide line stay code-drawn too.
+
+A bus, lorry or motorbike sets its own points (a motorbike may have one brake point). Lit shapes follow each body's
+corners; until a second vehicle needs different ones they are written in the render code next to the car's.
 
 ## Palette
 
@@ -62,25 +90,29 @@ Colours come from `src/game/render/palette.ts`; write them as hex in the SVG.
 
 Proposed new keys (not in `palette.ts` yet; add them when the assets are wired in):
 
-| Key           | Hex       | Use                                           |
-| ------------- | --------- | --------------------------------------------- |
-| `playerShade` | `#d9dee6` | roof and bonnet panel of the player's vehicle |
-| `npcShade`    | `#66748b` | roof and bonnet panel of other vehicles       |
+| Key           | Hex       | Use                                                                                               |
+| ------------- | --------- | ------------------------------------------------------------------------------------------------- |
+| `playerShade` | `#d9dee6` | roof and bonnet panel of the player's vehicle                                                     |
+| `npcShade`    | `#a9b5c8` | roof and bonnet panel of other vehicles (lighter than `npc`, so the car stands out on `kerbLane`) |
 
 A new asset family that needs another colour proposes a key here first, with its shade. NPC colour variants are new keys
 (`npcRed`, …) each with one shade, and must stay darker than `player` so the white car remains the brightest thing on the road.
 
 ## Sizes
 
-| Family                  | Folder      | Width × length (m) | viewBox        | Anchor       |
-| ----------------------- | ----------- | ------------------ | -------------- | ------------ |
-| Car                     | `vehicles/` | 1.8 × 4.5          | `0 0 180 450`  | `[0.5, 0]`   |
-| Motorbike               | `vehicles/` | 0.8 × 2.0          | `0 0 80 200`   | `[0.5, 0]`   |
-| Bus                     | `vehicles/` | 2.5 × 11.0         | `0 0 250 1100` | `[0.5, 0]`   |
-| Lorry                   | `vehicles/` | 2.4 × 7.5          | `0 0 240 750`  | `[0.5, 0]`   |
-| Pedestrian              | `people/`   | 0.6 × 0.5          | `0 0 60 50`    | `[0.5, 0.5]` |
-| Tree, signal pole, cone | `props/`    | real footprint     | 1 unit = 1 cm  | `[0.5, 0.5]` |
-| HUD icon                | `ui/`       | 0.24 × 0.24        | `0 0 24 24`    | `[0.5, 0.5]` |
+`widthM` and `lengthM` in the manifest are the size of the **whole drawing** (the viewBox), mirrors included. The body
+is narrower than `widthM`: a car's body is 1.9 m wide and 4.5 m long (the simulation's collision length), drawn from
+x = 12 to x = 202 in a 214-wide viewBox.
+
+| Family                  | Folder      | Body (m)       | viewBox        | `widthM` × `lengthM` | Anchor       |
+| ----------------------- | ----------- | -------------- | -------------- | -------------------- | ------------ |
+| Car                     | `vehicles/` | 1.9 × 4.5      | `0 0 214 450`  | 2.14 × 4.5           | `[0.5, 0]`   |
+| Motorbike               | `vehicles/` | 0.8 × 2.0      | `0 0 80 200`   | 0.8 × 2.0            | `[0.5, 0]`   |
+| Bus                     | `vehicles/` | 2.5 × 11.0     | `0 0 274 1100` | 2.74 × 11.0          | `[0.5, 0]`   |
+| Lorry                   | `vehicles/` | 2.4 × 7.5      | `0 0 264 750`  | 2.64 × 7.5           | `[0.5, 0]`   |
+| Pedestrian              | `people/`   | 0.6 × 0.5      | `0 0 60 50`    | 0.6 × 0.5            | `[0.5, 0.5]` |
+| Tree, signal pole, cone | `props/`    | real footprint | 1 unit = 1 cm  | real footprint       | `[0.5, 0.5]` |
+| HUD icon                | `ui/`       | —              | `0 0 24 24`    | 0.24 × 0.24          | `[0.5, 0.5]` |
 
 Vehicles are anchored at the **middle of the nose** because the simulation's position is the front of the vehicle
 (`vehicles-view.ts` draws the body from the origin backwards). Everything else rotates about its centre. HUD icons are

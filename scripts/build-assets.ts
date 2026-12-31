@@ -15,8 +15,8 @@ import {
   checkSvg,
   optimiseSvg,
   parseManifest,
-  renderAssetIds,
 } from "./asset-checks";
+import { renderAssetIds } from "./asset-ids";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const SOURCE = join(ROOT, "assets");
