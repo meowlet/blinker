@@ -123,20 +123,78 @@ describe("standing on a kerb where stopping is barred", () => {
     expect(codesOf(back)).toEqual(["BAD_STOP", "NO_SIGNAL"]);
   });
 
-  it("is fined for a car that stops halfway onto it", () => {
-    const script: ScriptEntry[] = [
-      [0, "laneRight", "press"],
-      [0, "signalRight", "press"],
-    ];
+  it("is fined for a pull-in at standstill from the tick the car is nearer the kerb", () => {
     const slow = from(INSIDE - metres(2), kmh(4), KERB_LANE - 1);
-    const end = drive(level, script, 2, slow);
-    expect(end.car.laneChange).toMatchObject({ to: KERB_LANE });
-    expect(end.car.speed).toBe(0);
-    expect(codesOf(end)).toContain("BAD_STOP");
-    const settled = drive(level, script, LANE_CHANGE_TICKS, end);
-    expect(codesOf(settled).filter((code) => code === "BAD_STOP")).toHaveLength(
-      1,
-    );
+    const begun = drive(level, [[0, "laneRight", "press"]], 2, slow);
+    expect(begun.car.laneChange).toMatchObject({ to: KERB_LANE });
+    expect(begun.car.speed).toBe(0);
+    const before = drive(level, [], LANE_CHANGE_TICKS / 2 - 3, begun);
+    expect(before.car.laneChange?.ticksLeft).toBe(LANE_CHANGE_TICKS / 2 + 1);
+    expect(codesOf(before)).toEqual(["NO_SIGNAL"]);
+    const half = drive(level, [], 1, before);
+    expect(codesOf(half)).toEqual(["NO_SIGNAL", "BAD_STOP"]);
+    const settled = drive(level, [], LANE_CHANGE_TICKS, half);
+    expect(codesOf(settled)).toEqual(["NO_SIGNAL", "BAD_STOP"]);
+  });
+
+  it("is not fined once a car that pulls out is nearer the lane", () => {
+    const ending: Level = patchSegment(open, ROAD, {
+      kerb: [{ from: 0, to: TO, noStopping: true }],
+    });
+    const script: ScriptEntry[] = [
+      [0, "throttle", "press"],
+      [0, "laneLeft", "press"],
+      [LANE_CHANGE_TICKS / 2, "throttle", "release"],
+      [LANE_CHANGE_TICKS / 2, "brake", "press"],
+    ];
+    const start = from(TO - metres(8), 0, KERB_LANE, ending);
+    const out = drive(ending, script, LANE_CHANGE_TICKS - 1, start);
+    expect(out.car.speed).toBe(0);
+    expect(out.car.laneChange).not.toBeNull();
+    expect(out.car.place.lane).toBe(KERB_LANE);
+    expect(codesOf(out)).toEqual(["NO_SIGNAL"]);
+    const early: ScriptEntry[] = [
+      [0, "throttle", "press"],
+      [0, "laneLeft", "press"],
+      [20, "throttle", "release"],
+      [20, "brake", "press"],
+    ];
+    const held = drive(ending, early, LANE_CHANGE_TICKS / 2 - 1, start);
+    expect(held.car.speed).toBe(0);
+    expect(codesOf(held)).toEqual(["NO_SIGNAL", "BAD_STOP"]);
+  });
+
+  it("is not fined for a pull-out held up by the end of the kerb", () => {
+    const ending: Level = patchSegment(open, ROAD, {
+      kerb: [{ from: 0, to: TO, noStopping: true }],
+    });
+    const script: ScriptEntry[] = [
+      [0, "throttle", "press"],
+      [0, "laneLeft", "press"],
+    ];
+    const start = from(TO - metres(1), 0, KERB_LANE, ending);
+    let state = start;
+    let stood = false;
+    for (let n = 0; n < LANE_CHANGE_TICKS; n++) {
+      state = drive(ending, script, 1, state);
+      stood ||= n > 10 && state.car.speed === 0;
+    }
+    expect(stood).toBe(true);
+    expect(codesOf(state)).toEqual(["NO_SIGNAL"]);
+  });
+
+  it("is fined again for a car that comes back from beyond half-way without moving", () => {
+    const first = stopAt(INSIDE);
+    const script: ScriptEntry[] = [
+      [first.tick, "laneLeft", "press"],
+      [first.tick + 60, "laneRight", "press"],
+    ];
+    const back = drive(level, script, 200, first);
+    expect(back.car).toMatchObject({
+      laneChange: null,
+      place: { lane: KERB_LANE },
+    });
+    expect(codesOf(back)).toEqual(["BAD_STOP", "NO_SIGNAL", "BAD_STOP"]);
   });
 
   it("is fined where the car is stopped by the end of the kerb", () => {
