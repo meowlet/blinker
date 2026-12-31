@@ -17,7 +17,8 @@ import {
   WALKER_STYLES,
 } from "./walker-look";
 
-const ACROSS = 1.9 * WORLD_PER_M;
+export const WALKER_ACROSS_M = 1.9;
+const ACROSS = WALKER_ACROSS_M * WORLD_PER_M;
 const ALONG = [0.2, 0.5, 0.8];
 const SHAPE = sizeCm("walker-a-1");
 const DEEP = (ACROSS * SHAPE.height) / SHAPE.width;
@@ -26,7 +27,8 @@ export const WALKER_TEXTURES: readonly TextureNeed[] = WALKER_STYLES.flatMap(
   (style) =>
     WALKER_FRAMES.map((frame) => ({
       id: walkerAsset(style, frame),
-      pixelsPerMetre: (MAX_PIXELS_PER_METRE * ACROSS) / SHAPE.width,
+      pixelsPerMetre:
+        (MAX_PIXELS_PER_METRE * WALKER_ACROSS_M * 100) / SHAPE.width,
     })),
 );
 

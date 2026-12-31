@@ -23,8 +23,8 @@ import {
   type SignKind,
 } from "./sign-spots";
 
-const MIN_RADIUS_PX = 14;
-const MAX_RADIUS_PX = 20;
+export const MIN_RADIUS_PX = 14;
+export const MAX_RADIUS_PX = 20;
 const FACE = SIGN_RADIUS * 2;
 const POST_WIDTH = 2 * WORLD_PER_M;
 const LAMP_SPACING = 1.5 * WORLD_PER_M;
@@ -50,7 +50,7 @@ export type SignsView = {
   destroy(): void;
 };
 
-function drawnWidth(id: AssetId): number {
+export function drawnWidth(id: AssetId): number {
   return id === "signal-post" ? POST_WIDTH : FACE;
 }
 
