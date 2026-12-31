@@ -12,6 +12,31 @@
 
 **Ngoài phạm vi:** server chấm điểm, leaderboard, đăng nhập, chương và nhiều màn, biển SVG thật, còi, âm thanh, điện thoại, mưa (chỉ có thông số `grip`).
 
+## Tiến độ (cập nhật 2026-12-31)
+
+Nhánh `feat/core-gameplay`, chưa push. Cách làm đã chọn: **subagent**. Mỗi task một agent làm, rồi một agent khác soát (chỉ đọc), rồi sửa theo kết quả soát; xong mới sang task kế.
+
+| Task | Trạng thái | Commit |
+|---|---|---|
+| 1 | xong, đã soát | `7feba3d`, `67021ca` |
+| 2 | xong, đã soát, đã sửa theo kết quả soát; **bản sửa chưa được soát lại** | `19309e8`, `7820862`, `4d2abe9` |
+| 3–15 | chưa bắt đầu | |
+
+Khác với phần mô tả task bên dưới, cần biết trước khi làm tiếp:
+
+- Trình dựng có thêm file ngoài danh sách: `build/{geometry,arc,paths,placement,lights,check,testing}.ts`, `levels/layout.ts` (`LANE_WIDTH_MM`, `MEDIAN_WIDTH_MM`: render cần), `levels/checks/` (các luật của `validateLevel`).
+- Hình của một đoạn (`shape`) là tim đường theo chiều đi; làn `l` lệch sang phải `(có dải phân cách ? 1 m : 0) + (l + 0,5) × 3,5 m`.
+- `id` của đoạn, nút và lối nối bằng chỉ số trong mảng; `yieldTo` và `conflicts` chứa id lối nối trong cùng nút.
+- Đường một làn vào vòng xuyến ở làn ngoài (làn 1).
+- Một bản dựng thử của thị trấn (Task 11) đã qua `validateLevel`: tuyến 3443 m kể cả lối nối, N4 có 2 nhóm đèn (8/3/11 giây), N10 có 4 nhóm (4/2/18 giây).
+
+Việc để lại cho task sau:
+
+- **Task 3, 7:** `brakeDistance` là công thức liên tục. Chạy từng bước thì xe lố khoảng `speed / 2` đơn vị (0,12 m ở 50 km/h) nếu cộng vị trí trước khi giảm tốc. Chốt thứ tự trong `step` (giảm tốc rồi mới tiến) và có test xe không vượt vật cản.
+- **Task 8:** "hai xe cùng ở trên hai lối nối xung đột là va chạm" còn thô, nay `conflicts` rộng hơn (dưới 2 m). Cần xét thêm vị trí trên lối nối, và hai xe nối đuôi trên cùng một lối nối phải xét như cùng làn.
+- **Task 8, 9:** xe rẽ trái trên đường ưu tiên không có `yieldTo` với xe đi thẳng ngược chiều.
+- **Task 13:** quãng đường trên cung vòng xuyến đo theo mép trong, nên xe ở làn ngoài trông nhanh hơn thật (khoảng 17% ở bán kính 30 m). Chấp nhận, xem lại khi chơi thử.
+
 ## Ràng buộc chung
 
 - `src/game/sim/` chỉ dùng số nguyên. Không `Math.sin/cos/atan2/hypot/pow`, không `**`, không `Date`, `performance`, `Math.random`. Được dùng `Math.sqrt`, `Math.floor`, `Math.round`, `Math.trunc`, `Math.min`, `Math.max`, `Math.abs`.
