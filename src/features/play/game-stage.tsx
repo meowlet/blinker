@@ -89,10 +89,14 @@ export function GameStage() {
       <div ref={hostRef} className="stage-canvas" />
       <Hud hud={hud} paused={paused} inert={end !== null} />
       {paused && end === null ? (
-        <output className="stage-paused">
+        <output className="plate stage-paused">
           <strong>Tạm dừng</strong>
+          <i aria-hidden />
           <span>
-            Nhấn <kbd>Esc</kbd> để chạy tiếp
+            <kbd>Esc</kbd> chạy tiếp
+          </span>
+          <span>
+            <kbd>R</kbd> chơi lại
           </span>
         </output>
       ) : null}

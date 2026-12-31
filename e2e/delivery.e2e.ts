@@ -18,6 +18,13 @@ async function numberIn(locator: Locator): Promise<number> {
   return Number.parseFloat((await locator.innerText()).replace(",", "."));
 }
 
+function notice(page: Page, rule: string): Locator {
+  return page
+    .getByRole("status", { name: "Thông báo" })
+    .getByRole("paragraph")
+    .filter({ has: page.getByText(rule, { exact: true }) });
+}
+
 async function staysFor(ms: number, change: Promise<void>): Promise<void> {
   await expect(change).rejects.toThrow(`${ms}ms`);
 }
@@ -43,8 +50,34 @@ test("driving moves the speed, R restarts, and leaving the kerb with no signal c
   await page.keyboard.down("KeyW");
   await page.keyboard.press("KeyA");
   await expect(penalty).toHaveText("3");
-  await expect(page.getByText("Không xi nhan +3 giây")).toBeVisible();
+  await expect(notice(page, "Không xi nhan")).toContainText(/\+3\s*giây/);
   await page.keyboard.up("KeyW");
+
+  expect(errors).toEqual([]);
+});
+
+test("a penalty notice names the rule, says what to do instead, states the cost, then leaves", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await openGame(page);
+
+  const charged = notice(page, "Không xi nhan");
+  await expect(page.getByTestId("hud-speed")).toHaveText("0");
+  await expect(charged).toBeHidden();
+
+  await page.keyboard.down("KeyW");
+  await page.keyboard.press("KeyA");
+
+  await expect(charged).toBeVisible();
+  await expect(
+    charged.getByText("Bật xi nhan trước khi chuyển làn hoặc rẽ."),
+  ).toBeVisible();
+  await expect(charged.getByText("+3", { exact: true })).toBeVisible();
+  await expect(charged.getByText("giây", { exact: true })).toBeVisible();
+  await page.keyboard.up("KeyW");
+
+  await expect(charged).toBeHidden();
 
   expect(errors).toEqual([]);
 });
@@ -87,7 +120,9 @@ test("Space still brakes after Tab, and the keys legend never takes the keyboard
   await page.keyboard.press("Space");
 
   await expect(penalty).toHaveText("3");
-  await expect(page.getByText("Phanh gấp, hàng bị xô +3 giây")).toBeVisible();
+  await expect(notice(page, "Phanh gấp, hàng bị xô")).toContainText(
+    /\+3\s*giây/,
+  );
   await expect(
     page.getByRole("list", { name: "Phím điều khiển" }),
   ).toBeVisible();
@@ -105,7 +140,7 @@ test("Esc freezes the clock and the penalty line, and a key held through the pau
   const time = page.getByTestId("hud-time");
   const speed = page.getByTestId("hud-speed");
   const paused = page.getByText("Tạm dừng", { exact: true });
-  const flash = page.getByText("Không xi nhan +3 giây");
+  const flash = notice(page, "Không xi nhan");
   await expect(paused).toBeHidden();
 
   await page.keyboard.down("KeyW");

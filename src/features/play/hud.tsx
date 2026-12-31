@@ -1,15 +1,10 @@
 import type { Hud as HudValues } from "@/game/hud";
-import { BONUS_SECONDS, PENALTY_SECONDS } from "@/game/sim/tuning";
+import { BONUS_SECONDS } from "@/game/sim/tuning";
 
+import { DriveCluster } from "./drive-cluster";
 import { clockText } from "./format";
 import { KeysLegend } from "./keys-legend";
-import { BONUS_TEXT, PENALTY_TEXT } from "./penalty-text";
-
-const SIGNAL_TEXT: Record<HudValues["signal"], string> = {
-  off: "Xi nhan tắt",
-  left: "Xi nhan trái",
-  right: "Xi nhan phải",
-};
+import { Notices } from "./notices";
 
 export const IDLE_HUD: HudValues = {
   kmh: 0,
@@ -23,6 +18,51 @@ export const IDLE_HUD: HudValues = {
   signal: "off",
 };
 
+function Record({ hud }: { hud: HudValues }) {
+  const charged = hud.penaltySeconds > 0;
+  return (
+    <dl className="plate hud-record">
+      <div>
+        <dt>Thời gian</dt>
+        <dd>
+          <span className="num" data-testid="hud-time">
+            {clockText(hud.seconds)}
+          </span>
+        </dd>
+      </div>
+      <div>
+        <dt>Phạt</dt>
+        <dd>
+          <span
+            key={hud.penaltyCount}
+            className="num hud-chip"
+            data-tone={charged ? "charge" : "none"}
+          >
+            {charged ? <span aria-hidden>+</span> : null}
+            <span data-testid="hud-penalty">{hud.penaltySeconds}</span>
+          </span>
+          <span className="hud-unit">giây</span>
+        </dd>
+      </div>
+      {hud.lastBonus === null ? null : (
+        <div>
+          <dt>Thưởng</dt>
+          <dd>
+            <span
+              key={hud.bonusCount}
+              className="num hud-chip"
+              data-tone="credit"
+            >
+              −{hud.bonusCount * BONUS_SECONDS[hud.lastBonus]}
+            </span>
+            <span className="hud-unit">giây</span>
+          </dd>
+        </div>
+      )}
+    </dl>
+  );
+}
+
 export function Hud({
   hud,
   paused,
@@ -34,73 +74,9 @@ export function Hud({
 }) {
   return (
     <div className="hud" data-paused={paused} inert={inert}>
-      <div className="hud-panel hud-drive">
-        <span
-          className="hud-signal"
-          data-on={hud.signal === "left"}
-          aria-hidden
-        >
-          ◀
-        </span>
-        <span className="hud-speed">
-          <span className="hud-number" data-testid="hud-speed">
-            {hud.kmh}
-          </span>
-          <span className="hud-unit">km/h</span>
-        </span>
-        <span
-          className="hud-signal"
-          data-on={hud.signal === "right"}
-          aria-hidden
-        >
-          ▶
-        </span>
-        <span className="visually-hidden">{SIGNAL_TEXT[hud.signal]}</span>
-        {hud.limitKmh > 0 ? (
-          <span className="hud-limit" data-over={hud.kmh > hud.limitKmh}>
-            <span className="visually-hidden">Giới hạn </span>
-            {hud.limitKmh}
-          </span>
-        ) : null}
-      </div>
-
-      <dl className="hud-panel hud-score">
-        <div>
-          <dt>Thời gian</dt>
-          <dd className="hud-number" data-testid="hud-time">
-            {clockText(hud.seconds)}
-          </dd>
-        </div>
-        <div>
-          <dt>Phạt</dt>
-          <dd className="hud-penalty" data-on={hud.penaltySeconds > 0}>
-            +
-            <span className="hud-number" data-testid="hud-penalty">
-              {hud.penaltySeconds}
-            </span>
-            <span className="hud-unit"> giây</span>
-          </dd>
-        </div>
-      </dl>
-
-      <output className="hud-flash">
-        {hud.lastBonus === null ? null : (
-          <span
-            key={`bonus-${hud.bonusCount}`}
-            className="hud-flash-text"
-            data-bonus
-          >
-            {BONUS_TEXT[hud.lastBonus]} −{BONUS_SECONDS[hud.lastBonus]} giây
-          </span>
-        )}
-        {hud.lastPenalty === null ? null : (
-          <span key={`penalty-${hud.penaltyCount}`} className="hud-flash-text">
-            {PENALTY_TEXT[hud.lastPenalty]} +{PENALTY_SECONDS[hud.lastPenalty]}{" "}
-            giây
-          </span>
-        )}
-      </output>
-
+      <Record hud={hud} />
+      <Notices hud={hud} />
+      <DriveCluster hud={hud} />
       <KeysLegend />
     </div>
   );

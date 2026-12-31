@@ -1,0 +1,62 @@
+.plate {
+  --fill: var(--plate-white);
+  --key: var(--ink);
+  border: 2px solid var(--outline);
+  border-radius: 0.38em;
+  background: var(--fill);
+  box-shadow:
+    inset 0 0 0 2px var(--fill),
+    inset 0 0 0 3.5px var(--key);
+  color: var(--ink);
+}
+
+.plate-yellow {
+  --fill: var(--plate-yellow);
+}
+
+.plate-green {
+  --fill: var(--goal);
+}
+
+.plate-blue {
+  --fill: var(--plate-blue);
+  --key: var(--plate-white);
+  color: var(--plate-white);
+}
+
+.plate-dark {
+  --fill: var(--plate-dark);
+  --key: var(--dark-line);
+  border-color: var(--dark-line);
+  color: var(--plate-white);
+}
+
+.num {
+  font-family: var(--font-figures), "Arial Narrow", sans-serif;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums lining-nums;
+  line-height: 1;
+}
+
+kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.7em;
+  min-height: 1.45em;
+  padding: 0.05em 0.4em;
+  border: 1.5px solid var(--outline);
+  border-radius: 0.25em;
+  background: var(--plate-white);
+  color: var(--ink);
+  font:
+    600 0.85em/1.35 var(--font-figures),
+    "Arial Narrow",
+    sans-serif;
+  letter-spacing: 0.02em;
+}
+
+kbd img {
+  display: block;
+  width: 0.95em;
+  height: 0.95em;
+}

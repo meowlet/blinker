@@ -2,8 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import { BONUS_SECONDS, PENALTY_SECONDS } from "@/game/sim/tuning";
 
-import { bonusLines, clockText, penaltyLines, secondsText } from "./format";
-import { BONUS_TEXT, PENALTY_TEXT } from "./penalty-text";
+import {
+  bonusLines,
+  clockText,
+  penaltyLines,
+  secondsText,
+  tenthsText,
+} from "./format";
 
 describe("clockText", () => {
   it("pads the seconds and counts the minutes", () => {
@@ -32,19 +37,35 @@ describe("secondsText", () => {
   });
 });
 
+describe("tenthsText", () => {
+  it("writes the figure with no unit", () => {
+    expect(tenthsText(3000)).toBe("3,0");
+    expect(tenthsText(-2000)).toBe("−2,0");
+  });
+});
+
 describe("penaltyLines", () => {
   it("is empty for a clean run", () => {
     expect(penaltyLines([])).toEqual([]);
   });
 
-  it("counts a repeated penalty on one line, in order of first offence", () => {
-    expect(penaltyLines(["NO_SIGNAL", "SPEEDING", "NO_SIGNAL"])).toEqual([
-      {
-        label: `${PENALTY_TEXT.NO_SIGNAL} ×2`,
-        ms: 2 * PENALTY_SECONDS.NO_SIGNAL * 1000,
-      },
-      { label: PENALTY_TEXT.SPEEDING, ms: PENALTY_SECONDS.SPEEDING * 1000 },
+  it("counts a repeated penalty on one line", () => {
+    expect(penaltyLines(["NO_SIGNAL", "NO_SIGNAL"])).toEqual([
+      { code: "NO_SIGNAL", count: 2, ms: 2 * PENALTY_SECONDS.NO_SIGNAL * 1000 },
     ]);
+  });
+
+  it("puts the costliest line first and keeps ties in order of first offence", () => {
+    expect(
+      penaltyLines([
+        "WRONG_LANE",
+        "NO_SIGNAL",
+        "RED_LIGHT",
+        "SPEEDING",
+        "NO_SIGNAL",
+        "NO_SIGNAL",
+      ]).map(({ code }) => code),
+    ).toEqual(["RED_LIGHT", "NO_SIGNAL", "SPEEDING", "WRONG_LANE"]);
   });
 });
 
@@ -52,7 +73,8 @@ describe("bonusLines", () => {
   it("takes the seconds of each bonus off", () => {
     expect(bonusLines(["ROUNDABOUT_SIGNAL", "ROUNDABOUT_SIGNAL"])).toEqual([
       {
-        label: `${BONUS_TEXT.ROUNDABOUT_SIGNAL} ×2`,
+        code: "ROUNDABOUT_SIGNAL",
+        count: 2,
         ms: -2 * BONUS_SECONDS.ROUNDABOUT_SIGNAL * 1000,
       },
     ]);

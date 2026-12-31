@@ -1,5 +1,9 @@
 @import "./base.css";
+@import "./plate.css";
 @import "./stage.css";
 @import "./hud.css";
+@import "./hud-panels.css";
+@import "./notice.css";
 @import "./result.css";
+@import "./result-lines.css";
 @import "./parity.css";

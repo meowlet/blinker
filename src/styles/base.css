@@ -1,12 +1,34 @@
 :root {
+  --plate-white: #f2f4f8;
+  --plate-yellow: #f2c230;
+  --plate-blue: #2563c9;
+  --plate-dark: #1b2430;
+  --ink: #14171c;
+  --outline: #1b2430;
+  --amber: #ffa726;
+  --goal: #3ddc84;
+  --guide: #38bdf8;
+  --kerb: #9aa0a8;
+  --on-white-2: #48515f;
+  --on-yellow-2: #4f3d05;
+  --on-blue-2: #dde8fc;
+  --on-green-2: #0d3a22;
+  --on-dark-2: #b4bdca;
+  --dark-line: #46505f;
+  --rule: #c9cfd9;
+  --yellow-lit: #ffd34d;
+  --sign-white: #fff;
+  --sign-red: #f00a0a;
+  --edge-x: max(10px, 1.2vw);
+  --edge-y: max(10px, 1.6vh);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --blink: 0.667s;
   --color-bg: #0b0d12;
   --color-text: #f2f4f8;
   --color-danger: #ff7a7a;
-  --color-warn: #ffc94d;
   --color-good: #7be0a0;
   --color-muted: #aab2c0;
   --color-line: #ffffff40;
-  --color-panel: #0b0d12cc;
   color-scheme: dark;
 }
 
@@ -29,6 +51,11 @@ body {
   overflow: hidden;
 }
 
+::selection {
+  background: var(--plate-yellow);
+  color: var(--ink);
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -36,12 +63,4 @@ body {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-
-kbd {
-  padding: 0 0.35em;
-  border: 1px solid var(--color-line);
-  border-radius: 4px;
-  font: inherit;
-  font-size: max(12px, 0.9em);
 }
