@@ -1,4 +1,4 @@
-import type { Level, Segment } from "@/game/sim/level";
+import type { Segment } from "@/game/sim/level";
 
 import {
   innerEdgeM,
@@ -102,22 +102,6 @@ export function shapeToWorld(shape: Shape): number[] {
     flat.push(point.x, point.y);
   }
   return flat;
-}
-
-export function junctionCorners(level: Level, junctionId: number): Point[] {
-  const corners: Point[] = [];
-  for (const segment of level.segments) {
-    const ends = [
-      ...(segment.to === junctionId ? [lengthM(segment)] : []),
-      ...(segment.from === junctionId ? [0] : []),
-    ];
-    const inner = segment.ring ? LANE_WIDTH_M / 2 : 0;
-    for (const at of ends) {
-      corners.push(edgePoint(segment, at, inner));
-      corners.push(edgePoint(segment, at, outerEdgeM(segment, at)));
-    }
-  }
-  return corners;
 }
 
 function cross(o: Point, a: Point, b: Point): number {

@@ -1,86 +1,23 @@
 import { Graphics } from "pixi.js";
 
-import type { Level, Segment } from "@/game/sim/level";
+import type { Level } from "@/game/sim/level";
 
 import { LANE_WIDTH_M, pointAt } from "./geometry";
+import { junctionShape } from "./junction-shape";
+import { drawKerbBand, kerbBands } from "./kerb-bands";
 import { medianOutline, medianSpan } from "./median-shape";
 import { COLOR, WORLD_PER_M } from "./palette";
-import {
-  convexHull,
-  junctionCorners,
-  laneEndM,
-  lengthM,
-  outerEdgeM,
-  posToM,
-  ribbon,
-  shapeToWorld,
-  toWorld,
-} from "./road-shapes";
+import { islandOutline, ringLoops } from "./ring-shapes";
+import { lengthM, outerEdgeM, posToM, ribbon, toWorld } from "./road-shapes";
 
 const KERBSTONE_M = 0.5;
-const KERB_TAPER_M = 6;
 const MEDIAN_KERB_M = 0.3;
 const SHRUB_EVERY_M = 9;
 const SHRUB_RADIUS_M = 0.42;
-const ROUND = { cap: "round", join: "round" } as const;
-
-type KerbBand = {
-  marks: readonly [number, number, number, number];
-  noStopping: boolean;
-};
-
-function kerbBands(segment: Segment): KerbBand[] {
-  const end = lengthM(segment);
-  const ranges = segment.kerb.map((kerb) => ({
-    fromM: posToM(segment, kerb.from),
-    toM: posToM(segment, kerb.to),
-    noStopping: kerb.noStopping,
-  }));
-  return ranges.map(({ fromM, toM, noStopping }) => {
-    const joinsBefore = ranges.some((other) => other.toM === fromM);
-    const joinsAfter = ranges.some((other) => other.fromM === toM);
-    const lead = joinsBefore ? 0 : KERB_TAPER_M;
-    const tail = joinsAfter ? 0 : KERB_TAPER_M;
-    const before = fromM >= lead ? fromM - lead : fromM;
-    const after = toM <= end - tail ? toM + tail : toM;
-    return {
-      marks: [before, before + lead, after - tail, after],
-      noStopping,
-    };
-  });
-}
-
-function drawKerbBand(
-  target: Graphics,
-  segment: Segment,
-  band: KerbBand,
-  color: number,
-  growM: number,
-): void {
-  const [before, full, fullTo, after] = band.marks;
-  const width = (at: number) => {
-    const rise = full > before ? (at - before) / (full - before) : 1;
-    const fall = after > fullTo ? (after - at) / (after - fullTo) : 1;
-    return LANE_WIDTH_M * Math.min(1, Math.max(0, Math.min(rise, fall)));
-  };
-  const cuts = [before - growM, full, fullTo, after + growM];
-  for (let n = 1; n < cuts.length; n++) {
-    const fromM = cuts[n - 1] ?? 0;
-    const toM = cuts[n] ?? 0;
-    if (toM <= fromM) continue;
-    target
-      .poly(
-        ribbon(
-          segment,
-          fromM,
-          toM,
-          (at) => outerEdgeM(segment, at),
-          (at) => outerEdgeM(segment, at) + width(at) + growM,
-        ),
-      )
-      .fill(color);
-  }
-}
+const ISLAND_OVERLAP_M = 3;
+const ISLAND_SHRUBS = 12;
+const ISLAND_SHRUB_INSET_M = 5;
+const ISLAND_SHRUB_RADIUS_M = 1.2;
 
 function drawFootprint(
   level: Level,
@@ -88,7 +25,6 @@ function drawFootprint(
   color: number,
   growM: number,
 ): void {
-  const lane = LANE_WIDTH_M * WORLD_PER_M;
   const grow = growM * WORLD_PER_M;
   for (const segment of level.segments) {
     const end = lengthM(segment);
@@ -107,21 +43,44 @@ function drawFootprint(
       drawKerbBand(target, segment, band, color, growM);
   }
   for (const junction of level.junctions) {
-    const hull = convexHull(junctionCorners(level, junction.id));
-    if (hull.length >= 6) {
-      target.poly(hull).fill(color);
-      if (grow > 0)
-        target.poly(hull).stroke({ width: grow * 2, color, join: "round" });
-    }
-    for (const connector of junction.connectors) {
-      const from = level.segments[connector.from];
-      if (from && laneEndM(from, connector.fromLane) < lengthM(from)) continue;
-      const path = shapeToWorld(connector.shape);
-      if (connector.turn === "uturn") target.poly(path).fill(color);
-      target
-        .poly(path, false)
-        .stroke({ width: lane + grow * 2, color, ...ROUND });
-    }
+    const { outline } = junctionShape(level, junction.id);
+    if (outline.length < 6) continue;
+    target.poly(outline).fill(color);
+    if (grow > 0)
+      target.poly(outline).stroke({ width: grow * 2, color, join: "round" });
+  }
+}
+
+function drawIslands(level: Level, target: Graphics): void {
+  for (const loop of ringLoops(level)) {
+    const rim = islandOutline(loop);
+    const flat = rim.map(toWorld).flatMap((point) => [point.x, point.y]);
+    if (flat.length < 6) continue;
+    target
+      .poly(flat)
+      .fill(COLOR.median)
+      .poly(flat)
+      .stroke({
+        width: ISLAND_OVERLAP_M * WORLD_PER_M,
+        color: COLOR.median,
+        join: "round",
+      });
+    const centre = {
+      x: rim.reduce((sum, point) => sum + point.x, 0) / rim.length,
+      y: rim.reduce((sum, point) => sum + point.y, 0) / rim.length,
+    };
+    const every = Math.max(1, Math.round(rim.length / ISLAND_SHRUBS));
+    rim.forEach((point, n) => {
+      if (n % every !== 0) return;
+      const reach = Math.hypot(point.x - centre.x, point.y - centre.y);
+      const pull = Math.max(0, 1 - ISLAND_SHRUB_INSET_M / reach);
+      const at = toWorld({
+        x: centre.x + (point.x - centre.x) * pull,
+        y: centre.y + (point.y - centre.y) * pull,
+      });
+      target.circle(at.x, at.y, ISLAND_SHRUB_RADIUS_M * WORLD_PER_M);
+    });
+    target.fill(COLOR.medianShade);
   }
 }
 
@@ -172,6 +131,7 @@ function drawGoal(level: Level, target: Graphics): void {
 
 export function createRoadsView(level: Level): Graphics {
   const roads = new Graphics();
+  drawIslands(level, roads);
   drawFootprint(level, roads, COLOR.kerbstone, KERBSTONE_M);
   drawFootprint(level, roads, COLOR.asphalt, 0);
   drawKerbLanes(level, roads);
