@@ -36,6 +36,11 @@ import {
 } from "./stop-lines";
 
 const CROSSING_CLEAR_M = 0.5;
+const FAST_ROAD_MKMH = 80_000;
+
+function isFastRoad(segment: Segment): boolean {
+  return segment.limits.some((limit) => limit.mkmh >= FAST_ROAD_MKMH);
+}
 
 function solidsOf(segment: Segment, boundary: number): Span[] {
   return segment.solid
@@ -83,10 +88,11 @@ function drawLaneLines(level: Level, target: Graphics, segment: Segment) {
     segment.oppositeId === null
       ? undefined
       : level.segments[segment.oppositeId];
-  if (!opposite || segment.median) {
-    for (const span of without({ fromM: 0, toM: end }, gaps))
-      solidLine(target, segment, span, inner + EDGE_INSET_M, EDGE);
-  } else if (segment.id < opposite.id)
+  if (!opposite) {
+    if (isFastRoad(segment))
+      for (const span of without({ fromM: 0, toM: end }, gaps))
+        solidLine(target, segment, span, inner + EDGE_INSET_M, EDGE);
+  } else if (!segment.median && segment.id < opposite.id)
     mixedLine(
       target,
       segment,
@@ -106,7 +112,9 @@ function drawEdge(
   segment: Segment,
   trims: ReadonlyMap<string, number>,
 ): void {
+  const boundary: Offset = (at) => outerEdgeM(segment, at);
   const edge: Offset = (at) => outerEdgeM(segment, at) - EDGE_INSET_M;
+  const fast = isFastRoad(segment);
   const kerbs = segment.kerb.map((kerb) => ({
     fromM: posToM(segment, kerb.from),
     toM: posToM(segment, kerb.to),
@@ -121,10 +129,11 @@ function drawEdge(
       const kerb = kerbs.find(
         (k) => k.fromM <= piece.fromM && piece.toM <= k.toM,
       );
-      if (!kerb) solidLine(target, segment, piece, edge, EDGE);
-      else if (kerb.noStopping)
-        solidLine(target, segment, piece, edge, NO_STOPPING);
-      else dashedLine(target, segment, piece, edge, EDGE);
+      if (!kerb) {
+        if (fast) solidLine(target, segment, piece, edge, EDGE);
+      } else if (kerb.noStopping)
+        solidLine(target, segment, piece, boundary, NO_STOPPING);
+      else dashedLine(target, segment, piece, boundary, EDGE);
     }
 }
 
@@ -134,13 +143,14 @@ function flat(points: readonly Point[]): number[] {
 
 function drawRingNodes(level: Level, target: Graphics): void {
   const inward = -(LANE_WIDTH_M / 2 - EDGE_INSET_M);
+  const fastRing = level.segments.some((s) => s.ring && isFastRoad(s));
   for (const junction of level.junctions) {
     for (const divider of ringDividers(level, junction))
       for (const dash of dashes({ fromM: 0, toM: shapeLengthM(divider) }))
         target
           .poly(flat(alongShape(divider, dash.fromM, dash.toM)), false)
           .stroke({ width: DIVIDER_M * WORLD_PER_M, color: COLOR.line });
-    for (const lane of ringInnerLanes(level, junction))
+    for (const lane of ringInnerLanes(level, junction).filter(() => fastRing))
       target
         .poly(
           flat(

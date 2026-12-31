@@ -3,7 +3,7 @@ import type { Graphics } from "pixi.js";
 import type { Level, Segment } from "@/game/sim/level";
 
 import { innerEdgeM } from "./geometry";
-import { CENTRE_LINE_M, EDGE_INSET_M } from "./line-strokes";
+import { CENTRE_LINE_M } from "./line-strokes";
 import { COLOR } from "./palette";
 import { lengthM, outerEdgeM, posToM, ribbon } from "./road-shapes";
 
@@ -34,9 +34,9 @@ export function drawStopLine(level: Level, target: Graphics, segment: Segment) {
   const end = lengthM(segment);
   const from =
     segment.oppositeId === null || segment.median
-      ? innerEdgeM(segment) + EDGE_INSET_M
+      ? innerEdgeM(segment)
       : CENTRE_LINE_M / 2;
-  const to = outerEdgeM(segment, end) - EDGE_INSET_M;
+  const to = outerEdgeM(segment, end);
   const along = [end - STOP_LINE_M, end] as const;
   if (kind === "stop") {
     target.poly(ribbon(segment, ...along, from, to)).fill(COLOR.line);
