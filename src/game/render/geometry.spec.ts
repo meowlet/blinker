@@ -71,7 +71,7 @@ describe("carPose", () => {
   it("starts the car on the kerb of the depot road, heading north", () => {
     const pose = carPose(town, initialState(town).car);
     expect(pose.x).toBeCloseTo(5.25);
-    expect(pose.y).toBeCloseTo(-268);
+    expect(pose.y).toBeCloseTo(-108);
     expect(pose.heading).toBeCloseTo(Math.PI / 2);
   });
 
@@ -119,8 +119,8 @@ describe("carPose", () => {
       place: { kind: "segment", id: 18, lane: 0, pos: bend.length },
     };
     const pose = carPose(town, car);
-    expect(pose.y).toBeCloseTo(262, 1);
-    expect(pose.x).toBeCloseTo(200 - 1.75, 1);
+    expect(pose.y).toBeCloseTo(72, 1);
+    expect(pose.x).toBeCloseTo(-25 - 1.75, 1);
   });
 });
 

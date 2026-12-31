@@ -134,6 +134,14 @@ Cần kiểm tra bằng văn bản luật trước khi code thành lỗi phạt:
 - [ ] Nhường đường khi rẽ trái, trong vòng xuyến và cho người đi bộ.
 - [ ] Giờ và đoạn đường cấm bóp còi.
 
+Đã kiểm tra (2027-01-01) — tốc độ tối đa, dùng cho giới hạn của thị trấn thử:
+
+- Văn bản: **Thông tư 38/2024/TT-BGTVT**, hiệu lực từ 2025-01-01, thay Thông tư 31/2019/TT-BGTVT. Đọc qua bản đăng trên luatvietnam.vn; **chưa đọc bản gốc trên cổng văn bản nhà nước**. Thông tư 09/2025/TT-BXD có sửa thông tư này (theo kết quả tìm kiếm chỉ đổi tên bộ, chưa so từng chữ); bản hợp nhất 74/2026/VBHN-TT-BXD chưa đối chiếu.
+- Điều 6, Bảng 1 — trong khu đông dân cư, xe cơ giới (trừ xe ở Điều 7, 8): **60 km/h** trên đường đôi và đường một chiều có từ hai làn xe cơ giới trở lên; **50 km/h** trên đường hai chiều và đường một chiều có một làn xe cơ giới.
+- Điều 6, Bảng 2 — ngoài khu đông dân cư, đường đôi / đường hai chiều: ô tô con, ô tô tới 28 chỗ (trừ xe buýt), xe tải tới 3,5 tấn **90 / 80 km/h**; ô tô trên 28 chỗ, xe tải trên 3,5 tấn 80 / 70; xe buýt, đầu kéo sơ mi rơ moóc, mô tô, ô tô chuyên dùng 70 / 60; ô tô kéo rơ moóc, xe bồn, xe trộn 60 / 50.
+- Điều 7: xe máy chuyên dùng, xe gắn máy 40 km/h.
+- Áp vào thị trấn thử (xe giao hàng là ô tô tải nhẹ): đại lộ và đường giao hàng có dải phân cách, trong khu dân cư → 60 km/h; quốc lộ hai chiều ngoài khu dân cư → 80 km/h; các đường hai chiều còn lại trong khu dân cư giữ 50 km/h hoặc thấp hơn theo biển.
+
 ## 11. Câu hỏi còn mở
 
 - Có hay nhầm A/D với ← → không? Nếu có thì cân nhắc gộp phím lại.
@@ -148,6 +156,15 @@ Ghi sau khi canh lại giờ xe của thị trấn thử (2026-12-31). Đây là
 - Vượt đèn đỏ tăng từ +20 lên **+30 giây** (2027-01-01, chờ chủ dự án duyệt). Với +20 giây, vượt một đèn đỏ để bắt kịp pha xanh trước ở trạm 10 có lợi khi đường vắng (300,77 so với 305,25 giây). Màn nào có chu kỳ đèn không ngắn hơn mức phạt này thì bị từ chối khi kiểm tra màn.
 - Người đi bộ ở trạm 1 nay sang đường đúng lúc xe chạy 40 km/h tới nơi (giây 12 tới 21). Chạy thẳng vào là hủy đơn ở giây 16, trước khi người chơi kịp học gì khác: cần báo trước rõ hơn.
 - Xe tải trên quốc lộ chạy 40 km/h (không còn 30), nếu không thì bám sau nó hết khúc cua là quá hạn giao.
+
+Ghi sau khi rút ngắn thị trấn thử (2027-01-01, kết quả chạy máy, chờ chủ dự án duyệt). Các số 360 giây, 333,25 giây và "giây 12 tới 21" ở trên là của bản đồ cũ.
+
+- Tuyến còn khoảng **1,2 km** (trước 3,1 km). Giới hạn: đại lộ 60, quốc lộ 80, đường giao hàng 60 km/h; các đường khác giữ nguyên.
+- Đường vắng: lượt đúng luật do máy lái mất **126,7 giây**, không lỗi. Có xe khác: **152,4 giây**, không lỗi, ba sao.
+- Hạn giao **190 giây** = lượt đúng luật có xe (152,4) + chu kỳ đèn dài nhất (26) + 10, làm tròn lên bội số của 10.
+- Đèn ở trạm 4: xanh 6 giây, vàng 3,5 giây. Đèn ở trạm 10: xanh 3 giây, vàng 3,5 giây, chu kỳ 26 giây. Vàng dài 3,5 giây vì lối vào 60 km/h cần 186 tick để dừng kịp.
+- Vạch đi bộ ở trạm 1 cách đầu đường 75 m; lượt đúng luật đứng chờ người đi bộ ở đó khoảng 2,6 giây.
+- Ở trạm 10 mỗi pha xanh chỉ kịp cho một hoặc hai xe qua. Vì thế lịch xe hiện **không còn xe cắt ngang đúng lúc người chơi tới trạm 9**: nếu có, lượt đúng luật lỡ thêm một chu kỳ (178,4 giây). Tình huống nhường ở trạm 9 chờ lịch xe mới.
 
 ## 12. Ghi chú về bản thử
 
@@ -203,21 +220,21 @@ Giữ nguyên, chờ chơi thử: A/D tách khỏi ← →, thả W thì chạy 
 
 ### 13.3. Thị trấn thử
 
-Một bản đồ để dựng và kiểm core gameplay: vòng khép kín khoảng 3,1 km, từ kho tới điểm giao qua 11 trạm.
+Một bản đồ để dựng và kiểm core gameplay: vòng khép kín khoảng 1,2 km (trước 2027-01-01: 3,1 km), từ kho tới điểm giao qua 11 trạm.
 
 | Trạm | Đoạn đường | Tình huống | Lỗi kiểm được |
 |---|---|---|---|
 | 1 | Rời lề ở kho, đường dân cư 40 km/h, vạch đi bộ | Xuất phát, giữ tốc độ, nhường người đi bộ | Quá tốc độ, không nhường |
 | 2 | Ngã ba không có đường thẳng; một nhánh là đường cấm | Bắt buộc chọn lối ra | Vào đường cấm |
-| 3 | Đại lộ 2 làn mỗi chiều, 50 km/h, xe buýt chạy chậm | Xi nhan, chuyển làn, hủy chuyển làn | Không xi nhan, xi nhan trễ, xi nhan sai bên |
+| 3 | Đại lộ 2 làn mỗi chiều, 60 km/h, xe buýt chạy chậm | Xi nhan, chuyển làn, hủy chuyển làn | Không xi nhan, xi nhan trễ, xi nhan sai bên |
 | 4 | Ngã tư đèn, mũi tên làn, vạch liền; phải rẽ trái | Vào đúng làn sớm, dừng đèn | Sai làn, đè vạch liền, đèn vàng, đèn đỏ |
 | 5 | Hai làn nhập còn một | Nhập làn trước khi hết | Bị dừng cuối làn |
 | 6 | Vòng xuyến 2 làn, 4 lối; ra lối thứ ba | Nhường xe trong vòng, đổi làn, ra đúng lối | Lỡ lối, không nhường |
-| 7 | Quốc lộ 1 làn mỗi chiều, 60 km/h, xe tải chậm, vạch đứt rồi vạch liền | Vượt bằng làn ngược chiều | Vượt ở vạch liền, va xe ngược chiều |
+| 7 | Quốc lộ 1 làn mỗi chiều, 80 km/h, xe tải chậm, vạch đứt rồi vạch liền | Vượt bằng làn ngược chiều | Vượt ở vạch liền, va xe ngược chiều |
 | 8 | Khúc cua có biển giảm tốc | Giảm tốc trước cua | Hàng xô |
 | 9 | Ngã ba không đèn, biển nhường đường | Nhường xe trên đường ưu tiên | Không nhường |
 | 10 | Ngã năm có đèn | Chọn đúng một trong bốn lối ra | Xi nhan một bên, đi bên kia |
-| 11 | Đường có dải phân cách, điểm giao bên kia; đoạn đầu cấm dừng đỗ | Quay đầu, tấp lề đúng chỗ | Dừng đỗ sai |
+| 11 | Đường có dải phân cách, 60 km/h, điểm giao bên kia; đoạn đầu cấm dừng đỗ | Quay đầu, tấp lề đúng chỗ | Dừng đỗ sai |
 
 - **Chọn sai lối ra thì đi tiếp được** (đề xuất): mỗi lối sai là một đường cụt dài 150 m, cuối đường có chỗ quay đầu để trở lại đúng nút đó. Sai thì chỉ mất thời gian.
 - Có vạch dẫn đường kiểu GPS cho tuyến nên đi.

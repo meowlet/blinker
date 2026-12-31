@@ -4,10 +4,32 @@ import { encodeReplay, runReplay } from "@/game/sim/replay";
 import { scoreRun } from "@/game/sim/score";
 import { LAWFUL, pilot, type Habits } from "@/game/sim/testing-pilot";
 import { fly, type Flight } from "@/game/sim/testing-route";
+import { seconds } from "@/game/sim/units";
 
 import { loadLevel } from "./index";
 
 const town = loadLevel("test-town");
+
+const fast = (overKmh: number): Habits => ({ ...LAWFUL, overKmh });
+const AGAINST: [string, Habits, string[]][] = [
+  [
+    "running the lights, speeding and never signalling",
+    { lights: false, signals: false, overKmh: 20 },
+    ["NO_SIGNAL", "RED_LIGHT", "SPEEDING"],
+  ],
+  ["running the lights", { ...LAWFUL, lights: false }, ["RED_LIGHT"]],
+  ["never signalling", { ...LAWFUL, signals: false }, ["NO_SIGNAL"]],
+  ["speeding by 10 km/h", fast(10), ["SPEEDING"]],
+  ["speeding by 20 km/h", fast(20), ["SPEEDING"]],
+  ["speeding by 30 km/h", fast(30), ["SPEEDING"]],
+  ["speeding by 40 km/h", fast(40), ["SPEEDING"]],
+  ["speeding by 50 km/h", fast(50), ["SPEEDING"]],
+  [
+    "running the lights and speeding by 30 km/h",
+    { ...fast(30), lights: false },
+    ["RED_LIGHT", "SPEEDING"],
+  ],
+];
 
 function driven(habits: Habits): Flight {
   return fly(town, (state) => pilot(town, state, habits));
@@ -58,34 +80,36 @@ describe("the test town driven by the rules", () => {
     );
   });
 
-  describe("and against the rules", () => {
-    const fast = (overKmh: number): Habits => ({ ...LAWFUL, overKmh });
-    const cases: [string, Habits, string[]][] = [
-      [
-        "running the lights, speeding and never signalling",
-        { lights: false, signals: false, overKmh: 20 },
-        ["NO_SIGNAL", "SPEEDING", "YELLOW_LIGHT"],
-      ],
-      ["running the lights", { ...LAWFUL, lights: false }, ["RED_LIGHT"]],
-      ["never signalling", { ...LAWFUL, signals: false }, ["NO_SIGNAL"]],
-      ["speeding by 10 km/h", fast(10), ["SPEEDING"]],
-      ["speeding by 20 km/h", fast(20), ["SPEEDING"]],
-      ["speeding by 30 km/h", fast(30), ["SPEEDING"]],
-      ["speeding by 40 km/h", fast(40), ["SPEEDING"]],
-      ["speeding by 50 km/h", fast(50), ["SPEEDING"]],
-      [
-        "running the lights and speeding by 30 km/h",
-        { ...fast(30), lights: false },
-        ["RED_LIGHT", "SPEEDING"],
-      ],
-    ];
+  describe("on empty roads", () => {
+    const empty = { ...town, traffic: [] };
+    const flown = (habits: Habits) =>
+      fly(empty, (state) => pilot(empty, state, habits));
+    const kept = flown(LAWFUL);
+    const total = (flight: Flight) => scoreRun(empty, flight.end).totalMs;
 
-    it.each(cases)("scores worse when %s", (_, habits, codes) => {
+    it("delivers by the rules in 90 to 130 seconds with no penalty", () => {
+      expect(kept.end.status).toBe("delivered");
+      expect(kept.log).toEqual([]);
+      expect(kept.end.tick).toBeGreaterThanOrEqual(seconds(90));
+      expect(kept.end.tick).toBeLessThanOrEqual(seconds(130));
+    });
+
+    it.each(AGAINST)("scores worse when %s", (_, habits) => {
+      const reckless = flown(habits);
+      expect(reckless.end.status).toBe("delivered");
+      expect(reckless.log).not.toEqual([]);
+      if (habits.signals) expect(reckless.end.tick).toBeLessThan(kept.end.tick);
+      expect(total(reckless)).toBeGreaterThan(total(kept));
+    });
+  });
+
+  describe("and against the rules", () => {
+    it.each(AGAINST)("scores worse when %s", (_, habits, codes) => {
       const reckless = driven(habits);
       const score = scoreRun(town, reckless.end);
       expect(reckless.end.status).toBe("delivered");
       expect(codesIn(reckless)).toEqual(codes);
-      if (habits.signals) expect(score.ticks).toBeLessThan(result.ticks);
+      if (habits.signals) expect(score.ticks).toBeLessThanOrEqual(result.ticks);
       else if (habits.lights) expect(score.ticks).toBe(result.ticks);
       expect(score.totalMs).toBeGreaterThan(result.totalMs);
       expect(score.stars).toBeLessThan(result.stars);

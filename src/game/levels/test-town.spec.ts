@@ -95,9 +95,9 @@ describe("the test town", () => {
     expect(town).toEqual(buildLevel(testTownSource));
   });
 
-  it("has a route of about three kilometres", () => {
-    expect(routeLengthM(town, town.guide)).toBeGreaterThan(2_900);
-    expect(routeLengthM(town, town.guide)).toBeLessThan(3_600);
+  it("has a route of about 1.2 kilometres", () => {
+    expect(routeLengthM(town, town.guide)).toBeGreaterThan(1_100);
+    expect(routeLengthM(town, town.guide)).toBeLessThan(1_400);
   });
 
   it("follows the guide through every station to the goal", () => {
@@ -135,10 +135,10 @@ describe("the test town", () => {
     const states = run(
       [
         [0, "signalLeft", "press"],
-        [70, "laneLeft", "press"],
-        [70, "throttle", "press"],
-        [200, "exitRight", "press"],
-        [200, "signalRight", "press"],
+        [500, "laneLeft", "press"],
+        [500, "throttle", "press"],
+        [640, "exitRight", "press"],
+        [640, "signalRight", "press"],
       ],
       3_000,
     );

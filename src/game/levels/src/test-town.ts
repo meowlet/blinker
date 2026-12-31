@@ -17,41 +17,46 @@ function road(
 }
 
 const NODES: NodeSource[] = [
-  turnaround("S0", 0, -300),
+  turnaround("S0", 0, -140),
   { id: "N2", at: [0, 0], control: "none" },
-  turnaround("W2", -80, 0),
-  { id: "N4", at: [700, 0], control: "lights" },
-  turnaround("E4", 850, 0),
-  turnaround("S4", 700, -150),
-  { id: "N6", at: [700, 500], control: "roundabout", radiusM: 30 },
-  turnaround("E6", 870, 500),
-  turnaround("N6x", 700, 670),
-  { id: "C8", at: [250, 500], control: "none" },
+  turnaround("W2", -60, 0),
+  {
+    id: "N4",
+    at: [230, 0],
+    control: "lights",
+    lightSeconds: { green: 6, yellow: 3.5 },
+  },
+  turnaround("E4", 305, 0),
+  turnaround("S4", 230, -75),
+  { id: "N6", at: [230, 165], control: "roundabout", radiusM: 30 },
+  turnaround("E6", 315, 165),
+  turnaround("N6x", 230, 250),
+  { id: "C8", at: [25, 165], control: "none" },
   {
     id: "N9",
-    at: [200, 250],
+    at: [-25, 60],
     control: "priority",
     priorityRoad: ["major-e", "major-w"],
   },
-  turnaround("E9", 350, 250),
+  turnaround("E9", 50, 60),
   {
     id: "N10",
-    at: [-100, 250],
+    at: [-130, 60],
     control: "lights",
-    lightSeconds: { green: 3, yellow: 3 },
+    lightSeconds: { green: 3, yellow: 3.5 },
   },
-  turnaround("X10a", -250, 250),
-  turnaround("X10b", -206, 356),
-  turnaround("X10c", -206, 144),
-  turnaround("N11", -100, -200),
+  turnaround("X10a", -205, 60),
+  turnaround("X10b", -183, 113),
+  turnaround("X10c", -183, 7),
+  turnaround("N11", -130, -44),
 ];
 
 const ROADS: RoadSource[] = [
   road("depot", "S0", "N2", 40, {
-    kerbM: [{ direction: "forward", from: 0, to: 60 }],
+    kerbM: [{ direction: "forward", from: 0, to: 45 }],
   }),
   road("no-entry", "N2", "W2", 40, { noEntryFrom: "from" }),
-  road("avenue", "N2", "N4", 50, {
+  road("avenue", "N2", "N4", 60, {
     lanes: [2, 2],
     median: true,
     laneArrows: {
@@ -65,11 +70,11 @@ const ROADS: RoadSource[] = [
   road("south4", "N4", "S4", 50),
   road("merge", "N4", "N6", 50, {
     lanes: [2, 1],
-    laneEnd: { direction: "forward", lane: 1, atM: 200 },
+    laneEnd: { direction: "forward", lane: 1, atM: 60 },
   }),
   road("east6", "N6", "E6", 50),
   road("north6", "N6", "N6x", 50),
-  road("highway", "N6", "C8", 60, { centreSolidM: [[250, 450]] }),
+  road("highway", "N6", "C8", 80, { centreSolidM: [[90, 156]] }),
   road("bend", "C8", "N9", 40, {
     arc: { radiusM: 50, side: "left", safeKmh: 30 },
   }),
@@ -78,18 +83,18 @@ const ROADS: RoadSource[] = [
   road("x10a", "N10", "X10a", 40),
   road("x10b", "N10", "X10b", 40),
   road("x10c", "N10", "X10c", 40),
-  road("delivery", "N10", "N11", 40, {
+  road("delivery", "N10", "N11", 60, {
     lanes: [2, 2],
     median: true,
     kerbM: [
-      { direction: "backward", from: 0, to: 80, noStopping: true },
-      { direction: "backward", from: 80, to: 200 },
+      { direction: "backward", from: 0, to: 20, noStopping: true },
+      { direction: "backward", from: 20, to: 70 },
     ],
   }),
 ];
 
 const BUS: Spawn = {
-  atSecond: 32,
+  atSecond: 17,
   road: "avenue",
   direction: "forward",
   lane: 1,
@@ -99,26 +104,26 @@ const BUS: Spawn = {
 };
 
 const TURNING_BACK: Spawn = {
-  atSecond: 50,
+  atSecond: 21,
   road: "avenue",
   direction: "forward",
   lane: 0,
-  atM: 300,
+  atM: 100,
   kmh: 50,
   exits: [0, 1],
 };
 
 const TRUCK: Spawn = {
-  atSecond: 149,
+  atSecond: 79,
   road: "highway",
   direction: "forward",
   lane: 0,
-  atM: 60,
+  atM: 30,
   kmh: 40,
   exits: [1, 1],
 };
 
-const ONCOMING: Spawn[] = [102, 170, 178].map((atSecond) => ({
+const ONCOMING: Spawn[] = [43, 82, 88].map((atSecond) => ({
   atSecond,
   road: "highway",
   direction: "backward",
@@ -129,8 +134,8 @@ const ONCOMING: Spawn[] = [102, 170, 178].map((atSecond) => ({
 }));
 
 const CROSSING_EVERY_S = 12;
-const CROSSING_FROM_S = 90;
-const CROSSING_UNTIL_S = 246;
+const CROSSING_FROM_S = 48;
+const CROSSING_UNTIL_S = 132;
 
 const CROSSING: Spawn[] = Array.from(
   {
@@ -150,22 +155,22 @@ const CROSSING: Spawn[] = Array.from(
 
 export const testTownSource: LevelSource = {
   id: "test-town",
-  parSeconds: 360,
+  parSeconds: 190,
   nodes: NODES,
   roads: ROADS,
   crossings: [
     {
       road: "depot",
-      atM: 180,
+      atM: 75,
       widthM: 4,
       periodS: 20,
-      offsetS: 12,
+      offsetS: 3,
       waitS: 3,
       crossS: 6,
     },
   ],
   traffic: [BUS, TRUCK, ...ONCOMING, ...CROSSING, TURNING_BACK],
   start: { road: "depot", direction: "forward", atM: 20 },
-  goal: { road: "delivery", direction: "backward", fromM: 100, toM: 140 },
+  goal: { road: "delivery", direction: "backward", fromM: 25, toM: 60 },
   guide: ["depot", "avenue", "merge", "highway", "bend", "major-w", "delivery"],
 };
