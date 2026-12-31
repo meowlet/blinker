@@ -31,6 +31,122 @@ export type GameEvents = {
   onEnd(result: RunResult, replay: Replay): void;
 };
 
+type Release = { beforeApp: (() => void)[]; afterApp: (() => void)[] };
+
+function start(
+  app: Application,
+  host: HTMLElement,
+  level: Level,
+  events: GameEvents,
+  release: Release,
+): () => void {
+  host.appendChild(app.canvas);
+
+  const observer = new ResizeObserver(() => app.queueResize());
+  observer.observe(host);
+  release.beforeApp.push(() => observer.disconnect());
+
+  const font = installLabelFont();
+  release.afterApp.push(() => font.destroy());
+  const world = createWorldView(level, font.family);
+  release.afterApp.push(() => world.destroy());
+  const guide = createGuideView(level, font.family);
+  const vehicles = createVehiclesView(font.family);
+  release.afterApp.push(() => vehicles.destroy());
+  const scene = new Container({ isRenderGroup: true });
+  scene.addChild(
+    world.roads,
+    guide.route,
+    world.markings,
+    guide.root,
+    vehicles.root,
+    world.signs,
+  );
+  app.stage.addChild(scene, vehicles.speedLabel);
+
+  const camera = createCamera(scene);
+  const recorder = createRecorder();
+  const clock = createFixedStep(TICKS_PER_SECOND);
+  let state = initialState(level);
+  let previous = state;
+  let shown: Hud | null = null;
+  let paused = false;
+  let blend = 1;
+
+  function advance(): void {
+    previous = state;
+    if (state.status !== "running") return;
+    state = step(level, state, recorder.drain(state.tick));
+    if (state.status !== "running")
+      events.onEnd(
+        scoreRun(level, state),
+        encodeReplay(level.id, recorder.recorded()),
+      );
+  }
+
+  function draw(deltaMs: number, cut: boolean): void {
+    const pose = blendPoses(
+      carPose(level, previous.car),
+      carPose(level, state.car),
+      blend,
+    );
+    if (cut) camera.snap(pose);
+    else camera.follow(pose, deltaMs);
+    world.setUpright(-camera.rotation);
+    world.drawLights(state.tick);
+    guide.draw(state.car, camera.rotation);
+    vehicles.draw(level, previous, state, blend, pose, camera);
+    const hud = hudOf(level, state);
+    if (shown === null || !sameHud(shown, hud)) {
+      shown = hud;
+      events.onHud(hud);
+    }
+  }
+
+  const frame = (ticker: Ticker) => {
+    blend = clock.advance(ticker.deltaMS, advance);
+    draw(ticker.deltaMS, false);
+  };
+
+  function setPaused(next: boolean): void {
+    if (paused === next) return;
+    paused = next;
+    if (paused) {
+      recorder.releaseAll();
+      app.ticker.stop();
+    } else app.ticker.start();
+  }
+
+  const layout = (width: number, height: number) => {
+    camera.resize(width, height);
+    draw(0, false);
+    if (paused) app.render();
+  };
+  camera.resize(app.screen.width, app.screen.height);
+  draw(0, true);
+  app.renderer.on("resize", layout);
+  release.beforeApp.push(() => app.renderer.off("resize", layout));
+  app.ticker.add(frame);
+  release.beforeApp.push(() => app.ticker.remove(frame));
+
+  const restart = () => {
+    state = initialState(level);
+    previous = state;
+    blend = 1;
+    recorder.reset();
+    draw(0, true);
+    setPaused(false);
+  };
+  release.beforeApp.push(
+    bindKeyboard(recorder, {
+      onRestart: restart,
+      onPause: () => setPaused(!paused),
+      acceptsPresses: () => !paused,
+    }),
+  );
+  return restart;
+}
+
 export async function createGame(
   host: HTMLElement,
   level: Level,
@@ -44,109 +160,30 @@ export async function createGame(
     autoDensity: true,
     resolution: window.devicePixelRatio,
   });
-  host.appendChild(app.canvas);
 
-  const observer = new ResizeObserver(() => app.queueResize());
-  observer.observe(host);
-
-  const font = installLabelFont();
-  const world = createWorldView(level, font.family);
-  const guide = createGuideView(level, font.family);
-  const vehicles = createVehiclesView(font.family);
-  const scene = new Container({ isRenderGroup: true });
-  scene.addChild(world.ground, guide.root, vehicles.root, world.signs);
-  app.stage.addChild(scene, vehicles.speedLabel);
-
-  const camera = createCamera(scene);
-  const recorder = createRecorder();
-  const clock = createFixedStep(TICKS_PER_SECOND);
-  let state = initialState(level);
-  let previous = state;
-  let shown: Hud | null = null;
-  let paused = false;
-
-  function advance(): void {
-    if (state.status !== "running") {
-      previous = state;
-      return;
-    }
-    previous = state;
-    state = step(level, state, recorder.drain(state.tick));
-    if (state.status !== "running")
-      events.onEnd(
-        scoreRun(level, state),
-        encodeReplay(level.id, recorder.recorded()),
-      );
-  }
-
-  function draw(blend: number, deltaMs: number, cut: boolean): void {
-    const pose = blendPoses(
-      carPose(level, previous.car),
-      carPose(level, state.car),
-      blend,
+  const release: Release = { beforeApp: [], afterApp: [] };
+  let destroyed = false;
+  function destroy(): void {
+    if (destroyed) return;
+    destroyed = true;
+    for (const free of release.beforeApp) free();
+    app.destroy(
+      { removeView: true, releaseGlobalResources: true },
+      { children: true },
     );
-    if (cut) camera.snap(pose);
-    else camera.follow(pose, deltaMs);
-    world.setUpright(-camera.rotation);
-    guide.draw(state.car, camera.rotation);
-    vehicles.draw(level, state, pose, camera);
-    const hud = hudOf(level, state);
-    if (shown === null || !sameHud(shown, hud)) {
-      shown = hud;
-      events.onHud(hud);
-    }
+    for (const free of release.afterApp.toReversed()) free();
   }
 
-  const frame = (ticker: Ticker) => {
-    draw(clock.advance(ticker.deltaMS, advance), ticker.deltaMS, false);
-  };
-
-  function setPaused(next: boolean): void {
-    if (paused === next) return;
-    paused = next;
-    if (paused) {
-      recorder.releaseAll();
-      app.ticker.stop();
-    } else app.ticker.start();
+  try {
+    const restart = start(app, host, level, events, release);
+    return {
+      restart() {
+        if (!destroyed) restart();
+      },
+      destroy,
+    };
+  } catch (error) {
+    destroy();
+    throw error;
   }
-
-  function restart(): void {
-    state = initialState(level);
-    previous = state;
-    recorder.reset();
-    draw(1, 0, true);
-    setPaused(false);
-  }
-
-  const layout = (width: number, height: number) => {
-    camera.resize(width, height);
-    draw(1, 0, true);
-    if (paused) app.render();
-  };
-  layout(app.screen.width, app.screen.height);
-  app.renderer.on("resize", layout);
-  app.ticker.add(frame);
-
-  const unbindKeyboard = bindKeyboard(recorder, {
-    onRestart: restart,
-    onPause: () => setPaused(!paused),
-    acceptsPresses: () => !paused,
-  });
-
-  return {
-    restart,
-    destroy() {
-      unbindKeyboard();
-      observer.disconnect();
-      app.ticker.remove(frame);
-      app.renderer.off("resize", layout);
-      app.destroy(
-        { removeView: true, releaseGlobalResources: true },
-        { children: true },
-      );
-      world.destroy();
-      vehicles.destroy();
-      font.destroy();
-    },
-  };
 }

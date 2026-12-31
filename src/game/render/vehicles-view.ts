@@ -6,7 +6,7 @@ import { CAR_LENGTH } from "@/game/sim/tuning";
 import { MKMH_PER_KMH, POS_PER_METRE } from "@/game/sim/units";
 
 import type { Camera } from "./camera";
-import { placePose, type Pose } from "./geometry";
+import { blendPoses, placePose, type Pose } from "./geometry";
 import { COLOR, WORLD_PER_M } from "./palette";
 import { toWorld } from "./road-shapes";
 
@@ -17,7 +17,14 @@ const BLINK_TICKS = 20;
 export type VehiclesView = {
   readonly root: Container;
   readonly speedLabel: BitmapText;
-  draw(level: Level, state: RunState, player: Pose, camera: Camera): void;
+  draw(
+    level: Level,
+    previous: RunState,
+    state: RunState,
+    blend: number,
+    player: Pose,
+    camera: Camera,
+  ): void;
   destroy(): void;
 };
 
@@ -81,7 +88,7 @@ export function createVehiclesView(fontFamily: string): VehiclesView {
   return {
     root,
     speedLabel,
-    draw(level, state, pose, camera) {
+    draw(level, previous, state, blend, pose, camera) {
       const { car } = state;
       place(player, pose);
       const lit =
@@ -100,7 +107,13 @@ export function createVehiclesView(fontFamily: string): VehiclesView {
       npcs.forEach((npc, index) => {
         const vehicle = state.npcs[index];
         npc.visible = vehicle !== undefined;
-        if (vehicle) place(npc, placePose(level, vehicle.place));
+        if (!vehicle) return;
+        const now = placePose(level, vehicle.place);
+        const before = previous.npcs.find((v) => v.spawn === vehicle.spawn);
+        place(
+          npc,
+          before ? blendPoses(placePose(level, before.place), now, blend) : now,
+        );
       });
 
       speedLabel.text = String(Math.round(car.speed / MKMH_PER_KMH));

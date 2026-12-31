@@ -11,6 +11,7 @@ import type { Offset } from "./road-shapes";
 const LINE_M = 0.3;
 const DASH_M = 3;
 const GAP_M = 6;
+const MIN_DASH_M = 1;
 const STOP_LINE_M = 0.6;
 const STRIPE_M = 0.5;
 const EDGE_INSET_M = 0.25;
@@ -50,7 +51,7 @@ function dashedLine(
   offset: Offset,
   color: number,
 ): void {
-  for (let at = span.fromM; at < span.toM; at += DASH_M + GAP_M)
+  for (let at = span.fromM; at + MIN_DASH_M <= span.toM; at += DASH_M + GAP_M)
     solidLine(
       target,
       segment,

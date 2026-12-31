@@ -7,12 +7,23 @@ export type KeyboardHandlers = {
   acceptsPresses(): boolean;
 };
 
+function isEditable(target: EventTarget | null): boolean {
+  return (
+    target instanceof HTMLElement &&
+    (target.isContentEditable ||
+      target instanceof HTMLInputElement ||
+      target instanceof HTMLTextAreaElement ||
+      target instanceof HTMLSelectElement)
+  );
+}
+
 export function bindKeyboard(
   recorder: Recorder,
   handlers: KeyboardHandlers,
 ): () => void {
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (isEditable(event.target)) return;
     if (event.code === "KeyR" || event.code === "Escape") {
       event.preventDefault();
       if (event.repeat) return;

@@ -4,7 +4,7 @@ import { connectorAhead } from "@/game/sim/exits";
 import type { Connector, Level, Segment } from "@/game/sim/level";
 import type { Car } from "@/game/sim/run-state";
 
-import { innerEdgeM, laneOffsetM } from "./geometry";
+import { innerEdgeM, laneOffsetM, pointAt } from "./geometry";
 import { guideRoute } from "./guide-route";
 import { COLOR, WORLD_PER_M } from "./palette";
 import {
@@ -13,13 +13,16 @@ import {
   outerEdgeM,
   ribbon,
   shapeToWorld,
+  toWorld,
 } from "./road-shapes";
 
 const INTO_EXIT_M = 7;
 const HEAD_M = 3;
+const HALT_LABEL_AHEAD_M = 9;
 const ROUND = { cap: "round", join: "round" } as const;
 
 export type GuideView = {
+  readonly route: Graphics;
   readonly root: Container;
   draw(car: Car, rotation: number): void;
 };
@@ -65,10 +68,10 @@ export function createGuideView(level: Level, fontFamily: string): GuideView {
   const halt = new BitmapText({
     text: "← chọn lối ra →",
     anchor: 0.5,
-    style: { fontFamily, fontSize: 30, fill: COLOR.halt },
+    style: { fontFamily, fontSize: 44, fill: COLOR.halt },
   });
   halt.visible = false;
-  root.addChild(route, exits, halt);
+  root.addChild(exits, halt);
   let drawn = "";
 
   function redraw(car: Car): void {
@@ -106,13 +109,18 @@ export function createGuideView(level: Level, fontFamily: string): GuideView {
         ),
       )
       .fill(COLOR.halt);
+    const line = pointAt(segment.shape, end);
     halt.position.copyFrom(
-      edgePoint(segment, end - 7, outerEdgeM(segment, end) / 2),
+      toWorld({
+        x: line.x + Math.cos(line.heading) * HALT_LABEL_AHEAD_M,
+        y: line.y + Math.sin(line.heading) * HALT_LABEL_AHEAD_M,
+      }),
     );
     halt.visible = true;
   }
 
   return {
+    route,
     root,
     draw(car, rotation) {
       const { place } = car;

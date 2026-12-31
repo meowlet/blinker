@@ -7,6 +7,7 @@ import { toWorld } from "./road-shapes";
 export const VIEW_AHEAD_M = 110;
 export const CAR_FROM_BOTTOM = 0.25;
 export const TURN_TIME_MS = 500;
+export const MIN_PIXELS_PER_METRE = 5;
 
 export function easeHeading(
   current: number,
@@ -48,7 +49,7 @@ export function createCamera(world: Container): Camera {
     resize(width, height) {
       anchor.x = width / 2;
       anchor.y = height * (1 - CAR_FROM_BOTTOM);
-      pixelsPerMetre = anchor.y / VIEW_AHEAD_M;
+      pixelsPerMetre = Math.max(MIN_PIXELS_PER_METRE, anchor.y / VIEW_AHEAD_M);
       world.position.set(anchor.x, anchor.y);
       world.scale.set(pixelsPerMetre / WORLD_PER_M);
     },

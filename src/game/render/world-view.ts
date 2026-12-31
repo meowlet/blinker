@@ -1,28 +1,28 @@
-import { Container } from "pixi.js";
+import type { Container, Graphics } from "pixi.js";
 
 import type { Level } from "@/game/sim/level";
 
 import { createMarkingsView } from "./markings-view";
 import { createRoadsView } from "./roads-view";
-import { createSignsView, type LightPost } from "./signs-view";
+import { createSignsView } from "./signs-view";
 
 export type WorldView = {
-  readonly ground: Container;
+  readonly roads: Graphics;
+  readonly markings: Graphics;
   readonly signs: Container;
-  readonly lightPosts: readonly LightPost[];
   setUpright(rotation: number): void;
+  drawLights(tick: number): void;
   destroy(): void;
 };
 
 export function createWorldView(level: Level, fontFamily: string): WorldView {
-  const ground = new Container();
-  ground.addChild(createRoadsView(level), createMarkingsView(level));
   const signs = createSignsView(level, fontFamily);
   return {
-    ground,
+    roads: createRoadsView(level),
+    markings: createMarkingsView(level),
     signs: signs.root,
-    lightPosts: signs.lightPosts,
     setUpright: (rotation) => signs.setUpright(rotation),
+    drawLights: (tick) => signs.drawLights(tick),
     destroy: () => signs.destroy(),
   };
 }

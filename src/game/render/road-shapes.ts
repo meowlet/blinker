@@ -8,13 +8,11 @@ import {
   shapeLengthM,
   vertexDistancesM,
   type Point,
-  type Pose,
   type Shape,
 } from "./geometry";
 import { WORLD_PER_M } from "./palette";
 
 export const TAPER_M = 20;
-const SMOOTH_M = 0.5;
 
 export type Offset = number | ((atM: number) => number);
 
@@ -28,18 +26,6 @@ export function lengthM(segment: Segment): number {
 
 export function posToM(segment: Segment, pos: number): number {
   return (pos / segment.length) * lengthM(segment);
-}
-
-export function smoothPose(shape: Shape, atM: number): Pose {
-  const total = shapeLengthM(shape);
-  const at = Math.min(total, Math.max(0, atM));
-  const here = pointAt(shape, at);
-  const before = pointAt(shape, Math.max(0, at - SMOOTH_M));
-  const after = pointAt(shape, Math.min(total, at + SMOOTH_M));
-  return {
-    ...here,
-    heading: Math.atan2(after.y - before.y, after.x - before.x),
-  };
 }
 
 export function lanesAt(segment: Segment, atM: number): number {
@@ -82,7 +68,7 @@ function valueOf(offset: Offset, atM: number): number {
 
 export function edgePoint(segment: Segment, atM: number, offset: Offset) {
   return toWorld(
-    offsetRight(smoothPose(segment.shape, atM), valueOf(offset, atM)),
+    offsetRight(pointAt(segment.shape, atM), valueOf(offset, atM)),
   );
 }
 

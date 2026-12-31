@@ -24,5 +24,8 @@ export const COLOR = {
   signFace: 0xffffff,
   signText: 0x14171c,
   post: 0x14171c,
-  lampOff: 0x4a505a,
+  lampOff: 0x3a3f48,
+  lampRed: 0xff3b30,
+  lampYellow: 0xffcc00,
+  lampGreen: 0x34d058,
 } as const;

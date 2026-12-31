@@ -2,9 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { loadLevel } from "@/game/levels";
+import type { Level } from "@/game/sim/level";
 
-const LEVEL = loadLevel("test-town");
+let town: Promise<Level> | null = null;
+
+function loadTown(): Promise<Level> {
+  town ??= import("@/game/levels").then(({ loadLevel }) =>
+    loadLevel("test-town"),
+  );
+  return town;
+}
 
 export function GameStage() {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -15,11 +22,12 @@ export function GameStage() {
     const host = hostRef.current;
     if (!host) return undefined;
 
-    const ready = import("@/game/create-game").then(({ createGame }) =>
-      createGame(host, LEVEL, {
-        onHud: (hud) => setKmh(hud.kmh),
-        onEnd: () => undefined,
-      }),
+    const ready = Promise.all([import("@/game/create-game"), loadTown()]).then(
+      ([{ createGame }, level]) =>
+        createGame(host, level, {
+          onHud: (hud) => setKmh(hud.kmh),
+          onEnd: () => undefined,
+        }),
     );
     ready.catch(() => setFailed(true));
 

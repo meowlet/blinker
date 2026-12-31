@@ -4,11 +4,12 @@ import { loadLevel } from "@/game/levels";
 import { segmentOf } from "@/game/sim/level";
 import { initialState, type Car } from "@/game/sim/run-state";
 import { LANE_CHANGE_TICKS } from "@/game/sim/tuning";
-import { metres } from "@/game/sim/units";
+import { kmh, metres } from "@/game/sim/units";
 
 import {
   blendPoses,
   carPose,
+  placePose,
   laneOffsetM,
   pointAt,
   shapeLengthM,
@@ -39,7 +40,7 @@ describe("pointAt", () => {
     expect(pointAt(line, -3)).toMatchObject({ x: 0, y: 0 });
   });
 
-  it("follows a bend and takes the heading of the piece it is on", () => {
+  it("follows a bend and turns its heading through each corner", () => {
     const bend: [number, number][] = [
       [0, 0],
       [10_000, 0],
@@ -118,8 +119,78 @@ describe("carPose", () => {
       place: { kind: "segment", id: 18, lane: 0, pos: bend.length },
     };
     const pose = carPose(town, car);
-    expect(pose.y).toBeCloseTo(262);
-    expect(pose.x).toBeCloseTo(200 - 1.75);
+    expect(pose.y).toBeCloseTo(262, 1);
+    expect(pose.x).toBeCloseTo(200 - 1.75, 1);
+  });
+});
+
+describe("a pose moving at 30 km/h", () => {
+  const step = kmh(30);
+  const stepM = step / metres(1);
+  const degrees = (radians: number) => (Math.abs(radians) * 180) / Math.PI;
+
+  function worstSteps(poses: { x: number; y: number; heading: number }[]) {
+    let move = 0;
+    let turn = 0;
+    for (let n = 1; n < poses.length; n++) {
+      const a = poses[n - 1];
+      const b = poses[n];
+      if (!a || !b) continue;
+      move = Math.max(move, Math.hypot(b.x - a.x, b.y - a.y));
+      turn = Math.max(turn, degrees(turnBetween(a.heading, b.heading)));
+    }
+    return { move, turn };
+  }
+
+  it("moves and turns evenly along the outer lane of the ring", () => {
+    const ring = segmentOf(town, 32);
+    const poses = [];
+    for (let pos = 0; pos <= ring.length; pos += step)
+      poses.push(placePose(town, { kind: "segment", id: 32, lane: 1, pos }));
+    const worst = worstSteps(poses);
+    expect(worst.move).toBeLessThan(stepM * 1.3);
+    expect(worst.turn).toBeLessThan(1);
+  });
+
+  function through(junctionId: number, id: number) {
+    const connector = town.junctions[junctionId]?.connectors[id];
+    if (!connector) throw new Error("no connector");
+    const poses = [];
+    for (let pos = 0; pos <= connector.length; pos += step)
+      poses.push(placePose(town, { kind: "connector", id, junctionId, pos }));
+    return worstSteps(poses);
+  }
+
+  it("moves and turns evenly through a left turn", () => {
+    const worst = through(1, 1);
+    expect(worst.move).toBeLessThan(stepM * 1.3);
+    expect(worst.turn).toBeLessThan(2);
+  });
+
+  it("does not jump sideways through a U-turn", () => {
+    expect(through(0, 0).move).toBeLessThan(stepM * 1.3);
+  });
+
+  it("keeps its heading where a segment meets a turn", () => {
+    const road = segmentOf(town, 0);
+    const leaving = placePose(town, {
+      kind: "segment",
+      id: 0,
+      lane: 0,
+      pos: road.length,
+    });
+    const entering = placePose(town, {
+      kind: "connector",
+      id: 1,
+      junctionId: 1,
+      pos: 0,
+    });
+    expect(
+      degrees(turnBetween(leaving.heading, entering.heading)),
+    ).toBeLessThan(2);
+    expect(
+      Math.hypot(entering.x - leaving.x, entering.y - leaving.y),
+    ).toBeLessThan(0.05);
   });
 });
 

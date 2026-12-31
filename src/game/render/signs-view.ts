@@ -1,6 +1,7 @@
 import { BitmapText, Container, Graphics, GraphicsContext } from "pixi.js";
 
-import type { Level, Segment } from "@/game/sim/level";
+import type { Junction, Level, Segment } from "@/game/sim/level";
+import { lightAt, type Light } from "@/game/sim/lights";
 
 import { LANE_WIDTH_M } from "./geometry";
 import { COLOR } from "./palette";
@@ -11,16 +12,23 @@ const RING = 5;
 const BESIDE_ROAD_M = 3.4;
 const LAMP_SPACING = 15;
 
-export type LightPost = {
-  junctionId: number;
+type LightPost = {
+  junction: Junction;
   segmentId: number;
-  lamps: { red: Graphics; yellow: Graphics; green: Graphics };
+  lamps: Record<Light, Graphics>;
 };
+
+const LAMP_COLOR: Record<Light, number> = {
+  red: COLOR.lampRed,
+  yellow: COLOR.lampYellow,
+  green: COLOR.lampGreen,
+};
+const LIGHTS: readonly Light[] = ["red", "yellow", "green"];
 
 export type SignsView = {
   readonly root: Container;
-  readonly lightPosts: readonly LightPost[];
   setUpright(rotation: number): void;
+  drawLights(tick: number): void;
   destroy(): void;
 };
 
@@ -59,7 +67,7 @@ function faces() {
       .fill(COLOR.post)
       .roundRect(-10, -LAMP_SPACING - 10, 20, LAMP_SPACING * 2 + 20, 6)
       .stroke({ width: 2, color: COLOR.kerbstone }),
-    lamp: new GraphicsContext().circle(0, 0, 6).fill(0xffffff),
+    lamp: new GraphicsContext().circle(0, 0, 6.5).fill(0xffffff),
   };
 }
 
@@ -131,7 +139,7 @@ export function createSignsView(level: Level, fontFamily: string): SignsView {
       if (!red || !yellow || !green) continue;
       post.addChild(red, yellow, green);
       lightPosts.push({
-        junctionId: junction.id,
+        junction,
         segmentId: segment.id,
         lamps: { red, yellow, green },
       });
@@ -139,9 +147,16 @@ export function createSignsView(level: Level, fontFamily: string): SignsView {
 
   return {
     root,
-    lightPosts,
     setUpright(rotation) {
       for (const sign of upright) sign.rotation = rotation;
+    },
+    drawLights(tick) {
+      for (const post of lightPosts) {
+        const lit = lightAt(post.junction, post.segmentId, tick);
+        for (const light of LIGHTS)
+          post.lamps[light].tint =
+            light === lit ? LAMP_COLOR[light] : COLOR.lampOff;
+      }
     },
     destroy() {
       for (const context of Object.values(face)) context.destroy();

@@ -2,9 +2,9 @@ import type { Graphics } from "pixi.js";
 
 import type { Level, Segment, Turn } from "@/game/sim/level";
 
-import { laneOffsetM, offsetRight } from "./geometry";
+import { laneOffsetM, offsetRight, pointAt } from "./geometry";
 import { COLOR } from "./palette";
-import { laneEndM, lengthM, posToM, smoothPose, toWorld } from "./road-shapes";
+import { laneEndM, lengthM, posToM, toWorld } from "./road-shapes";
 
 type Outline = readonly (readonly [number, number])[];
 
@@ -29,15 +29,15 @@ const AHEAD: Outline[] = [
 ];
 const SIDE: Outline[] = [
   [
-    [-0.1, 0],
-    [0.2, 0],
-    [0.2, 1],
-    [-0.1, 1],
+    [-0.25, 0],
+    [0.25, 0],
+    [0.25, 1],
+    [-0.25, 1],
   ],
   [
-    [-0.55, 1],
-    [0.65, 1],
-    [0.05, 2],
+    [-0.8, 0.9],
+    [0.8, 0.9],
+    [0, 2.05],
   ],
 ];
 const BACK: Outline[] = [
@@ -88,7 +88,7 @@ function stamp(
   atM: number,
   outlines: readonly Outline[],
 ): void {
-  const pose = smoothPose(segment.shape, atM);
+  const pose = pointAt(segment.shape, atM);
   const origin = offsetRight(pose, laneOffsetM(segment, lane));
   const ahead = { x: Math.cos(pose.heading), y: Math.sin(pose.heading) };
   for (const outline of outlines) {
@@ -107,7 +107,7 @@ function stamp(
 }
 
 const AHEAD_SCALE = 1.7;
-const ACROSS_SCALE = 0.8;
+const ACROSS_SCALE = 0.85;
 const BEFORE_STOP_LINE_M = [12, 42];
 const BEFORE_LANE_END_M = [10, 32, 54];
 

@@ -6,6 +6,7 @@ import { edgePoint, lengthM, posToM, shapeToWorld } from "./road-shapes";
 const STEP_M = 2;
 const SHIFT_M = 40;
 const INTO_GOAL_M = 20;
+const KERB_SHARE = 0.5;
 
 function connectorBetween(
   level: Level,
@@ -55,6 +56,24 @@ function along(
   return flat;
 }
 
+function kerbSpan(segment: Segment, atM: number) {
+  let fromM = atM;
+  let toM = atM;
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const kerb of segment.kerb) {
+      const start = posToM(segment, kerb.from);
+      const end = posToM(segment, kerb.to);
+      if (kerb.noStopping || start > toM || end < fromM) continue;
+      if (start < fromM || end > toM) grew = true;
+      fromM = Math.min(fromM, start);
+      toM = Math.max(toM, end);
+    }
+  }
+  return { fromM, toM };
+}
+
 export function guideRoute(level: Level): number[] {
   const flat: number[] = [];
   let laneIn = level.segments[level.start.segmentId]?.lanes ?? 0;
@@ -67,6 +86,11 @@ export function guideRoute(level: Level): number[] {
     if (nextId === undefined) {
       const goalFromM = posToM(segment, level.goal.from);
       const goalToM = posToM(segment, level.goal.to);
+      const shiftFromM = Math.max(
+        fromM,
+        kerbSpan(segment, goalFromM).fromM,
+        goalFromM - INTO_GOAL_M,
+      );
       flat.push(
         ...along(
           segment,
@@ -74,16 +98,18 @@ export function guideRoute(level: Level): number[] {
           (goalFromM + goalToM) / 2,
           laneIn,
           segment.lanes,
-          goalFromM - INTO_GOAL_M,
-          INTO_GOAL_M,
+          shiftFromM,
+          Math.max(1, goalFromM - shiftFromM),
         ),
       );
       return;
     }
     const connector = connectorBetween(level, segment, nextId, laneIn);
     const laneOut = connector?.fromLane ?? laneIn;
-    const shiftM = Math.min(SHIFT_M, (end - fromM) / 2);
-    const shiftFromM = fromM + Math.min(SHIFT_M, (end - fromM) / 4);
+    const onKerb = laneIn === segment.lanes;
+    const room = onKerb ? kerbSpan(segment, fromM).toM - fromM : end - fromM;
+    const shiftM = Math.max(1, Math.min(SHIFT_M, room * KERB_SHARE));
+    const shiftFromM = onKerb ? fromM : fromM + Math.min(SHIFT_M, room / 4);
     flat.push(
       ...along(segment, fromM, end, laneIn, laneOut, shiftFromM, shiftM),
     );

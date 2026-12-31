@@ -39,6 +39,28 @@ export function vertexDistancesM(shape: Shape): number[] {
   return distances;
 }
 
+function pieceHeading(shape: Shape, end: number): number {
+  const [ax, ay] = shape[end - 1] ?? [0, 0];
+  const [bx, by] = shape[end] ?? [0, 0];
+  return Math.atan2(by - ay, bx - ax);
+}
+
+function vertexHeading(shape: Shape, vertex: number): number {
+  const last = shape.length - 1;
+  if (vertex <= 0) {
+    const first = pieceHeading(shape, 1);
+    if (last < 2) return first;
+    return first - turnBetween(first, pieceHeading(shape, 2)) / 2;
+  }
+  if (vertex >= last) {
+    const final = pieceHeading(shape, last);
+    if (last < 2) return final;
+    return final + turnBetween(pieceHeading(shape, last - 1), final) / 2;
+  }
+  const before = pieceHeading(shape, vertex);
+  return before + turnBetween(before, pieceHeading(shape, vertex + 1)) / 2;
+}
+
 export function pointAt(shape: Shape, distanceM: number): Pose {
   let left = Math.max(0, distanceM) * MM_PER_M;
   let pose: Pose = { x: 0, y: 0, heading: 0 };
@@ -48,10 +70,11 @@ export function pointAt(shape: Shape, distanceM: number): Pose {
     const piece = Math.hypot(bx - ax, by - ay);
     if (piece === 0) continue;
     const along = Math.min(left, piece) / piece;
+    const from = vertexHeading(shape, n - 1);
     pose = {
       x: (ax + (bx - ax) * along) / MM_PER_M,
       y: (ay + (by - ay) * along) / MM_PER_M,
-      heading: Math.atan2(by - ay, bx - ax),
+      heading: from + turnBetween(from, vertexHeading(shape, n)) * along,
     };
     if (left <= piece) return pose;
     left -= piece;
