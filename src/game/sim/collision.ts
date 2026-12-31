@@ -78,6 +78,7 @@ export function frontOn(level: Level, at: Place, other: Body): number | null {
   const leaving =
     place.id === connector.to &&
     place.pos < CAR_LENGTH &&
+    other.via === connector.id &&
     inLane(other, connector.toLane);
   return leaving ? connector.length + place.pos : null;
 }
