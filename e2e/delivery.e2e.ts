@@ -185,9 +185,12 @@ test("a cancelled run shows the result panel, keeps it through a held Space, and
   const [minutes = "", seconds = ""] = (
     await page.getByTestId("hud-time").innerText()
   ).split(":");
-  expect(Math.floor(await numberIn(page.getByTestId("result-time")))).toBe(
+  const time = page.getByTestId("result-time");
+  const timeMs = Number(await time.getAttribute("data-ms"));
+  expect(Math.floor(timeMs / 1000)).toBe(
     Number(minutes) * 60 + Number(seconds),
   );
+  expect(await numberIn(time)).toBe(Math.round(timeMs / 100) / 10);
 
   const again = panel.getByRole("button", { name: "Chơi lại" });
   await expect(again).toBeFocused();

@@ -64,7 +64,9 @@ export function ResultPanel({
         <dl className="result-lines">
           <div>
             <dt>Thời gian</dt>
-            <dd data-testid="result-time">{secondsText(result.timeMs)}</dd>
+            <dd data-testid="result-time" data-ms={result.timeMs}>
+              {secondsText(result.timeMs)}
+            </dd>
           </div>
           {penaltyLines(end.penalties).map(({ label, ms }) => (
             <div key={label} className="result-line">
