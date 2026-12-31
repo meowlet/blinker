@@ -66,8 +66,8 @@ describe("validateLevel speed limits", () => {
   it("accepts a segment with several ascending limits", () => {
     const level = broken((changed) => {
       limits(changed, 0).push(
-        { from: 1000, mkmh: 40_000 },
-        { from: 2000, mkmh: 60_000 },
+        { from: 1000, mkmh: 60_000 },
+        { from: 2000, mkmh: 40_000 },
       );
     });
     expect(validateLevel(level)).toEqual([]);

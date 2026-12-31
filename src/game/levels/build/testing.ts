@@ -116,7 +116,7 @@ export function fiveWay(): LevelSource {
         id: "c",
         at: [0, 0],
         control: "lights",
-        lightSeconds: { green: 4, yellow: 2 },
+        lightSeconds: { green: 3, yellow: 3 },
       },
       end("e", 300, 0),
       end("w", -300, 0),

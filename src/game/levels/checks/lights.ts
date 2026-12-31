@@ -1,6 +1,13 @@
 import type { Junction, Level, LightPhase, Segment } from "@/game/sim/level";
 import { lightAt } from "@/game/sim/lights";
-import { PENALTY_SECONDS } from "@/game/sim/tuning";
+import { limitAt } from "@/game/sim/rules";
+import { stopDistance } from "@/game/sim/speed";
+import {
+  CRUISE_SNAP,
+  PENALTY_SECONDS,
+  SPEEDING_MARGIN,
+  YELLOW_REACTION_TICKS,
+} from "@/game/sim/tuning";
 import { seconds } from "@/game/sim/units";
 
 const COS_150 = -Math.sqrt(3) / 2;
@@ -56,6 +63,15 @@ function clashErrors(
   );
 }
 
+function yellowNeeded(level: Level, segment: Segment | undefined): number {
+  if (!segment || segment.limits.every((limit) => limit.from > segment.length))
+    return 0;
+  const fastest = limitAt(segment, segment.length) + SPEEDING_MARGIN;
+  const tooClose =
+    stopDistance(fastest, level.grip) + fastest * YELLOW_REACTION_TICKS - 1;
+  return Math.floor(tooClose / Math.max(1, fastest - CRUISE_SNAP)) + 1;
+}
+
 export function lightErrors(level: Level): string[] {
   const longest = seconds(PENALTY_SECONDS.RED_LIGHT);
   return level.junctions.flatMap((junction) => {
@@ -86,6 +102,14 @@ export function lightErrors(level: Level): string[] {
           (phase) =>
             `red for segment ${phase.segmentId} lasts longer than ${PENALTY_SECONDS.RED_LIGHT} s`,
         ),
+      ...phases.flatMap((phase) => {
+        const needed = yellowNeeded(level, level.segments[phase.segmentId]);
+        return phase.yellow >= 0 && phase.yellow < needed
+          ? [
+              `yellow for segment ${phase.segmentId} lasts ${phase.yellow} ticks, a driver too close to stop needs ${needed} to cross`,
+            ]
+          : [];
+      }),
       ...(cycles.size <= 1 && !cycles.has(0)
         ? []
         : ["its light cycles differ in length"]),

@@ -48,6 +48,24 @@ describe("validateLevel lights", () => {
     ]);
   });
 
+  it("reports a yellow too short for a driver who cannot stop to cross in", () => {
+    const short = (yellow: number): Level =>
+      broken((draft) => {
+        for (const phase of phases(draft)) {
+          phase.green += phase.yellow - yellow;
+          phase.yellow = yellow;
+        }
+      });
+    expect(validateLevel(short(166))).toEqual([]);
+    expect(validateLevel(short(165))).toEqual(
+      [0, 3, 5, 7].map(
+        (id) =>
+          `junction 0: yellow for segment ${id} lasts 165 ticks, a driver too close to stop needs 166 to cross`,
+      ),
+    );
+    expect(validateLevel({ ...short(166), grip: 700 })).toHaveLength(4);
+  });
+
   it("reports two phases for one segment", () => {
     const level = broken((draft) => {
       phases(draft).push({ ...pick(phases(draft), 0) });

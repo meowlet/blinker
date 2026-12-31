@@ -66,7 +66,7 @@ describe("traffic lights", () => {
 
   it("opens a new group for an arm that is not opposite a whole group", () => {
     const level = buildLevel(fiveWay());
-    const times = { green: 240, yellow: 120, red: 1080 };
+    const times = { green: 180, yellow: 180, red: 1080 };
     expect(centreOf(level).lights?.phases).toEqual([
       { segmentId: 0, offset: 0, ...times },
       { segmentId: 3, offset: 0, ...times },

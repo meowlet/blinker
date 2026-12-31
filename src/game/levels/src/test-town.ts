@@ -38,7 +38,7 @@ const NODES: NodeSource[] = [
     id: "N10",
     at: [-100, 250],
     control: "lights",
-    lightSeconds: { green: 4, yellow: 2 },
+    lightSeconds: { green: 3, yellow: 3 },
   },
   turnaround("X10a", -250, 250),
   turnaround("X10b", -206, 356),
