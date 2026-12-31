@@ -66,7 +66,8 @@ describe("a spawn whose spot is taken", () => {
     expect(first.npcs.map((npc) => npc.spawn)).toEqual([0]);
     expect(first.waiting).toEqual([1]);
     let state = first;
-    while (state.npcs.length < 2) state = drive(level, [], 1, state);
+    for (let n = 0; n < 600 && state.npcs.length < 2; n++)
+      state = drive(level, [], 1, state);
     expect(state.npcs.map((npc) => npc.spawn)).toEqual([0, 1]);
     expect(npcOf(state, 0).place.pos - SPOT).toBeGreaterThanOrEqual(FREE);
     expect(npcOf(state, 0).place.pos - SPOT).toBeLessThan(FREE + kmh(40));
@@ -91,10 +92,11 @@ describe("a vehicle that leaves the map", () => {
     ]);
     let before = state;
     let after = drive(level, [], 1, before);
-    while (after.npcs.length === 2) {
+    for (let n = 0; n < 1200 && after.npcs.length === 2; n++) {
       before = after;
       after = drive(level, [], 1, before);
     }
+    expect(after.npcs).toHaveLength(1);
     expect(npcOf(before, 1).speed).toBeLessThan(kmh(30));
     expect(npcOf(after, 0).spawn).toBe(1);
     expect(npcOf(after, 0).speed).toBe(npcOf(before, 1).speed + ACCEL);
