@@ -2,9 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { loadLevel } from "@/game/levels";
+
+const LEVEL = loadLevel("test-town");
+
 export function GameStage() {
   const hostRef = useRef<HTMLDivElement>(null);
-  const [blinks, setBlinks] = useState(0);
+  const [kmh, setKmh] = useState(0);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -12,7 +16,10 @@ export function GameStage() {
     if (!host) return undefined;
 
     const ready = import("@/game/create-game").then(({ createGame }) =>
-      createGame(host, { onBlinks: setBlinks }),
+      createGame(host, LEVEL, {
+        onHud: (hud) => setKmh(hud.kmh),
+        onEnd: () => undefined,
+      }),
     );
     ready.catch(() => setFailed(true));
 
@@ -27,8 +34,8 @@ export function GameStage() {
   return (
     <main className="stage">
       <div ref={hostRef} className="stage-canvas" />
-      <output className="hud" data-testid="hud-blinks">
-        {blinks}
+      <output className="hud" data-testid="hud-speed">
+        {kmh}
       </output>
       {failed && (
         <p className="stage-error" role="alert">

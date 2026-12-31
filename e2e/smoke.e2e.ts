@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 
-test("the game mounts and its simulation advances", async ({ page }) => {
+test("the game mounts and the car speeds up while W is held", async ({
+  page,
+}) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => {
@@ -9,10 +11,14 @@ test("the game mounts and its simulation advances", async ({ page }) => {
 
   await page.goto("/");
 
-  const hud = page.getByTestId("hud-blinks");
-  await expect(hud).toHaveText("0");
+  const speed = page.getByTestId("hud-speed");
   await expect(page.locator(".stage-canvas canvas")).toBeVisible();
-  await expect(hud).not.toHaveText("0");
+  await expect(page.locator(".stage-canvas canvas")).toHaveCount(1);
+  await expect(speed).toHaveText("0");
+
+  await page.keyboard.down("KeyW");
+  await expect(speed).not.toHaveText("0");
+  await page.keyboard.up("KeyW");
 
   expect(errors).toEqual([]);
 });

@@ -1,0 +1,28 @@
+export const WORLD_PER_M = 10;
+
+export const COLOR = {
+  ground: 0x1f2b24,
+  kerbstone: 0x9aa0a8,
+  asphalt: 0x3b4049,
+  kerbLane: 0x525862,
+  noStopping: 0x5c4747,
+  median: 0x6f8f72,
+  line: 0xf2f4f8,
+  centreLine: 0xf2c230,
+  goal: 0x3ddc84,
+  guide: 0x38bdf8,
+  exit: 0xffd34d,
+  exitDim: 0xf2f4f8,
+  halt: 0xff5a4d,
+  player: 0xffffff,
+  npc: 0x7d8ca3,
+  glass: 0x1b2430,
+  indicator: 0xffa726,
+  brake: 0xff3b30,
+  signRed: 0xd9342b,
+  signBlue: 0x2563c9,
+  signFace: 0xffffff,
+  signText: 0x14171c,
+  post: 0x14171c,
+  lampOff: 0x4a505a,
+} as const;
