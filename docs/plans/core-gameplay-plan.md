@@ -24,7 +24,10 @@ Nhánh `feat/core-gameplay`, chưa push. Cách làm đã chọn: **subagent**. M
 | 4 | xong, đã soát, đã sửa | `62902cd`, `563c2a8` |
 | 5 | xong, đã soát, đã sửa | `86f3860`, `20171c1`, `7a86e0d`, `ec741b8` |
 | 6 | xong, đã soát, đã sửa | `b769596`, `e82fd16`, `aad58cb` |
-| 7–15 | chưa bắt đầu | |
+| 7–10 | chưa bắt đầu (làm sau Task 13) | |
+| 11 | xong, đã soát, đã sửa | `5735b7c`, `4f10cad` |
+| 12 | xong, đã soát, đã sửa | `9ab29b8`, `40f2db3` |
+| 13–15 | chưa bắt đầu | |
 
 Thứ tự làm đã đổi để chơi thử được sớm: sau Task 6 làm Task 11, 12, 13, rồi quay lại Task 7–10 (và bổ sung phần vẽ đèn, xe khác, người đi bộ vào Task 13), sau đó Task 14, 15.
 
@@ -54,7 +57,9 @@ Khác với phần mô tả task bên dưới, cần biết trước khi làm ti
 - `roomAhead(level, car, reach)` nhìn trước theo quãng đường `max(speed, stopDistance + 1)`, qua cả lối nối, theo làn sẽ tới và lối ra mặc định của đoạn kế.
 - Xi nhan còn bật suốt lối nối, tắt khi sang đoạn mới. Xe trên lề tới cuối đoạn thì cuối đoạn là vật cản. Ở làn `-1`, lượt bị hủy khi qua vạch hoặc khi đứng ở cuối đoạn mà không đang chuyển làn.
 - `car.curveFault` là boolean: đang quá ngưỡng khúc cua và đã bị tính lỗi.
-- Một bản dựng thử của thị trấn (Task 11) đã qua `validateLevel`: tuyến 3443 m kể cả lối nối, N4 có 2 nhóm đèn (8/3/11 giây), N10 có 4 nhóm (4/2/18 giây).
+- Thị trấn thử: 36 đoạn (4 cung vòng, id 32–35), 20 nút, 104 lối nối, tuyến 3438 m theo lối nối hợp lệ; N4 có 2 nhóm đèn (8/3/11 giây), N10 có 4 nhóm (4/2/18 giây). Lối ra tại N10 từ `major-w`: quay đầu, `delivery`, `x10c`, `x10a` (thẳng), `x10b`. Một kịch bản lái đúng luật đi trọn tuyến trong 271,6 giây khi chưa có đèn và xe khác.
+- `loadLevel` kiểm bằng zod mỗi lần gọi: gọi một lần rồi giữ kết quả.
+- Recorder (Task 12) có thêm `reset()`: khi chơi lại thì gọi `reset()` trên cùng recorder, không tạo mới; nó giữ các phím đang đè và phát lại `press` ở `drain` đầu tiên. Chỉ gọi `drain(state.tick)` một lần mỗi bước, ngay trước `step`, và chỉ khi lượt còn `running`. `.oxlintrc.json` cấm `src/game/input/` import React, Next, PixiJS.
 
 Việc để lại cho task sau:
 
@@ -64,13 +69,15 @@ Việc để lại cho task sau:
 - **Task 6, 8:** luật nào dựa vào `place.lane` (hủy lượt ở làn `-1`, va chạm) phải chạy sau `settleAtEnd` hoặc xét cả hai làn khi đang chuyển.
 - **Task 7, 9:** xét đèn và nhường đường trên `events` kiểu `"enter"` của `travel`. Đèn đỏ chặn xe khác là thêm một điều kiện "đóng" trong `roomFrom`.
 - **Mưa (plan sau):** khi `grip` thấp, đi thẳng qua ngã tư đúng giới hạn vẫn bị `CARGO_CURVE` (35 + 4 < 50). Lúc đó cho lối nối `straight` ở nút thường một `safeMkmh` không bao giờ chạm.
-- **Task 12:** recorder dừng ghi khi lượt đã kết thúc (`runReplay` từ chối sự kiện sau bước cuối), và gắn số bước theo `state.tick`.
 - **Server (plan sau):** route nhận replay phải kiểm dạng của cả đối tượng `Replay` trước khi gọi `runReplay`.
 - **Mỗi task từ 5 tới 10:** luật nào đọc dữ liệu nào của màn thì thêm kiểm tra cho dữ liệu đó vào `levels/checks/`. Hiện chưa kiểm: `curves` chồng nhau hoặc `safeMkmh <= 0` (Task 6), `safeMkmh` của lối nối (Task 6), `kerb` chồng nhau khác `noStopping` (Task 10), nhiều `laneEnds` cùng làn (Task 5), `mkmh` của xe khác (Task 8), `period`/`wait`/`cross` của vạch đi bộ (Task 9).
 - **Task 8:** ở làn `-1`, giới hạn tốc độ phải lấy từ đoạn `oppositeId` tại `length - pos`.
 - **Chơi thử (cần quyết):** nhấp ga rồi phanh quanh ngưỡng `SPEEDING` cho trung bình 56,4 km/h trên đường 50 mà không bị phạt (chạy đều hợp lệ tối đa 54). Muốn đóng thì đổi luật: bộ đếm giảm dần thay vì về 0.
 - **Task 8:** "hai xe cùng ở trên hai lối nối xung đột là va chạm" còn thô, nay `conflicts` rộng hơn (dưới 2 m). Cần xét thêm vị trí trên lối nối, và hai xe nối đuôi trên cùng một lối nối phải xét như cùng làn.
 - **Task 8, 9:** xe rẽ trái trên đường ưu tiên không có `yieldTo` với xe đi thẳng ngược chiều.
+- **Cần quyết (thiết kế thị trấn):** người lái đúng luật không gặp trạm "làn hết" trên `merge`: theo mũi tên làn của `avenue`, chỉ làn 0 được rẽ trái và nó vào làn 0 của `merge`; làn 1 (làn hết ở 200 m) chỉ tới được từ lối sai. Chọn một: cho làn 1 của `avenue` cũng rẽ trái; cho làn 0 của `merge` hết thay vì làn 1; hoặc chấp nhận.
+- **Task 15:** ba trong bốn loại xe khác không gặp người chơi vì lệch giờ (xe buýt tới N4 lúc 76 giây khi người chơi ở làn 0; xe tải rời `highway` lúc 41 giây, người chơi vào lúc 136 giây; xe ngược chiều hết lúc 134 giây). Gợi ý: xe tải xuất hiện ở giây 125–130, xe ngược chiều ở 140/150/165. Chỉnh lại sau khi có đèn.
+- **Task 13:** `merge` chiều đi giữ `lanes: 2` suốt đoạn, có `laneEnds` ở 200 m: hình vẽ phải thu làn. Vạch đi bộ có hai bản, mỗi chiều của `depot` một bản. Phải `preventDefault` cho Space và phím mũi tên; R và Esc xử lý ngoài `KEYMAP`.
 - **Task 13:** quãng đường trên cung vòng xuyến đo theo mép trong, nên xe ở làn ngoài trông nhanh hơn thật (khoảng 17% ở bán kính 30 m). Chấp nhận, xem lại khi chơi thử.
 
 ## Ràng buộc chung
