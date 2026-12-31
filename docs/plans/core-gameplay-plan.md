@@ -33,7 +33,7 @@ Nhánh `feat/core-gameplay`, push lên `origin` sau mỗi task. Cách làm đã 
 | 12 | xong, đã soát, đã sửa | `9ab29b8`, `40f2db3` |
 | 13 | xong, đã soát, đã sửa; đèn đã sáng, xe khác đã có chỗ vẽ, chưa vẽ người đi bộ | `ebb7abd`, `09024ee`, `79eb76c` |
 | 14 | xong, đã soát, đã sửa | `99fa026`, `7c4e2b2` |
-| 15 | xong, đang soát | `8731979`, `b09e06c`, `5834459`, `e10186a`, `46c13a1`, `7b1ce1b` (tách spec: `ee89f77`, `072f040`, `fb7c7ce`) |
+| 15 | xong, đã soát, đã sửa (typecheck, lint sạch; 107 file / 1111 test; e2e 20 qua) | `8731979`, `b09e06c`, `5834459`, `e10186a`, `46c13a1`, `7b1ce1b`; sửa sau soát: `3392928`, `d6e9939`, `b606701`, `207f8bc`, `3897ac5`, `a998f1e`, `a9b872b`, `f61b4f0` |
 
 ### Task 9–10 và lượt sửa gộp: điều cần biết
 
@@ -66,17 +66,27 @@ Nhánh `feat/core-gameplay`, push lên `origin` sau mỗi task. Cách làm đã 
 
 ### Task 15: điều cần biết
 
-- Replay mẫu sinh bằng `bun run replays:build` (`scripts/build-replays.ts`, lái bằng pilot), lưu ở `src/game/sim/replays/` kèm trạng thái cuối; `replays.spec.ts` đỏ nghĩa là hành vi `sim` đổi và phải tăng `SIM_VERSION` (giá trị ghim đầu tiên là 1).
-- `readReplay(value: unknown)` trong `sim/replay.ts` kiểm tra hình dạng dữ liệu, ném `ReplayError`.
-- `/dev/parity` chạy lại hai replay mẫu trong trình duyệt và so với file trạng thái cuối; bản production trả 404 trừ khi build với `NEXT_PUBLIC_DEV_PAGES=1`.
-- Canh lại giờ xe của thị trấn thử (không đổi hình đường): lượt đúng luật giờ dừng 3,7 s cho người sang đường, gặp xe buýt trên đại lộ, đứng sau một xe quay đầu ở đèn N4, nhường 2,9 s ở vòng xuyến, theo sau xe tải khoảng 33 s. Tổng vẫn 18555 bước, 305,25 s, 3 sao.
+- Replay mẫu sinh bằng `bun run replays:build` (`scripts/build-replays.ts`, lái bằng pilot), lưu ở `src/game/sim/replays/`. Mỗi `*.expected.json` là `{ end, trace, score }`: trạng thái cuối, mã băm FNV-1a của trạng thái ở mọi bước (`replays/trace.ts`), và kết quả `scoreRun`. `replays.spec.ts` đỏ nghĩa là hành vi `sim` đổi: tăng `SIM_VERSION` và dựng lại replay trong cùng commit. CI dựng lại và báo lỗi nếu khác.
+- Hai replay mẫu chỉ bắt được thay đổi ở những gì hai lượt đó chạm tới; các luật khác do unit spec giữ.
+- `SIM_VERSION` là 2 (lần ghim đầu là 1, lên 2 khi đổi mức phạt đèn đỏ).
+- `readReplay(value, maxEvents?)` kiểm tra hình dạng, từ chối theo độ dài trước khi đọc từng dòng, ném `ReplayError`. `runReplay(level, replay, watch?)` có thêm hàm theo dõi từng bước. Replay chưa mang mã phiên bản bản đồ: route nộp điểm sẽ cần.
+- `/dev/parity` chạy lại hai replay mẫu trong trình duyệt và so `{ end, trace, score }` với file đã lưu; bản production trả 404 trừ khi build với `NEXT_PUBLIC_DEV_PAGES=1`.
+- Lịch xe thị trấn thử đã canh lại (không đổi hình đường). Lượt đúng luật: dừng cho người sang đường, gặp xe buýt và đổi làn, đứng sau xe quay đầu ở đèn N4, nhường ở vòng xuyến, bám xe tải, nhường 9,9 s ở N9, chờ 14,4 s đèn đỏ N10. Thời gian chạy 333,25 s, 0 lỗi, thưởng −4 s, tổng 329,25 s, 3 sao.
+- `checks/lights.ts` từ chối nút có chu kỳ đèn không ngắn hơn mức phạt đèn đỏ (thay cho kiểm tra cũ "pha đỏ dài hơn mức phạt").
 
-**Cần duyệt:**
+**Cần duyệt (tôi tự quyết để không dừng việc):**
 
-- Lượt đúng luật không nhường xe nào ở N9: nhường thì lỡ pha xanh 3 s của N10, về khoảng 333 s, quá par 330 s và mất 3 sao. Lựa chọn: nâng par (khoảng 360), kéo dài xanh N10, hoặc chấp nhận.
+- `RED_LIGHT` tăng từ 20 lên 30 s. Lý do: với 20 s và chu kỳ 24 s ở N10, vượt một đèn đỏ trên bản đồ không xe cho 300,77 s, tốt hơn chạy đúng luật 305,25 s. Bản thiết kế đã sửa theo.
+- Mốc giờ thị trấn thử từ 330 lên 360 s: đủ để lỡ thêm một pha N10 (333,25 + 24 = 357,25 s) mà vẫn 3 sao.
 - Xe tải chạy 40 km/h thay vì 30 như plan.
-- Xe quay đầu ở N4 còn che một lỗ: không có nó, vượt đèn đỏ N4 (+20 s) bắt kịp pha xanh sớm hơn ở N10 và được 301,1 s, tốt hơn chạy đúng luật.
+- Replay phạm luật vượt đèn đỏ ở N10, không phải ở trạm 4 như plan ghi.
 - Chưa có người chơi thử cả thị trấn; các câu hỏi về cảm giác ở mục 11 của bản thiết kế còn mở.
+
+### Sau Task 15: phần vẽ (ngoài plan, theo yêu cầu khi chơi thử)
+
+- Đường vẽ lại: dải phân cách có bó vỉa và mũi bo tròn, miệng nút bo cong, bầu quay đầu, đảo vòng xuyến, mũi tên gọn trong làn (`799d5a8` … `02d2778`). Bỏ vạch mép sát lề (chỉ còn ở đoạn giới hạn từ 80 km/h); vạch dừng chỉ vẽ ở nút có đèn, bỏ vạch nhường đường đứt (`24b16f8`).
+- Camera: khoảng 11,5 px/m tới 52 km/h, nới dần theo tốc độ để luôn thấy quãng dừng cộng 2 s chạy; biển và cột đèn giữ 14–20 px trên màn hình (`7035f00`). Bản thiết kế mục 6 còn ghi nhìn trước 5 s, camera cho khoảng 4 s.
+- Cần dữ liệu bản đồ mới làm tiếp được: dải phân cách rộng hơn 2 m, vị trí dừng trước vạch sang đường, cửa vòng xuyến loe, góc nút 45°.
 
 **Ghi cho Task 15:** replay mẫu lấy từ `fly(town, (s) => pilot(town, s, LAWFUL)).events` qua `encodeReplay`; bản phạm luật `{ lights: false, signals: false, overKmh: 20 }`; trong lượt đúng luật không xe nào của thị trấn gặp vạch sang đường và nhiều điểm xung đột không có xe tranh, nên cần canh lại giờ xe; chưa có cách đưa replay vào trang.
 
