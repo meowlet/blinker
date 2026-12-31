@@ -49,21 +49,33 @@ function atRouteEnd(level: Level, { place, exit }: Driver): boolean {
   return connectorAhead(level, place.id, place.lane, exit) === null;
 }
 
+function beatsRed(
+  { junction, connector }: Ahead,
+  driver: Driver,
+  toLine: number,
+  tick: number,
+): boolean {
+  const { place, speed } = driver;
+  const facing = place.kind === "segment" && place.id === connector.from;
+  if (!facing || driver.couldStopOnYellow !== false || speed <= 0) return false;
+  const ticks = Math.floor((toLine + speed - 1) / speed);
+  return lightAt(junction, connector.from, tick + ticks) !== "red";
+}
+
 function shut(
   level: Level,
-  { junction, connector }: Ahead,
+  ahead: Ahead,
   driver: Driver,
   others: Others,
   self: number,
   tick: number,
   brake: number,
+  toLine: number,
 ): boolean {
+  const { junction, connector } = ahead;
   const light = lightAt(junction, connector.from, tick);
   if (light === "red") return true;
-  const { place } = driver;
-  const facing = place.kind === "segment" && place.id === connector.from;
-  if (light === "yellow" && !(facing && driver.couldStopOnYellow === false))
-    return true;
+  if (light === "yellow" && !beatsRed(ahead, driver, toLine, tick)) return true;
   return (
     boxTaken(level, junction, connector, others, self) ||
     crossedByCommitted(level, junction, connector, others, self, brake) ||
@@ -108,7 +120,10 @@ function moved(
       return gapAhead(level, place, others, self);
     },
     closed(ahead, toLine) {
-      if (gate === FAR && shut(level, ahead, driver, others, self, tick, brake))
+      if (
+        gate === FAR &&
+        shut(level, ahead, driver, others, self, tick, brake, toLine)
+      )
         gate = toLine;
       return false;
     },
