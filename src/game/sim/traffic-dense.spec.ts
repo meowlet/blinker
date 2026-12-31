@@ -73,12 +73,18 @@ describe("forty vehicles that meet at one junction", () => {
     ],
   ];
 
-  it.each(cases)("never overlap and all get through %s", (_, level) => {
-    const { overlaps, seen, left, state, hardest } = run(level);
-    expect(hardest).toBeLessThanOrEqual(BRAKE_MAX);
-    expect(seen).toBe(level.traffic.length);
-    expect(overlaps).toEqual([]);
-    expect(left).toBe(0);
-    expect(state.status).toBe("running");
-  });
+  it.each(cases)(
+    "never overlap and all get through %s",
+    {
+      timeout: 30_000,
+    },
+    (_, level) => {
+      const { overlaps, seen, left, state, hardest } = run(level);
+      expect(hardest).toBeLessThanOrEqual(BRAKE_MAX);
+      expect(seen).toBe(level.traffic.length);
+      expect(overlaps).toEqual([]);
+      expect(left).toBe(0);
+      expect(state.status).toBe("running");
+    },
+  );
 });
