@@ -2,6 +2,7 @@ import type { Hud as HudValues } from "@/game/hud";
 
 import { assetUrl, limitSignUrl } from "./pictograms";
 import { Picto } from "./picto";
+import { TurnHint } from "./turn-hint";
 
 const SIGNAL_TEXT: Record<HudValues["signal"], string> = {
   off: "Xi nhan tắt",
@@ -64,6 +65,7 @@ export function DriveCluster({ hud }: { hud: HudValues }) {
   const over = hud.limitKmh > 0 && hud.kmh > hud.limitKmh;
   return (
     <div className="hud-drive">
+      {hud.turn === null ? null : <TurnHint hint={hud.turn} />}
       <Lamp side="left" on={hud.signal === "left"} lit={hud.signalLit} />
       <span className="plate plate-yellow hud-speed" data-over={over}>
         <span className="num" data-testid="hud-speed">

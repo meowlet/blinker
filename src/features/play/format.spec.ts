@@ -8,6 +8,7 @@ import {
   penaltyLines,
   secondsText,
   tenthsText,
+  turnText,
 } from "./format";
 
 describe("clockText", () => {
@@ -78,5 +79,28 @@ describe("bonusLines", () => {
         ms: -2 * BONUS_SECONDS.ROUNDABOUT_SIGNAL * 1000,
       },
     ]);
+  });
+});
+
+describe("turnText", () => {
+  it("says the turn and how far it is, in steps the plate shows", () => {
+    expect(turnText({ turn: "left", exit: null, metres: 120 })).toBe(
+      "Rẽ trái, sau 120 m",
+    );
+    expect(turnText({ turn: "right", exit: null, metres: 0 })).toBe(
+      "Rẽ phải, ngay",
+    );
+    expect(turnText({ turn: "uturn", exit: null, metres: 20 })).toBe(
+      "Quay đầu, sau 20 m",
+    );
+  });
+
+  it("names the exit to take at a roundabout", () => {
+    expect(turnText({ turn: "roundabout", exit: 3, metres: 140 })).toBe(
+      "Vòng xuyến, lối ra thứ 3, sau 140 m",
+    );
+    expect(turnText({ turn: "roundabout", exit: 1, metres: 0 })).toBe(
+      "Vòng xuyến, lối ra thứ 1, ngay",
+    );
   });
 });

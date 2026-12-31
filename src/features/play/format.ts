@@ -1,3 +1,4 @@
+import type { TurnHint, TurnKind } from "@/game/next-turn";
 import {
   BONUS_SECONDS,
   PENALTY_SECONDS,
@@ -55,4 +56,17 @@ export function bonusLines(
   codes: readonly BonusCode[],
 ): ResultLine<BonusCode>[] {
   return grouped(codes, BONUS_SECONDS, -1);
+}
+
+const TURN_TEXT: Record<TurnKind, string> = {
+  left: "Rẽ trái",
+  right: "Rẽ phải",
+  uturn: "Quay đầu",
+  roundabout: "Vòng xuyến",
+};
+
+export function turnText({ turn, exit, metres }: TurnHint): string {
+  const where = exit === null ? "" : `, lối ra thứ ${exit}`;
+  const when = metres === 0 ? "ngay" : `sau ${metres} m`;
+  return `${TURN_TEXT[turn]}${where}, ${when}`;
 }
