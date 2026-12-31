@@ -64,7 +64,7 @@ describe("the test town driven by the rules", () => {
       [
         "running the lights, speeding and never signalling",
         { lights: false, signals: false, overKmh: 20 },
-        ["NO_SIGNAL", "RED_LIGHT", "SPEEDING"],
+        ["NO_SIGNAL", "SPEEDING", "YELLOW_LIGHT"],
       ],
       ["running the lights", { ...LAWFUL, lights: false }, ["RED_LIGHT"]],
       ["never signalling", { ...LAWFUL, signals: false }, ["NO_SIGNAL"]],

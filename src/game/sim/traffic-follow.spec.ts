@@ -87,12 +87,12 @@ describe("a vehicle behind another", () => {
         ...from,
         car: {
           ...from.car,
-          laneChange: { to: 0, ticksLeft: 89, solidCrossed: false },
+          laneChange: { to: 0, ticksLeft: 59, solidCrossed: false },
         },
       },
       [{ segmentId: 0, pos: metres(100), kmh: 50, lane: 1 }],
     );
-    const during = drive(level, [], 80, state);
+    const during = drive(level, [], 50, state);
     expect(during.status).toBe("running");
     expect(during.car.laneChange).not.toBeNull();
     expect(gapM(during)).toBeGreaterThanOrEqual(5);

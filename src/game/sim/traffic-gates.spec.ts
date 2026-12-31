@@ -85,7 +85,7 @@ describe("a vehicle that can no longer stop before a junction", () => {
             laneChange:
               to === undefined
                 ? null
-                : { to, ticksLeft: 80, solidCrossed: false },
+                : { to, ticksLeft: 50, solidCrossed: false },
           },
         ],
         0,

@@ -135,10 +135,10 @@ describe("the end of the segment", () => {
   }
 
   it("puts a car that crosses it mid-change in the nearer lane", () => {
-    const near = midChangeAtEnd({ ticksLeft: 45, exit: 0 });
+    const near = midChangeAtEnd({ ticksLeft: 30, exit: 0 });
     expect(laneLeftFrom(near)).toBe(1);
     expect(near.car).toMatchObject({ laneChange: null, signal: "off" });
-    const far = midChangeAtEnd({ ticksLeft: 46, exit: 0 });
+    const far = midChangeAtEnd({ ticksLeft: 31, exit: 0 });
     expect(laneLeftFrom(far)).toBe(0);
     expect(far.car).toMatchObject({ laneChange: null, signal: "off" });
   });

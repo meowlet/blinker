@@ -217,7 +217,7 @@ describe("a red light reached at its first tick", () => {
     [seconds(9.5), "brake", "press"],
     [GO, "brake", "release"],
     [GO, "throttle", "press"],
-    [GO + 416, "throttle", "release"],
+    [GO + 250, "throttle", "release"],
   ];
 
   it("costs RED_LIGHT when run", () => {

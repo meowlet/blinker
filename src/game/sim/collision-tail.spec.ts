@@ -192,7 +192,7 @@ describe("a lane change beside a junction", () => {
     const turning = parked(onConnector(2, metres(2)));
     const changing: Partial<Car> = {
       place: onRoad(0, line - metres(1), 1),
-      laneChange: { to: 0, ticksLeft: 80, solidCrossed: false },
+      laneChange: { to: 0, ticksLeft: 50, solidCrossed: false },
     };
     expect(meet(cross, changing, turning).status).toBe("crashed");
     const staying = { place: onRoad(0, line - metres(1), 1) };

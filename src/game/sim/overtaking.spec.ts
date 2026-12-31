@@ -126,14 +126,15 @@ describe("the speed limit in the oncoming lane", () => {
           },
         }),
       );
-    expect(leaving(40)).toEqual(["SPEEDING"]);
-    const early = drive(slowBack, [], 40, {
+    expect(leaving(30)).toEqual(["SPEEDING"]);
+    const starting = {
       ...from,
       car: {
         ...from.car,
-        laneChange: { to: -1, ticksLeft: 89, solidCrossed: true },
+        laneChange: { to: -1, ticksLeft: 59, solidCrossed: true },
       },
-    });
-    expect(early.car.speedingTicks).toBe(0);
+    };
+    expect(drive(slowBack, [], 28, starting).car.speedingTicks).toBe(0);
+    expect(drive(slowBack, [], 29, starting).car.speedingTicks).toBe(1);
   });
 });

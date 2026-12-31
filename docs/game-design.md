@@ -43,9 +43,11 @@ Game web 2D, nhìn thẳng từ trên xuống. Người chơi lái ô tô tới 
 
 Chi tiết:
 
+- Giữ W tăng 12 km/h mỗi giây: từ 0 lên 50 km/h mất 4,2 giây (trước 2027-01-01: 7,2 km/h mỗi giây, 6,9 giây).
+- Giữ S: phanh bắt đầu ở 10,8 km/h mỗi giây và mạnh dần tới 21,6 km/h mỗi giây sau 2/3 giây. Quãng dừng: 12,0 m ở 40 km/h, 18,2 m ở 50 km/h, 25,7 m ở 60 km/h (trước: 13,6 m, 20,3 m, 28,3 m). Phanh khẩn cấp giữ nguyên.
 - Khi thả W hoặc S: tốc độ lệch không quá 2,5 km/h so với bội số của 10 thì hút về số đó. Không hút theo biển báo.
 - Dưới 5 km/h thì dừng hẳn.
-- Chuyển làn mất 1,5 giây, bấm phím ngược lại để hủy. Xe đứng yên thì không sang làn được.
+- Chuyển làn mất 1 giây (trước 2027-01-01: 1,5 giây), bấm phím ngược lại để hủy. Xe đứng yên thì không sang làn được.
 - Xi nhan phải bật ít nhất 1 giây trước khi chuyển làn hoặc rẽ. Con số này của game, không phải của luật.
 - Mặc định đi thẳng. Lối ra chọn được từ xa. Rẽ xong xi nhan tự tắt, chuyển làn xong phải tự tắt.
 - Quay đầu là lối ngoài cùng bên trái.
@@ -133,7 +135,7 @@ Cần kiểm tra bằng văn bản luật trước khi code thành lỗi phạt:
 ## 11. Câu hỏi còn mở
 
 - Có hay nhầm A/D với ← → không? Nếu có thì cân nhắc gộp phím lại.
-- 1,5 giây sang làn có chậm quá không?
+- ~~1,5 giây sang làn có chậm quá không?~~ Đã rút còn 1 giây (2027-01-01); 1 giây có vừa tay không thì chờ chơi thử.
 - Thả W mà xe vẫn chạy đều có thuận tay không?
 - Mức phạt đã đủ để chạy ẩu không có lợi chưa?
 - ~~Tên game?~~ Đã chốt 2026-12-31: **Blinker**.
@@ -192,10 +194,10 @@ Chỗ thiết kế cũ chưa nói, nay chốt (đề xuất):
 - Lối ra bên trái hướng đi thẳng và quay đầu cần xi nhan trái; bên phải cần xi nhan phải; đi thẳng không xi nhan.
 - Lối ra đổi được cho tới khi xe qua vạch dừng.
 - Xe **không tự phanh** khi gặp xe chậm phía trước. Giữ khoảng cách là việc của người chơi.
-- Không bắt đầu chuyển làn được nếu đoạn đường còn lại không đủ cho 1,5 giây ở tốc độ hiện tại.
+- Không bắt đầu chuyển làn được nếu đoạn đường còn lại không đủ cho 1 giây (thời gian chuyển làn) ở tốc độ hiện tại.
 - Tay trái lái xe (W, S, A, D, Q, E, Space), tay phải chọn đường (←, →).
 
-Giữ nguyên, chờ chơi thử: A/D tách khỏi ← →, 1,5 giây sang làn, thả W thì chạy đều.
+Giữ nguyên, chờ chơi thử: A/D tách khỏi ← →, thả W thì chạy đều. Thời gian sang làn đã rút từ 1,5 còn 1 giây (2027-01-01).
 
 ### 13.3. Thị trấn thử
 

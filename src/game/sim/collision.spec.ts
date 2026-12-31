@@ -139,7 +139,7 @@ describe("a car in the oncoming lane", () => {
   });
 
   it("counts from the moment the car starts to move into it", () => {
-    const leaving = { to: -1, ticksLeft: 80, solidCrossed: false };
+    const leaving = { to: -1, ticksLeft: 50, solidCrossed: false };
     const state = meet({ laneChange: leaving }, oncoming(facing + 1));
     expect(state.status).toBe("crashed");
   });

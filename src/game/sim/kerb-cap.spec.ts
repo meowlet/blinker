@@ -19,10 +19,15 @@ const wet: Level = { ...dry, grip: 700 };
 const KERB_LANE = segmentOf(dry, dry.start.segmentId).lanes;
 const HALF = LANE_CHANGE_TICKS / 2;
 
-function speeds(level: Level, from: RunState, script: ScriptEntry[]) {
+function speeds(
+  level: Level,
+  from: RunState,
+  script: ScriptEntry[],
+  ticks = LANE_CHANGE_TICKS,
+) {
   const seen = [from.car.speed];
   let state = from;
-  for (let n = 0; n < LANE_CHANGE_TICKS; n++) {
+  for (let n = 0; n < ticks; n++) {
     state = drive(level, n === 0 ? script : [], 1, state);
     seen.push(state.car.speed);
   }
@@ -30,7 +35,7 @@ function speeds(level: Level, from: RunState, script: ScriptEntry[]) {
 }
 
 describe("the kerb speed during a lane change", () => {
-  const pullIn = (level: Level) =>
+  const pullIn = (level: Level, ticks?: number) =>
     speeds(
       level,
       startInLane(level, {
@@ -39,6 +44,7 @@ describe("the kerb speed during a lane change", () => {
         speed: kmh(30),
       }),
       [[0, "laneRight", "press"]],
+      ticks,
     );
 
   it("starts to ease a fast pull-in on the tick that brings the car half-way across", () => {
@@ -49,6 +55,27 @@ describe("the kerb speed during a lane change", () => {
       kmh(30) - AUTO_STOP_DECEL,
       kmh(30) - 2 * AUTO_STOP_DECEL,
     ]);
+    expect(seen.at(-1)).toBe(22_560);
+  });
+
+  it("has a fast pull-in at the kerb speed two ticks after the change", () => {
+    const seen = pullIn(dry, LANE_CHANGE_TICKS + 3);
+    expect(seen.slice(LANE_CHANGE_TICKS - 1)).toEqual([
+      22_800,
+      22_560,
+      22_320,
+      KERB_MAX_SPEED,
+      KERB_MAX_SPEED,
+    ]);
+  });
+
+  it("has a 25 km/h pull-in at the kerb speed by the end of the change", () => {
+    const from = startInLane(dry, {
+      lane: KERB_LANE - 1,
+      pos: dry.goal.from - metres(20),
+      speed: kmh(25),
+    });
+    const seen = speeds(dry, from, [[0, "laneRight", "press"]]);
     expect(seen.at(-1)).toBe(KERB_MAX_SPEED);
   });
 

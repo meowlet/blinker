@@ -151,7 +151,7 @@ describe("couldStopOnYellow", () => {
       tick: ONSET,
       back: metres(15),
       kmh: 50,
-      laneChange: { to: 1, ticksLeft: 80, solidCrossed: false },
+      laneChange: { to: 1, ticksLeft: 50, solidCrossed: false },
     });
     expect(flagAfter(1, changing)).toBe(false);
   });

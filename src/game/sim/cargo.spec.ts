@@ -110,7 +110,7 @@ describe("CARGO_CURVE on a bend of a segment", () => {
       [300, "throttle", "press"],
       [340, "throttle", "release"],
     ]);
-    expect(state.penalties).toEqual([{ code: "CARGO_CURVE", tick: 333 }]);
+    expect(state.penalties).toEqual([{ code: "CARGO_CURVE", tick: 320 }]);
   });
 });
 

@@ -34,7 +34,7 @@ describe("the oncoming lane at the end of a segment", () => {
     const from = nearEndOf(cross, SOUTH, {
       speed: kmh(30),
       exit: 2,
-      laneChange: { to: -1, ticksLeft: 40, solidCrossed: true },
+      laneChange: { to: -1, ticksLeft: 30, solidCrossed: true },
     });
     expect(drive(cross, [], 1, from).status).toBe("voided");
   });

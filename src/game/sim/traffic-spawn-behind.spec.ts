@@ -167,8 +167,8 @@ describe("a spawn just past a crossroads", () => {
     const quick = appearsAt(2, 3, 60, { spawnKmh: 60 });
     const slow = appearsAt(2, 3, 60, { spawnKmh: 20 });
     expect(quick).toBeGreaterThan(60);
-    expect(appearsAt(2, 25, 60, { spawnKmh: 60 })).toBeGreaterThan(0);
-    expect(appearsAt(2, 25, 60, { spawnKmh: 20 })).toBe(0);
+    expect(appearsAt(2, 18, 60, { spawnKmh: 60 })).toBeGreaterThan(0);
+    expect(appearsAt(2, 18, 60, { spawnKmh: 20 })).toBe(0);
     expect(slow).toBeGreaterThan(60);
   });
 

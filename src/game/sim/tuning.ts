@@ -1,16 +1,16 @@
 import { kmh, metres } from "./units";
 
-export const ACCEL = 120;
-export const BRAKE_MIN = 120;
+export const ACCEL = 200;
+export const BRAKE_MIN = 180;
 export const BRAKE_MAX = 360;
-export const BRAKE_RAMP_TICKS = 60;
+export const BRAKE_RAMP_TICKS = 40;
 export const EMERGENCY_BRAKE = 540;
 export const AUTO_STOP_DECEL = 240;
 export const MAX_SPEED = kmh(90);
 export const CRUISE_STEP = kmh(10);
 export const CRUISE_SNAP = 2_500;
 export const STOP_BELOW = kmh(5);
-export const LANE_CHANGE_TICKS = 90;
+export const LANE_CHANGE_TICKS = 60;
 export const SIGNAL_MIN_TICKS = 60;
 export const SPEEDING_MARGIN = kmh(4);
 export const SPEEDING_TICKS = 72;

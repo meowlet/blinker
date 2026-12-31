@@ -99,11 +99,12 @@ describe("the indicator at the start of a lane change", () => {
 });
 
 describe("a lane change", () => {
-  it("takes 90 ticks", () => {
-    const almost = change({ after: 89 });
+  it("takes 60 ticks", () => {
+    const almost = change({ after: 59 });
     expect(laneOf(almost)).toBe(0);
     expect(almost.car.laneChange).toMatchObject({ to: 1, ticksLeft: 1 });
-    expect(laneOf(change({ after: 90 }))).toBe(1);
+    expect(laneOf(change({ after: 60 }))).toBe(1);
+    expect(change({ after: 60 }).car.laneChange).toBeNull();
   });
 
   it("ends with the indicator off", () => {
@@ -112,7 +113,7 @@ describe("a lane change", () => {
       signalTicks: 0,
       laneChange: null,
     });
-    expect(change({ after: 89 }).car.signal).toBe("right");
+    expect(change({ after: 59 }).car.signal).toBe("right");
   });
 
   it("does not start while the car stands still", () => {
@@ -124,8 +125,8 @@ describe("a lane change", () => {
       [10, "laneRight", "press"],
       [10, "laneRight", "release"],
     ];
-    expect(laneOf(change({ then: again, after: 89 }))).toBe(0);
-    const done = change({ then: again, after: 90 });
+    expect(laneOf(change({ then: again, after: 59 }))).toBe(0);
+    const done = change({ then: again, after: 60 });
     expect(laneOf(done)).toBe(1);
     expect(done.car.laneChange).toBeNull();
   });
@@ -139,31 +140,31 @@ describe("a lane change", () => {
 });
 
 describe("the opposite key during a lane change", () => {
-  const back: ScriptEntry[] = [[30, "laneLeft", "press"]];
+  const back: ScriptEntry[] = [[20, "laneLeft", "press"]];
 
   it("returns the car to the old lane in the ticks already spent", () => {
-    expect(change({ then: back, after: 59 }).car.laneChange).not.toBeNull();
-    const done = change({ then: back, after: 60 });
+    expect(change({ then: back, after: 39 }).car.laneChange).not.toBeNull();
+    const done = change({ then: back, after: 40 });
     expect(laneOf(done)).toBe(0);
     expect(done.car).toMatchObject({ laneChange: null, signal: "off" });
     expect(done.penalties).toEqual([]);
   });
 
   it("makes the old lane the target", () => {
-    const turned = change({ then: back, after: 31 });
+    const turned = change({ then: back, after: 21 });
     expect(laneOf(turned)).toBe(1);
-    expect(turned.car.laneChange).toMatchObject({ to: 0, ticksLeft: 29 });
+    expect(turned.car.laneChange).toMatchObject({ to: 0, ticksLeft: 19 });
   });
 
   it("keeps the penalty of the start and adds none", () => {
-    const state = change({ signal: "off", then: back, after: 60 });
+    const state = change({ signal: "off", then: back, after: 40 });
     expect(codesOf(state)).toEqual(["NO_SIGNAL"]);
   });
 
   it("can be undone by the first key", () => {
-    const forth: ScriptEntry[] = [...back, [40, "laneRight", "press"]];
-    expect(laneOf(change({ then: forth, after: 109 }))).toBe(0);
-    const done = change({ then: forth, after: 110 });
+    const forth: ScriptEntry[] = [...back, [30, "laneRight", "press"]];
+    expect(laneOf(change({ then: forth, after: 79 }))).toBe(0);
+    const done = change({ then: forth, after: 80 });
     expect(laneOf(done)).toBe(1);
     expect(done.car.laneChange).toBeNull();
     expect(done.penalties).toEqual([]);

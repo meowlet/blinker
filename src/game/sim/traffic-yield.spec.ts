@@ -81,7 +81,7 @@ describe("mustYield", () => {
     const only = { ...entering, yieldTo: [3] };
     const changing = {
       ...onRing(metres(1), speed),
-      laneChange: { to: 1, ticksLeft: 80, solidCrossed: false },
+      laneChange: { to: 1, ticksLeft: 50, solidCrossed: false },
     };
     expect(mustYield(ring, junction, only, [onRing(metres(1), speed)])).toBe(
       false,

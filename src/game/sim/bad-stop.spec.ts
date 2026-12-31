@@ -113,7 +113,7 @@ describe("standing on a kerb where stopping is barred", () => {
     const first = stopAt(INSIDE);
     const script: ScriptEntry[] = [
       [first.tick, "laneLeft", "press"],
-      [first.tick + 30, "laneRight", "press"],
+      [first.tick + 20, "laneRight", "press"],
     ];
     const back = drive(level, script, LANE_CHANGE_TICKS + 10, first);
     expect(back.car).toMatchObject({
@@ -156,8 +156,8 @@ describe("standing on a kerb where stopping is barred", () => {
     const early: ScriptEntry[] = [
       [0, "throttle", "press"],
       [0, "laneLeft", "press"],
-      [20, "throttle", "release"],
-      [20, "brake", "press"],
+      [10, "throttle", "release"],
+      [10, "brake", "press"],
     ];
     const held = drive(ending, early, LANE_CHANGE_TICKS / 2 - 1, start);
     expect(held.car.speed).toBe(0);
@@ -172,7 +172,7 @@ describe("standing on a kerb where stopping is barred", () => {
       [0, "throttle", "press"],
       [0, "laneLeft", "press"],
     ];
-    const start = from(TO - metres(1), 0, KERB_LANE, ending);
+    const start = from(TO - metres(0.5), 0, KERB_LANE, ending);
     let state = start;
     let stood = false;
     for (let n = 0; n < LANE_CHANGE_TICKS; n++) {
@@ -187,7 +187,7 @@ describe("standing on a kerb where stopping is barred", () => {
     const first = stopAt(INSIDE);
     const script: ScriptEntry[] = [
       [first.tick, "laneLeft", "press"],
-      [first.tick + 60, "laneRight", "press"],
+      [first.tick + 40, "laneRight", "press"],
     ];
     const back = drive(level, script, 200, first);
     expect(back.car).toMatchObject({
