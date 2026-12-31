@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { Level, LightPhase } from "@/game/sim/level";
+import { PENALTY_SECONDS } from "@/game/sim/tuning";
+import { seconds } from "@/game/sim/units";
 
 import { validateLevel } from "../schema";
 import { broken, pick } from "./testing";
@@ -64,6 +66,20 @@ describe("validateLevel lights", () => {
       ),
     );
     expect(validateLevel({ ...short(166), grip: 700 })).toHaveLength(4);
+  });
+
+  it("reports a cycle no shorter than the red light penalty, to the tick", () => {
+    const longer = (ticks: number): Level =>
+      broken((draft) => {
+        for (const phase of phases(draft)) phase.red += ticks;
+      });
+    const cycle = seconds(22);
+    const penalty = seconds(PENALTY_SECONDS.RED_LIGHT);
+    expect(PENALTY_SECONDS.RED_LIGHT).toBe(30);
+    expect(validateLevel(longer(penalty - cycle - 1))).toEqual([]);
+    expect(validateLevel(longer(penalty - cycle))).toEqual([
+      "junction 0: its lights come round in 1800 ticks, running a red (30 s) must cost more than waiting one round",
+    ]);
   });
 
   it("reports two phases for one segment", () => {

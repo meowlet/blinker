@@ -44,6 +44,20 @@ describe("the test town driven by the rules", () => {
     expect(runReplay(town, replay)).toEqual(lawful.end);
   });
 
+  it("beats running the lights even when the roads are empty", () => {
+    const empty = { ...town, traffic: [] };
+    const flown = (habits: Habits) =>
+      fly(empty, (state) => pilot(empty, state, habits));
+    const kept = flown(LAWFUL);
+    const run = flown({ ...LAWFUL, lights: false });
+    expect(kept.log).toEqual([]);
+    expect(codesIn(run)).toEqual(["RED_LIGHT"]);
+    expect(run.end.tick).toBeLessThan(kept.end.tick);
+    expect(scoreRun(empty, run.end).totalMs).toBeGreaterThan(
+      scoreRun(empty, kept.end).totalMs,
+    );
+  });
+
   describe("and against the rules", () => {
     const fast = (overKmh: number): Habits => ({ ...LAWFUL, overKmh });
     const cases: [string, Habits, string[]][] = [

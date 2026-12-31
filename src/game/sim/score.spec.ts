@@ -36,9 +36,9 @@ describe("scoreRun", () => {
       status: "delivered",
       ticks: 600,
       timeMs: 10_000,
-      penaltyMs: 20_000,
+      penaltyMs: 30_000,
       bonusMs: 0,
-      totalMs: 30_000,
+      totalMs: 40_000,
       stars: 2,
     });
   });

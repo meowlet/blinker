@@ -107,21 +107,18 @@ describe("validateLevel", () => {
     ]);
   });
 
-  it("reports a red phase longer than the red light penalty", () => {
+  it("reports lights that take as long to come round as a red light costs", () => {
     const source = crossroads({ lights: true });
     const [centre, ...rest] = source.nodes;
     if (!centre) throw new Error("no centre");
-    const slow = { ...centre, lightSeconds: { green: 18, yellow: 3 } };
+    const slow = { ...centre, lightSeconds: { green: 12, yellow: 3 } };
     const errors = validateLevel(
       buildLevel({ ...source, nodes: [slow, ...rest] }),
     );
     expect(errors).toEqual([
-      "junction 0: red for segment 0 lasts longer than 20 s",
-      "junction 0: red for segment 3 lasts longer than 20 s",
-      "junction 0: red for segment 5 lasts longer than 20 s",
-      "junction 0: red for segment 7 lasts longer than 20 s",
+      "junction 0: its lights come round in 1800 ticks, running a red (30 s) must cost more than waiting one round",
     ]);
-    const limit = { ...centre, lightSeconds: { green: 17, yellow: 3 } };
+    const limit = { ...centre, lightSeconds: { green: 11, yellow: 3 } };
     expect(
       validateLevel(buildLevel({ ...source, nodes: [limit, ...rest] })),
     ).toEqual([]);

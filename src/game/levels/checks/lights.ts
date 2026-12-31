@@ -73,7 +73,7 @@ function yellowNeeded(level: Level, segment: Segment | undefined): number {
 }
 
 export function lightErrors(level: Level): string[] {
-  const longest = seconds(PENALTY_SECONDS.RED_LIGHT);
+  const penalty = seconds(PENALTY_SECONDS.RED_LIGHT);
   return level.junctions.flatMap((junction) => {
     if (!junction.lights) return [];
     const { phases } = junction.lights;
@@ -96,11 +96,11 @@ export function lightErrors(level: Level): string[] {
         (phase) =>
           `the light for segment ${phase.segmentId} needs a green longer than 0 and no negative time`,
       ),
-      ...phases
-        .filter((phase) => phase.red > longest)
+      ...[...cycles]
+        .filter((cycle) => cycles.size === 1 && cycle >= penalty)
         .map(
-          (phase) =>
-            `red for segment ${phase.segmentId} lasts longer than ${PENALTY_SECONDS.RED_LIGHT} s`,
+          (cycle) =>
+            `its lights come round in ${cycle} ticks, running a red (${PENALTY_SECONDS.RED_LIGHT} s) must cost more than waiting one round`,
         ),
       ...phases.flatMap((phase) => {
         const needed = yellowNeeded(level, level.segments[phase.segmentId]);
