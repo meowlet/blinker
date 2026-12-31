@@ -1,7 +1,9 @@
-# blinker — browser game (Next.js shell · PixiJS renderer · Supabase backend)
+# blinker — a driving game about Vietnamese traffic law (Next.js shell · PixiJS renderer · Supabase backend)
 
 Read this file before doing anything. Keep it under 200 lines; longer material lives in `docs/`.
-The game's genre and rules are not decided yet: the code is a skeleton whose only content is a blinking square.
+Top-down 2D: drive to the goal fast while breaking as few traffic rules as possible; score = run time + penalty seconds, lower is better.
+The design is `docs/game-design.md` (controls, penalties, levels, signs); the technical plan and its steps are `docs/plans/v1-plan.md`. Read both
+before a gameplay task. The code is still a skeleton whose only content is a blinking square: Step 1 of the plan has not started.
 
 ## Stack
 
@@ -22,7 +24,8 @@ bun run build / start             # production build / serve on :3200
 bun run typecheck                 # next typegen + tsc --noEmit
 bun run lint / lint:fix / format  # oxlint --type-aware src/ e2e/ · prettier --write
 bun run test                      # vitest
-bun run test:e2e                  # playwright: builds, serves on :3211 (PLAYWRIGHT_CHANNEL=chrome uses installed Chrome)
+bun run test:e2e                  # playwright: builds, serves on :3211; Chromium + Firefox here, WebKit too on CI
+                                  # (PLAYWRIGHT_CHANNEL=chrome uses installed Chrome for the chromium project)
 bun run db:start / db:stop / db:status   # local Supabase: API :54321, Postgres :54322, Studio :54323
 bun run db:new <name>             # new empty migration in supabase/migrations/
 bun run db:reset                  # rebuild the local database from the migrations (wipes local data)
@@ -33,50 +36,64 @@ CI: `.github/workflows/ci.yml` (typecheck, lint, prettier check, unit tests, gen
 
 Env: see `.env.example` (copy to `.env.local`; the local keys come from `bun run db:status`).
 Never edit real env files (`.env`, `.env.local`, …) or `bun.lock` (blocked in `.claude/settings.json`); `.env.example` is editable.
-A new env var is added to `src/lib/env.ts` first: the app fails at start when one is missing.
+A new env var is added to its schema first, `src/lib/env.ts` (public) or `src/lib/env.server.ts` (server only): the app fails when one is missing.
 
 ## Project structure
 
 ```
 src/
 ├── app/                    # layout.tsx, routes, error pages — routes only, no logic
-├── proxy.ts                # refreshes the Supabase session cookie on every request
 ├── styles/                 # base.css (tokens, reset), one file per area
 ├── features/<name>/        # React UI of one feature (play/ mounts the game and draws the HUD)
 ├── game/                   # the game itself; nothing in here imports React or Next
-│   ├── sim/                # rules and state: plain TypeScript, deterministic, unit-tested (*.spec.ts)
-│   ├── loop/               # fixed-step clock (60 steps a second, at most 5 a frame)
+│   ├── sim/                # rules and state: plain TypeScript, deterministic, unit-tested (*.spec.ts); also run by the server
+│   ├── loop/               # fixed-step clock (at most 5 steps a frame)
 │   ├── render/             # PixiJS views that draw a SimState; no rules
+│   ├── input/              # (planned) keys → sim commands
+│   ├── levels/             # (planned) *.json and the code that reads and checks a level
 │   └── create-game.ts      # builds the Application, wires sim → render, returns destroy()
 └── lib/
-    ├── env.ts              # zod-validated env
-    └── supabase/           # client.ts (browser), server.ts (server), proxy.ts, database.types.ts (generated)
+    ├── env.ts              # zod-validated public env · env.server.ts: server-only env (the secret key)
+    └── supabase/           # client.ts (browser), server.ts (caller's session), admin.ts (secret key), database.types.ts (generated)
 e2e/                        # *.e2e.ts
 supabase/                   # config.jsonc, migrations/
-docs/plans/                 # <slug>-plan.md
+docs/                       # game-design.md · plans/<slug>-plan.md
 ```
 
 ```
-input ──► sim.step(state, stepMs) ──► SimState ──► render.draw(state) ──► canvas
-              ▲  fixed 60 Hz                           once per frame
-              └── loop/fixed-step                └──► events ──► React HUD (DOM)
+keys ──► [tick, command, press|release] ──► sim.step(state) ──► SimState ──► render.draw(state) ──► canvas
+              │  = the replay                  ▲ one integer tick, 60 a second       once per frame
+              │                                └── loop/fixed-step             └──► events ──► React UI (DOM)
+              └─► POST /api/submit (planned): the server reruns the replay with the same sim and writes the score
 ```
 
 ## Code rules (IMPORTANT)
 
 - **The simulation is pure.** `src/game/sim/` and `src/game/loop/` import no PixiJS, React, Next or Supabase (oxlint `no-restricted-imports` enforces it).
-  `step` takes the state and a time step and returns the next state: no `Date.now()`, no `Math.random()` (pass a seeded generator in the state), no DOM.
-  Every rule of the game lives there and is unit-tested there.
+  `step` advances the state by exactly one tick (1/60 s) and takes no time argument. Time is the integer tick count; never accumulate milliseconds.
+  Its only input is `press`/`release` of a command at a tick. Every rule of the game lives there and is unit-tested there.
+- **The simulation is bit-for-bit reproducible**, because the server reruns a replay and its result is the official one. In `src/game/sim/`: no `Date`,
+  `performance` or `Math.random` (randomness comes from a seed kept in the state), and none of `Math.sin/cos/tan/atan2/hypot/pow/exp/log…` or `**`,
+  whose results may differ between engines: use lookup tables, basic arithmetic and `Math.sqrt`. oxlint and `sim/determinism.spec.ts` enforce it.
+  `render/` may use any math.
+- **`SIM_VERSION`** (to be added with the first real rule) goes up whenever the simulation's behaviour changes; stored sample replays with their expected
+  final state are the test that tells you it did.
 - **Render draws, it never decides.** A view reads `SimState` and sets PixiJS properties. It keeps no game state of its own beyond what animation needs.
 - **Time**: rules advance only in fixed steps through `createFixedStep`. Never multiply a rule by the frame's `deltaTime`.
 - **PixiJS lives behind one dynamic import**: only `features/play/game-stage.tsx` loads `@/game/create-game`, inside an effect. No other React file imports `pixi.js`,
   so it stays out of the server render and of the first bundle.
 - **Teardown**: everything `createGame` creates (observers, listeners, tickers) is released in its `destroy()`. React StrictMode mounts twice in dev; one canvas must remain.
-- **HUD and menus are DOM** (React + CSS) over the canvas; the game tells React through the `GameEvents` callbacks, only when a shown value changes (never every frame).
-- **Supabase**: browser code uses `lib/supabase/client.ts`, server code `lib/supabase/server.ts`; a new client per request on the server. Only the publishable key
-  is in the app; the secret key never gets a `NEXT_PUBLIC_` name and is never imported by client code. On the server trust `auth.getClaims()`, never `getSession()`.
-- **Every table has RLS on**, with policies written as `to authenticated using ((select auth.uid()) = user_id)`; an UPDATE policy has both `using` and `with check`.
-  The client is never trusted with a result that matters (score, currency, unlock): the database or server code checks it.
+- **Screens are DOM, world labels are canvas.** Menus, pause, results and the leaderboard are React + CSS over the canvas; the game tells React through
+  the `GameEvents` callbacks, only when a shown value changes (never every frame). Text that follows the car or the road (speed, lane arrows) is drawn
+  in PixiJS, as `BitmapText` when it changes every frame.
+- **Supabase clients**: browser code uses `lib/supabase/client.ts`; server code that acts as the caller uses `lib/supabase/server.ts` (a new client per
+  request) and trusts `auth.getClaims()`, never `getSession()`. `lib/supabase/admin.ts` holds the secret key and bypasses RLS: only a route handler
+  that has already verified the caller and the data may use it. The secret key never gets a `NEXT_PUBLIC_` name.
+- **Players are anonymous Supabase users** (`signInAnonymously`) with a nickname; `player_id` is `auth.uid()`. There is no `proxy.ts`: the browser client
+  refreshes the session, and a route handler verifies the token itself.
+- **The client never writes a score.** It sends the level id, sim version, seed and replay; the server loads the level itself, reruns the replay and writes
+  the result. **Every table has RLS on**; clients get read-only policies. A policy on a player's own rows is written
+  `to authenticated using ((select auth.uid()) = player_id)`; an UPDATE policy has both `using` and `with check`.
 - `database.types.ts` is generated (`bun run db:types`), never edited; run it in the same commit as the migration.
 - No `any` (oxlint enforces), no `@ts-ignore`, no `as unknown as`, no non-null `!` to silence the compiler.
 - Promises: `await` them or mark fire-and-forget with `void` (oxlint `no-floating-promises`).
@@ -101,8 +118,9 @@ input ──► sim.step(state, stepMs) ──► SimState ──► render.draw
    (`web-game-playtest`). Report real output, never claim a pass you didn't run.
 5. Schema change: `bun run db:new <name>`, write the SQL, `bun run db:reset`, `bun run db:types`, commit migration and types together.
    Never edit a committed migration (hook-blocked); add a new one.
-6. Tests: unit-test every rule in `game/sim/`. A new screen or flow gets an end-to-end test that drives real input and reads a visible result
-   (before → input → after), never one that asserts a value already true.
+6. Tests: unit-test every rule in `game/sim/`; every penalty gets one test that commits the offence and one that does not, and every level one test
+   showing that deliberately breaking the rules scores worse than driving legally. A new screen or flow gets an end-to-end test that drives real input
+   and reads a visible result (before → input → after), never one that asserts a value already true.
 7. Commits: commit yourself, small and often — each self-contained change once typecheck, lint and `bun run test` pass. One concern per commit.
    Never a red state or "wip". Never push or open a PR unless asked. Merges: always a merge commit, never rebase or squash.
 8. Dependencies: list new packages in the plan; once approved, install them with `bun add`.
@@ -114,7 +132,7 @@ Personal project: `pgg-standards` (the org plugin) does not apply here. Ignore t
 - Plans live only in `docs/plans/<slug>-plan.md`; branches are `feat/<slug>` / `fix/<slug>`.
 - **Commits are one line, Conventional Commits**: `type(scope): what changed`, scope optional, lowercase imperative, English, no trailing period,
   no body, no `Co-Authored-By` or other trailers. `type` ∈ `feat` `fix` `refactor` `chore` `docs` `test` `perf` `build` `ci`
-  (migrations: `feat(db)`/`fix(db)`), e.g. `feat(sim): add player movement`.
+  (migrations: `feat(db)`/`fix(db)`), e.g. `feat(sim): add lane changes`.
 - PR title in the commit format; body fills `.github/pull_request_template.md`, in English, no CI results, no trailers.
 
 ## Skills
@@ -123,11 +141,11 @@ In `.claude/skills/`, pinned in `skills-lock.json` (`bunx skills update` to refr
 **This file wins where a skill differs from it.**
 
 - any PixiJS code, from one line up → `pixijs` (open every topic file it lists for the task); a blank canvas, dead clicks → `pixijs-rendering`; sound → `pixijs-sound`
-- a gameplay task with no obvious skill → `router` (only the skills listed here are installed; install a genre skill once the genre is chosen)
+- a gameplay task with no obvious skill → `router` (only the skills listed here are installed; no genre skill covers a driving-rules game)
 - a mechanic that feels flat → `game-feel` · camera → `camera-systems` · keyboard, pointer, gamepad, rebinding → `input-systems`
 - save data, its versioning and migration → `save-systems` · HUD, menus, readability → `game-ui-ux` · look and art direction → `game-visuals` · sound design → `audio-design`
 - low FPS, stutter, memory → `performance-optimization` (measure first), then `pixijs` performance
-- a quick throwaway test of one idea → `prototype-fast` · a whole game from a brief, or rounds of build-play-polish → `game-loop` · the design document → `game-docs`
+- a quick throwaway test of one idea → `prototype-fast` · rounds of build-play-polish → `game-loop` · a change to `docs/game-design.md` → `game-docs`
 - anything a player can see is done → `web-game-playtest`; writing or fixing `e2e/` → `playwright-best-practices`
 - any Supabase work (auth, client, CLI, RLS, Realtime, Storage) → `supabase` · a table, column, index, policy or migration → `supabase-postgres-best-practices`
 - React or Next code → `vercel-react-best-practices`, `vercel-composition-patterns`; after an edit to app code → `next-dev-loop`; a slow or heavy route → `next-performance`, `next-bundle-optimizer`
@@ -144,7 +162,10 @@ MCP (`.mcp.json`): `next-devtools` (the running dev server) and `supabase-local`
 - Ticker callbacks receive the `Ticker`: use `ticker.deltaMS` (capped at 100 ms after a hidden tab), not `deltaTime`.
 - A strict Content-Security-Policy (no `unsafe-eval`) breaks PixiJS until `import "pixi.js/unsafe-eval"` runs before `app.init()`. No CSP is set yet.
 - Cache Components is on: a page that reads cookies or other request data must do it inside `<Suspense>`, or the build fails.
-- `proxy.ts` is Next 16's name for middleware. `updateSession` must call `getClaims()` first and return the response it built, or users get signed out at random.
+- Anonymous sign-in is on in `supabase/config.jsonc` (30 an hour per IP locally); a hosted project needs it switched on in its Auth settings too.
+- `env.server.ts` and `admin.ts` start with `import "server-only"`: importing either from a client component fails the build, and Vitest cannot load them.
+- Playwright's WebKit does not start on this machine (CachyOS lacks the Ubuntu libraries it is built against), so the `webkit` project exists only when `CI` is set.
+- The traffic rules in the design are not all checked against the law yet (`docs/game-design.md` section 9): check the listed ones before turning them into penalties.
 - The local Supabase keys in `.env.local` are the CLI's fixed development keys; a hosted project has its own. `db:types` reads the local database,
   so run `db:reset` first when migrations changed.
 - Playwright's webServer builds with placeholder Supabase values: an e2e test that needs Supabase must start the local stack and pass the real local keys.
