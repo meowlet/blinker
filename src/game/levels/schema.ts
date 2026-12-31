@@ -4,6 +4,7 @@ import type { Level } from "@/game/sim/level";
 
 import { crossingErrors } from "./checks/crossings";
 import { curveErrors } from "./checks/curves";
+import { kerbRuleErrors } from "./checks/kerbs";
 import { laneErrors } from "./checks/lanes";
 import { lightErrors } from "./checks/lights";
 import { limitErrors } from "./checks/limits";
@@ -129,6 +130,7 @@ export function validateLevel(level: Level): string[] {
     ...legalRouteErrors(level),
     ...guideErrors(level),
     ...kerbErrors(level),
+    ...kerbRuleErrors(level),
     ...trafficErrors(level),
     ...spawnErrors(level),
     ...lightErrors(level),
