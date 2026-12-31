@@ -143,6 +143,7 @@ export type NpcSeed = {
   exits?: number[];
   speedKmh?: number;
   place?: Place;
+  via?: number;
 };
 
 export function withNpcs(
@@ -172,8 +173,10 @@ export function withNpcs(
           pos: seed.pos,
         },
         speed: kmh(seed.speedKmh ?? seed.kmh),
+        via: seed.via ?? null,
         spawn,
         exitIndex: 0,
+        couldStopOnYellow: null,
       })),
     },
   };

@@ -7,7 +7,7 @@ export type Place =
   | { kind: "segment"; id: number; lane: number; pos: number }
   | { kind: "connector"; id: number; junctionId: number; pos: number };
 
-export type Vehicle = { place: Place; speed: number };
+export type Vehicle = { place: Place; speed: number; via: number | null };
 
 export type Car = Vehicle & {
   signal: "off" | "left" | "right";
@@ -24,7 +24,12 @@ export type RunState = {
   tick: number;
   status: "running" | "delivered" | "crashed" | "voided" | "timedOut";
   car: Car;
-  npcs: (Vehicle & { spawn: number; exitIndex: number })[];
+  npcs: (Vehicle & {
+    spawn: number;
+    exitIndex: number;
+    couldStopOnYellow: boolean | null;
+  })[];
+  waiting: number[];
   held: Command[];
   penalties: { code: PenaltyCode; tick: number }[];
   bonuses: { code: BonusCode; tick: number }[];
@@ -43,6 +48,7 @@ export function initialState(level: Level): RunState {
         pos,
       },
       speed: 0,
+      via: null,
       signal: "off",
       signalTicks: 0,
       laneChange: null,
@@ -53,6 +59,7 @@ export function initialState(level: Level): RunState {
       couldStopOnYellow: null,
     },
     npcs: [],
+    waiting: [],
     held: [],
     penalties: [],
     bonuses: [],

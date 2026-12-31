@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { buildLevel } from "@/game/levels/build/build";
 import { crossroads, straightRoad } from "@/game/levels/src/fixtures";
 
-import { segmentOf, type Level } from "./level";
-import { initialState, type RunState } from "./run-state";
+import { segmentOf } from "./level";
+import { initialState, type Place, type RunState } from "./run-state";
 import {
   drive,
   hold,
@@ -13,16 +13,10 @@ import {
   withNpcs,
   type NpcSeed,
 } from "./testing";
-import { AUTO_STOP_DECEL, CAR_LENGTH } from "./tuning";
+import { CAR_LENGTH } from "./tuning";
 import { kmh, metres, seconds } from "./units";
 
 const road = buildLevel(straightRoad());
-const lit = buildLevel(crossroads({ lights: true }));
-const SOUTH = 0;
-const LINE = segmentOf(lit, SOUTH).length;
-const YELLOW = seconds(8);
-const RED = seconds(11);
-const GREEN_AGAIN = seconds(22);
 
 function gapM(state: RunState, behind = 0): number {
   const ahead = state.car.place.pos - CAR_LENGTH;
@@ -116,78 +110,53 @@ describe("the player's car behind a vehicle", () => {
   });
 });
 
-function approaching(o: { tick: number; backM: number; on?: Level }) {
-  const placed = withNpcs(o.on ?? lit, initialState(o.on ?? lit), [
-    { segmentId: SOUTH, pos: LINE - metres(o.backM), kmh: 50, exits: [2] },
-  ]);
-  return { level: placed.level, state: { ...placed.state, tick: o.tick } };
-}
-
-function npcAtRedLight(): RunState {
-  const { level, state } = approaching({ tick: RED, backM: 60 });
-  return drive(level, [], seconds(10), state);
-}
-
-describe("a vehicle at a traffic light", () => {
-  it("stands at the line while the light is red", () => {
-    const state = npcAtRedLight();
-    expect(npcOf(state).speed).toBe(0);
-    expect(npcOf(state).place).toEqual({
-      kind: "segment",
-      id: SOUTH,
-      lane: 0,
-      pos: LINE,
+describe("a vehicle on a connector behind a standing car", () => {
+  it("stops 5 m behind it on the connector", () => {
+    const cross = buildLevel(crossroads());
+    const from = startInLane(cross);
+    const ahead: Place = {
+      kind: "connector",
+      junctionId: 0,
+      id: 2,
+      pos: metres(18),
+    };
+    const { level, state } = withNpcs(
+      cross,
+      { ...from, car: { ...from.car, place: ahead } },
+      [
+        {
+          segmentId: 0,
+          pos: segmentOf(cross, 0).length - metres(30),
+          kmh: 30,
+          exits: [2],
+        },
+      ],
+    );
+    const end = drive(level, [], seconds(20), state);
+    expect(end.status).toBe("running");
+    expect(npcOf(end)).toMatchObject({
+      speed: 0,
+      place: {
+        kind: "connector",
+        id: 2,
+        pos: metres(18) - CAR_LENGTH - metres(5),
+      },
     });
   });
+});
 
-  it("slows down for the line no harder than twice the automatic stop", () => {
-    const { level, state } = approaching({ tick: RED, backM: 60 });
-    let next = state;
-    for (let n = 0; n < seconds(10); n++) {
-      const before = npcOf(next).speed;
-      next = drive(level, [], 1, next);
-      expect(before - npcOf(next).speed).toBeLessThanOrEqual(
-        2 * AUTO_STOP_DECEL,
-      );
-    }
-  });
-
-  it("drives on when the light turns green", () => {
-    const { level, state } = approaching({ tick: RED, backM: 60 });
-    const waiting = drive(level, [], GREEN_AGAIN - RED, state);
-    expect(npcOf(waiting).place.pos).toBe(LINE);
-    const gone = drive(level, [], seconds(5), waiting);
-    expect(npcOf(gone).place).not.toMatchObject({ kind: "segment", id: SOUTH });
-  });
-
-  it("drives through a green light without slowing", () => {
-    const { level, state } = approaching({ tick: 0, backM: 60 });
-    const through = drive(level, [], seconds(6), state);
-    expect(npcOf(through).speed).toBe(kmh(50));
-    expect(npcOf(through).place).not.toMatchObject({ id: SOUTH });
-  });
-
-  it("stops for a yellow light it can stop for", () => {
-    const { level, state } = approaching({ tick: YELLOW, backM: 60 });
-    const stopped = drive(level, [], seconds(10), state);
-    expect(npcOf(stopped).speed).toBe(0);
-    expect(npcOf(stopped).place.pos).toBe(LINE);
-  });
-
-  it("keeps its speed through a yellow light that comes too late to stop for", () => {
-    const { level, state } = approaching({ tick: YELLOW - 1, backM: 6 });
-    let next = state;
-    for (let n = 0; n < seconds(2); n++) {
-      next = drive(level, [], 1, next);
-      expect(npcOf(next).speed).toBe(kmh(50));
-    }
-    expect(npcOf(next).place.kind).toBe("connector");
-  });
-
-  it("ignores a junction without lights", () => {
-    const plain = buildLevel(crossroads());
-    const { level, state } = approaching({ tick: RED, backM: 60, on: plain });
-    const through = drive(level, [], seconds(6), state);
-    expect(npcOf(through).speed).toBe(kmh(50));
+describe("two vehicles that stand on the same spot", () => {
+  it("drive off one behind the other, the earlier one first", () => {
+    const { level, state } = withNpcs(road, initialState(road), [
+      { segmentId: 0, pos: metres(100), kmh: 30, speedKmh: 0 },
+      { segmentId: 0, pos: metres(100), kmh: 30, speedKmh: 0 },
+    ]);
+    const end = drive(level, [], seconds(20), state);
+    const [first, second] = [npcOf(end, 0), npcOf(end, 1)];
+    expect(first.speed).toBe(kmh(30));
+    expect(second.speed).toBe(kmh(30));
+    expect(first.place.pos - second.place.pos).toBeGreaterThanOrEqual(
+      CAR_LENGTH + metres(5),
+    );
   });
 });

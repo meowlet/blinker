@@ -5,6 +5,7 @@ import { loadLevel } from "@/game/levels";
 import { overlapping } from "./collision";
 import { initialState, type RunState } from "./run-state";
 import { step } from "./step";
+import { BRAKE_MAX } from "./tuning";
 import { seconds } from "./units";
 
 const town = loadLevel("test-town");
@@ -24,11 +25,15 @@ describe("the traffic of the test town, left alone for the whole par time", () =
   const moved = new Map<number, { pos: number; tick: number }>();
   let state = initialState(town);
   let most = 0;
+  let hardest = 0;
+  const speeds = new Map<number, number>();
   while (state.tick < town.parTicks) {
     state = step(town, state, []);
     most = Math.max(most, state.npcs.length);
     state.npcs.forEach((npc, n) => {
       seen.add(npc.spawn);
+      hardest = Math.max(hardest, (speeds.get(npc.spawn) ?? 0) - npc.speed);
+      speeds.set(npc.spawn, npc.speed);
       const last = moved.get(npc.spawn);
       if (!last || npc.speed > 0)
         moved.set(npc.spawn, { pos: npc.place.pos, tick: state.tick });
@@ -51,6 +56,10 @@ describe("the traffic of the test town, left alone for the whole par time", () =
       town.traffic.map((_, index) => index),
     );
     expect(most).toBeLessThanOrEqual(town.traffic.length);
+  });
+
+  it("never has a vehicle brake harder than a full brake", () => {
+    expect(hardest).toBeLessThanOrEqual(BRAKE_MAX);
   });
 
   it("never has two vehicles overlap", () => {

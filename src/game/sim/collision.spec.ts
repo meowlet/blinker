@@ -51,6 +51,11 @@ describe("a car and a vehicle in the same lane", () => {
     expect(drive(level, [], 1, state).status).toBe("running");
   });
 
+  it("are compared where the vehicle is after its move of that tick", () => {
+    const leaving = { segmentId: 0, pos: AT + CAR_LENGTH - 50, kmh: 30 };
+    expect(meet({}, [leaving]).status).toBe("running");
+  });
+
   it("end the run where it is", () => {
     const crashed = meet({}, [parked(AT + 1)]);
     expect(crashed.tick).toBe(1);

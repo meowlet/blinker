@@ -147,6 +147,7 @@ function left(level: Level, car: Driver, connector: Connector): Driver {
       lane: connector.toLane,
       pos: 0,
     },
+    via: connector.id,
     signal: "off",
     signalTicks: 0,
     exit: exitOnto(level, car.route, connector.to),

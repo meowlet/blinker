@@ -55,7 +55,7 @@ export function step(
   const crossed = moved.events.map((crossing) =>
     judgeCrossing(level, crossing, state.tick),
   );
-  const npcs = moveTraffic(level, state.npcs, moved.car, state.tick);
+  const { npcs, waiting } = moveTraffic(level, state, moved.car, state.tick);
   const judged = checkRules(level, moved.car);
   const crashed = hitsTraffic(level, judged.car, npcs);
   const codes: PenaltyCode[] = [
@@ -79,6 +79,7 @@ export function step(
           : "running",
     car: judged.car,
     npcs,
+    waiting,
     held,
     penalties:
       codes.length > 0

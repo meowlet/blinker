@@ -24,7 +24,11 @@ export function lightAt(
   return null;
 }
 
-export function watchYellow(level: Level, car: Car, tick: number): Car {
+export function watchYellow<T extends Car>(
+  level: Level,
+  car: T,
+  tick: number,
+): T {
   const { place } = car;
   let could: boolean | null = null;
   if (place.kind === "segment") {

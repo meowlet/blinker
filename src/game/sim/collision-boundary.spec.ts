@@ -35,12 +35,24 @@ const onRoad = (id: number, pos: number, lane = 0): Place => ({
   pos,
 });
 
-function meet(car: Place, npc: Place): RunState {
+function meet(
+  car: Place,
+  npc: Place,
+  tailOn?: "car" | "npc",
+  came = STRAIGHT,
+): RunState {
   const from = startInLane(cross);
-  const seed: NpcSeed = { segmentId: SOUTH, pos: 0, kmh: 0, place: npc };
+  const seed: NpcSeed = {
+    segmentId: SOUTH,
+    pos: 0,
+    kmh: 0,
+    place: npc,
+    ...(tailOn === "npc" ? { via: came } : {}),
+  };
+  const via = tailOn === "car" ? came : null;
   const placed = withNpcs(
     cross,
-    { ...from, car: { ...from.car, place: car } },
+    { ...from, car: { ...from.car, place: car, via } },
     [seed],
   );
   return drive(placed.level, [], 1, placed.state);
@@ -84,17 +96,18 @@ describe("a vehicle whose front is on the next segment and whose tail is still o
 
   it("is hit by a car that follows it on the connector", () => {
     const tailIn = CAR_LENGTH - metres(1) - 1;
-    expect(meet(nearEnd, onRoad(NORTH, tailIn)).status).toBe("crashed");
-    expect(meet(onRoad(NORTH, tailIn), nearEnd).status).toBe("crashed");
+    expect(meet(nearEnd, onRoad(NORTH, tailIn), "npc").status).toBe("crashed");
+    expect(meet(onRoad(NORTH, tailIn), nearEnd, "car").status).toBe("crashed");
   });
 
   it("is clear of the connector once its tail has left it", () => {
     const clear = CAR_LENGTH - metres(1);
-    expect(meet(nearEnd, onRoad(NORTH, clear)).status).toBe("running");
+    expect(meet(nearEnd, onRoad(NORTH, clear), "npc").status).toBe("running");
   });
 
   it("is not in the way when it is in another lane of that segment", () => {
-    expect(meet(nearEnd, onRoad(NORTH, metres(1), 1)).status).toBe("running");
+    const beside = onRoad(NORTH, metres(1), 1);
+    expect(meet(nearEnd, beside, "npc", 6).status).toBe("running");
   });
 });
 
@@ -111,7 +124,7 @@ describe("a car that follows a crawling vehicle through a junction", () => {
   it.each(starts)("cannot drive through it when it is %s", (_, place) => {
     const from = startInLane(cross, { pos: LINE - metres(30), speed: kmh(30) });
     const { level, state } = withNpcs(cross, from, [
-      { segmentId: SOUTH, pos: 0, kmh: 2, exits: [2], place },
+      { segmentId: SOUTH, pos: 0, kmh: 2, exits: [2], place, via: STRAIGHT },
     ]);
     const end = driveUntil(level, state, (s) => s.status !== "running");
     expect(end.status).toBe("crashed");

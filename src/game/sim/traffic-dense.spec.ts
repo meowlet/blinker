@@ -7,6 +7,7 @@ import { overlapping } from "./collision";
 import type { Level, TrafficSpawn } from "./level";
 import { initialState } from "./run-state";
 import { step } from "./step";
+import { BRAKE_MAX } from "./tuning";
 import { kmh, metres, seconds } from "./units";
 
 const ARMS = [0, 3, 5, 7];
@@ -36,18 +37,22 @@ function busy(level: Level, route: (lane: number, n: number) => number[]) {
 function run(level: Level) {
   const overlaps: string[] = [];
   const seen = new Set<number>();
+  const speeds = new Map<number, number>();
+  let hardest = 0;
   let state = initialState(level);
   while (state.tick < LIMIT && (seen.size === 0 || state.npcs.length > 0)) {
     state = step(level, state, []);
     state.npcs.forEach((npc, n) => {
       seen.add(npc.spawn);
+      hardest = Math.max(hardest, (speeds.get(npc.spawn) ?? 0) - npc.speed);
+      speeds.set(npc.spawn, npc.speed);
       for (const other of state.npcs.slice(n + 1)) {
         if (overlapping(level, npc, other))
           overlaps.push(`${state.tick}: ${npc.spawn} and ${other.spawn}`);
       }
     });
   }
-  return { overlaps, seen: seen.size, left: state.npcs.length, state };
+  return { overlaps, seen: seen.size, left: state.npcs.length, state, hardest };
 }
 
 describe("forty vehicles that meet at one junction", () => {
@@ -69,7 +74,8 @@ describe("forty vehicles that meet at one junction", () => {
   ];
 
   it.each(cases)("never overlap and all get through %s", (_, level) => {
-    const { overlaps, seen, left, state } = run(level);
+    const { overlaps, seen, left, state, hardest } = run(level);
+    expect(hardest).toBeLessThanOrEqual(BRAKE_MAX);
     expect(seen).toBe(level.traffic.length);
     expect(overlaps).toEqual([]);
     expect(left).toBe(0);

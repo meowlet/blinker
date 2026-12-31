@@ -1,13 +1,24 @@
-import { frontOn, inLane, type Body } from "./collision";
+import { frontOn, type Body } from "./collision";
 import { connectorAhead, type Ahead } from "./exits";
-import { segmentOf, type Connector, type Junction, type Level } from "./level";
-import { lightAt } from "./lights";
+import { boxTaken, crossedByCommitted, mustYield, type Others } from "./gates";
+import { segmentOf, type Level } from "./level";
+import { lightAt, watchYellow } from "./lights";
 import { FAR, roomAhead, travel, type Driver, type Hazards } from "./path";
 import type { Place, RunState } from "./run-state";
 import { capBeforeObstacle, stopDistance } from "./speed";
-import { ACCEL, CAR_LENGTH, FOLLOW_GAP, YIELD_GAP_TICKS } from "./tuning";
+import {
+  ACCEL,
+  BRAKE_MAX,
+  CAR_LENGTH,
+  FOLLOW_GAP,
+  NPC_YIELD_GAP_TICKS,
+} from "./tuning";
+
+export { mustYield } from "./gates";
 
 type Npc = RunState["npcs"][number];
+
+const FULL_GRIP = 1000;
 
 const IDLE = {
   signal: "off",
@@ -16,73 +27,12 @@ const IDLE = {
   brakeTicks: 0,
   speedingTicks: 0,
   curveFault: false,
-  couldStopOnYellow: null,
 } as const;
 
-function arrives(
-  level: Level,
-  junction: Junction,
-  yieldTo: readonly number[],
-  other: Body,
-): boolean {
-  const { place, speed } = other;
-  if (place.kind !== "segment" || speed <= 0) return false;
-  const road = level.segments[place.id];
-  if (!road || road.to !== junction.id) return false;
-  if (road.length - place.pos > speed * YIELD_GAP_TICKS) return false;
-  return junction.connectors.some(
-    (connector) =>
-      connector.from === place.id &&
-      yieldTo.includes(connector.id) &&
-      inLane(other, connector.fromLane),
-  );
-}
-
-export function mustYield(
-  level: Level,
-  junction: Junction,
-  connector: Connector,
-  others: readonly Body[],
-  self = -1,
-): boolean {
-  const { yieldTo } = connector;
-  if (yieldTo.length === 0) return false;
-  return others.some((other, n) => {
-    if (n === self) return false;
-    const { place } = other;
-    if (place.kind === "connector")
-      return place.junctionId === junction.id && yieldTo.includes(place.id);
-    return arrives(level, junction, yieldTo, other);
-  });
-}
-
-function boxTaken(
-  junction: Junction,
-  connector: Connector,
-  others: readonly Body[],
-  self: number,
-): boolean {
-  return others.some(({ place }, n) => {
-    if (n === self || place.kind !== "connector") return false;
-    if (place.junctionId !== junction.id || place.id === connector.id)
-      return false;
-    if (connector.conflicts.includes(place.id)) return true;
-    const beside = junction.connectors[place.id];
-    return (
-      beside?.from === connector.from && beside.fromLane === connector.fromLane
-    );
-  });
-}
-
-function gapAhead(
-  level: Level,
-  at: Place,
-  others: readonly Body[],
-  self: number,
-): number {
+function gapAhead(level: Level, at: Place, others: Others, self: number) {
   let nearest = FAR;
   others.forEach((other, n) => {
-    if (n === self) return;
+    if (!other || n === self) return;
     const front = frontOn(level, at, other);
     if (front === null || front < at.pos) return;
     if (front === at.pos && n > self) return;
@@ -97,74 +47,147 @@ function atRouteEnd(level: Level, { place, exit }: Driver): boolean {
   return connectorAhead(level, place.id, place.lane, exit) === null;
 }
 
+function shut(
+  level: Level,
+  { junction, connector }: Ahead,
+  driver: Driver,
+  others: Others,
+  self: number,
+  tick: number,
+  brake: number,
+): boolean {
+  const light = lightAt(junction, connector.from, tick);
+  if (light === "red") return true;
+  const { place } = driver;
+  const facing = place.kind === "segment" && place.id === connector.from;
+  if (light === "yellow" && !(facing && driver.couldStopOnYellow === false))
+    return true;
+  return (
+    boxTaken(level, junction, connector, others, self) ||
+    crossedByCommitted(level, junction, connector, others, self, brake) ||
+    mustYield(level, junction, connector, others, self, NPC_YIELD_GAP_TICKS)
+  );
+}
+
+function fullBrakeTravel(speed: number, brake: number): number {
+  const ticks = Math.floor(speed / brake);
+  return ticks * speed - (brake * ticks * (ticks + 1)) / 2;
+}
+
 function moved(
   level: Level,
   npc: Npc,
-  bodies: readonly Body[],
+  others: Others,
   self: number,
   tick: number,
 ): Npc | null {
   const spawn = level.traffic[npc.spawn];
   if (!spawn) return null;
+  const brake = Math.floor((BRAKE_MAX * level.grip) / FULL_GRIP);
   const target = Math.min(spawn.mkmh, npc.speed + ACCEL);
-  const toStop = stopDistance(target, level.grip);
+  const driver: Driver = watchYellow(
+    level,
+    {
+      ...IDLE,
+      place: npc.place,
+      speed: npc.speed,
+      via: npc.via,
+      exit: spawn.exits[npc.exitIndex] ?? null,
+      couldStopOnYellow: npc.couldStopOnYellow,
+      route: { exits: spawn.exits, used: npc.exitIndex },
+    },
+    tick,
+  );
+  let gate = FAR;
   const hazards: Hazards = {
-    blockedIn: (place) => gapAhead(level, place, bodies, self),
-    closed({ junction, connector }: Ahead, toLine) {
-      const light = lightAt(junction, connector.from, tick);
-      if (light === "red" || (light === "yellow" && toStop <= toLine))
-        return true;
-      if (boxTaken(junction, connector, bodies, self)) return true;
-      return mustYield(level, junction, connector, bodies, self);
+    blockedIn: (place) => gapAhead(level, place, others, self),
+    closed(ahead, toLine) {
+      if (gate === FAR && shut(level, ahead, driver, others, self, tick, brake))
+        gate = toLine;
+      return false;
     },
   };
-  const driver: Driver = {
-    ...IDLE,
-    place: npc.place,
-    speed: target,
-    exit: spawn.exits[npc.exitIndex] ?? null,
-    route: { exits: spawn.exits, used: npc.exitIndex },
-  };
+  const toStop = stopDistance(target, level.grip);
   const reach = Math.max(target, toStop + 1) + CAR_LENGTH + FOLLOW_GAP;
   const room = Math.max(0, roomAhead(level, driver, reach, hazards));
-  const speed = capBeforeObstacle(target, room, level.grip);
-  const { car } = travel(level, { ...driver, speed }, Math.min(speed, room));
+  const hard = npc.speed - brake;
+  const heeded =
+    hard <= Math.max(capBeforeObstacle(target, gate, level.grip), brake) ||
+    fullBrakeTravel(npc.speed, brake) <= gate;
+  const limit = heeded ? Math.min(room, gate) : room;
+  const easing = capBeforeObstacle(target, limit, level.grip);
+  const eased = Math.max(easing, Math.min(target, hard));
+  const distance = Math.min(eased, limit);
+  const speed = distance < eased && hard > brake ? distance : eased;
+  const { car } = travel(level, { ...driver, speed }, distance);
   if (atRouteEnd(level, car)) return null;
-  if (speed === npc.speed && car.place === npc.place) return npc;
+  const same =
+    speed === npc.speed &&
+    car.place === npc.place &&
+    car.couldStopOnYellow === npc.couldStopOnYellow;
+  if (same) return npc;
   return {
     place: car.place,
     speed,
+    via: car.via,
     spawn: npc.spawn,
     exitIndex: car.route?.used ?? npc.exitIndex,
+    couldStopOnYellow: car.couldStopOnYellow,
   };
+}
+
+function spotFree(level: Level, place: Place, bodies: readonly Body[]) {
+  return bodies.every((body) => {
+    const front = frontOn(level, place, body);
+    return (
+      front === null || Math.abs(front - place.pos) >= CAR_LENGTH + FOLLOW_GAP
+    );
+  });
 }
 
 export function moveTraffic(
   level: Level,
-  npcs: RunState["npcs"],
+  state: Pick<RunState, "npcs" | "waiting">,
   car: Body,
   tick: number,
-): RunState["npcs"] {
+): Pick<RunState, "npcs" | "waiting"> {
+  const { npcs, waiting } = state;
   const due = level.traffic.some((spawn) => spawn.tick === tick);
-  if (npcs.length === 0 && !due) return npcs;
-  const bodies: Body[] = [car, ...npcs];
+  if (npcs.length === 0 && waiting.length === 0 && !due) return state;
+  const others: (Body | undefined)[] = [car, ...npcs];
   const next: Npc[] = [];
   npcs.forEach((npc, n) => {
-    const after = moved(level, npc, bodies, n + 1, tick);
-    if (!after) return;
-    bodies[n + 1] = after;
-    next.push(after);
+    const after = moved(level, npc, others, n + 1, tick);
+    others[n + 1] = after ?? undefined;
+    if (after) next.push(after);
   });
-  if (!due) return next;
-  level.traffic.forEach((spawn, index) => {
-    if (spawn.tick !== tick) return;
+  if (waiting.length === 0 && !due) return { npcs: next, waiting };
+  const held: number[] = [];
+  const present: Body[] = [car, ...next];
+  const appear = (index: number) => {
+    const spawn = level.traffic[index];
+    if (!spawn) return;
     const { segmentId: id, lane, pos } = spawn;
-    next.push({
-      place: { kind: "segment", id, lane, pos },
+    const place: Place = { kind: "segment", id, lane, pos };
+    if (!spotFree(level, place, present)) {
+      held.push(index);
+      return;
+    }
+    const npc: Npc = {
+      place,
       speed: 0,
+      via: null,
       spawn: index,
       exitIndex: 0,
-    });
+      couldStopOnYellow: null,
+    };
+    next.push(npc);
+    present.push(npc);
+  };
+  waiting.forEach(appear);
+  level.traffic.forEach((spawn, index) => {
+    if (spawn.tick === tick) appear(index);
   });
-  return next;
+  const none = waiting.length === 0 ? waiting : [];
+  return { npcs: next, waiting: held.length > 0 ? held : none };
 }

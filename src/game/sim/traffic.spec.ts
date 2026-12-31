@@ -51,8 +51,10 @@ describe("a spawn", () => {
       {
         place: { kind: "segment", id: 0, lane: 0, pos: metres(100) },
         speed: 0,
+        via: null,
         spawn: 0,
         exitIndex: 0,
+        couldStopOnYellow: null,
       },
     ]);
   });
