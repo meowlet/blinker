@@ -1,7 +1,12 @@
-import type { Crossing, Level } from "./level";
+import { segmentOf, type Crossing, type Level } from "./level";
+import { limitAt } from "./rules";
 import type { Car, Place } from "./run-state";
 import { stopDistance } from "./speed";
-import { CROSSING_REACTION_TICKS, type PenaltyCode } from "./tuning";
+import {
+  CROSSING_REACTION_TICKS,
+  SPEEDING_MARGIN,
+  type PenaltyCode,
+} from "./tuning";
 
 export type CrossingPhase = "clear" | "waiting" | "crossing";
 
@@ -47,6 +52,20 @@ export function walkersAhead(
   return nearest;
 }
 
+function couldStop(
+  level: Level,
+  crossing: Crossing,
+  pos: number,
+  car: Car,
+): boolean {
+  const road = segmentOf(level, crossing.segmentId);
+  const allowed = limitAt(road, crossing.from) + SPEEDING_MARGIN;
+  const speed = Math.min(car.speed, allowed);
+  const needed =
+    stopDistance(speed, level.grip) + speed * CROSSING_REACTION_TICKS;
+  return needed <= crossing.from - pos;
+}
+
 export function watchCrossing<T extends Car>(
   level: Level,
   car: T,
@@ -58,10 +77,7 @@ export function watchCrossing<T extends Car>(
   if (next && phase === "crossing") could = car.couldStopForCrossing;
   else if (next && phase === "waiting")
     could =
-      car.couldStopForCrossing ??
-      stopDistance(car.speed, level.grip) +
-        car.speed * CROSSING_REACTION_TICKS <=
-        next.from - car.place.pos;
+      car.couldStopForCrossing ?? couldStop(level, next, car.place.pos, car);
   return could === car.couldStopForCrossing
     ? car
     : { ...car, couldStopForCrossing: could };
