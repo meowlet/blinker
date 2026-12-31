@@ -27,7 +27,7 @@ export type Route = { exits: readonly number[]; used: number };
 
 export type Hazards = {
   closed(ahead: Ahead, toLine: number): boolean;
-  blockedIn(place: Place): number;
+  blockedIn(place: Place, gone: number): number;
 };
 
 type Heading = Pick<Car, "place" | "laneChange" | "exit"> & { route?: Route };
@@ -62,7 +62,7 @@ function roomFrom(
   gone: number,
 ): number {
   const { place, route } = heading;
-  const blocked = hazards ? hazards.blockedIn(place) : FAR;
+  const blocked = hazards ? hazards.blockedIn(place, gone) : FAR;
   if (place.kind === "connector") {
     const connector = connectorOf(
       junctionOf(level, place.junctionId),

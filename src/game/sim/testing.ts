@@ -187,3 +187,42 @@ export function npcOf(state: RunState, index = 0): RunState["npcs"][number] {
   if (!npc) throw new Error(`no vehicle ${index}`);
   return npc;
 }
+
+export type Entry = {
+  on: Level;
+  from: number;
+  exit: number;
+  speed?: number;
+  tick?: number;
+  npcs: NpcSeed[];
+};
+
+export function atLine(o: Entry): { level: Level; state: RunState } {
+  const from = nearEndOf(o.on, o.from, {
+    back: 1,
+    speed: o.speed ?? kmh(20),
+    exit: o.exit,
+    signal: "left",
+    signalTicks: 100,
+  });
+  return withNpcs(o.on, { ...from, tick: o.tick ?? 0 }, o.npcs);
+}
+
+export function enter(o: Entry): RunState {
+  const { level, state } = atLine(o);
+  const end = drive(level, [], 1, state);
+  if (end.car.place.kind !== "connector")
+    throw new Error("the car did not cross the line");
+  return end;
+}
+
+export function coming(
+  level: Level,
+  segmentId: number,
+  ticksAway: number,
+  speedKmh: number,
+  o: Partial<NpcSeed> = {},
+): NpcSeed {
+  const pos = segmentOf(level, segmentId).length - kmh(speedKmh) * ticksAway;
+  return { segmentId, pos, kmh: speedKmh, ...o };
+}

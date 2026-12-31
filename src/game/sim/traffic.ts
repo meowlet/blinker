@@ -1,4 +1,5 @@
 import { frontOn, type Body } from "./collision";
+import { walkersAhead } from "./crossings";
 import { connectorAhead, type Ahead } from "./exits";
 import { boxTaken, crossedByCommitted, mustYield, type Others } from "./gates";
 import { segmentOf, type Level } from "./level";
@@ -27,6 +28,7 @@ const IDLE = {
   brakeTicks: 0,
   speedingTicks: 0,
   curveFault: false,
+  couldStopForCrossing: null,
 } as const;
 
 function gapAhead(level: Level, at: Place, others: Others, self: number) {
@@ -100,7 +102,11 @@ function moved(
   );
   let gate = FAR;
   const hazards: Hazards = {
-    blockedIn: (place) => gapAhead(level, place, others, self),
+    blockedIn(place, gone) {
+      const walkers = walkersAhead(level, place, tick);
+      if (walkers !== null) gate = Math.min(gate, gone + walkers);
+      return gapAhead(level, place, others, self);
+    },
     closed(ahead, toLine) {
       if (gate === FAR && shut(level, ahead, driver, others, self, tick, brake))
         gate = toLine;

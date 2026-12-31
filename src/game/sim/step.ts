@@ -1,5 +1,6 @@
 import { COMMANDS, type Command, type InputEvent } from "./commands";
 import { hitsTraffic } from "./collision";
+import { judgeWalkers, watchCrossing } from "./crossings";
 import { chooseExit } from "./exits";
 import { steerLanes } from "./lane-change";
 import type { Level } from "./level";
@@ -37,7 +38,11 @@ export function step(
   if (state.status !== "running") return state;
   const { held, presses } = applyEvents(state.held, events);
   const hardStop = presses.includes("emergencyBrake") && state.car.speed > 0;
-  const watched = watchYellow(level, state.car, state.tick);
+  const watched = watchCrossing(
+    level,
+    watchYellow(level, state.car, state.tick),
+    state.tick,
+  );
   const chosen = chooseExit(level, watched, presses);
   const steered = steerLanes(level, chosen, presses);
   const control = controlSpeed(steered.car, held, level.grip);
@@ -53,15 +58,17 @@ export function step(
     Math.min(speed, room),
   );
   const crossed = moved.events.map((crossing) =>
-    judgeCrossing(level, crossing, state.tick),
+    judgeCrossing(level, crossing, state.tick, state.npcs),
   );
   const { npcs, waiting } = moveTraffic(level, state, moved.car, state.tick);
-  const judged = checkRules(level, moved.car);
-  const crashed = hitsTraffic(level, judged.car, npcs);
+  const ruled = checkRules(level, moved.car);
+  const judged = judgeWalkers(level, state.car.place, ruled.car, state.tick);
+  const crashed = judged.hit || hitsTraffic(level, judged.car, npcs);
   const codes: PenaltyCode[] = [
     ...(hardStop ? (["CARGO_EMERGENCY"] as const) : []),
     ...steered.codes,
     ...crossed.flatMap((outcome) => outcome.codes),
+    ...ruled.codes,
     ...judged.codes,
   ];
   const bonuses = crossed.flatMap((outcome) => outcome.bonuses);

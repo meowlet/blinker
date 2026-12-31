@@ -1,7 +1,10 @@
+import { mustYield, type Others } from "./gates";
 import {
   connectorOf,
   junctionOf,
   segmentOf,
+  type Connector,
+  type Junction,
   type Level,
   type Segment,
 } from "./level";
@@ -94,10 +97,36 @@ function tooFastForCurve(level: Level, car: Car): boolean {
   return car.speed > limit;
 }
 
+function cutsIn(
+  level: Level,
+  junction: Junction,
+  connector: Connector,
+  others: Others,
+  tick: number,
+): boolean {
+  const { yieldTo } = connector;
+  if (yieldTo.length === 0 || others.length === 0) return false;
+  const inside = others.some((other) => {
+    const place = other?.place;
+    return (
+      place?.kind === "connector" &&
+      place.junctionId === junction.id &&
+      yieldTo.includes(place.id)
+    );
+  });
+  if (inside) return true;
+  const open = yieldTo.filter((id) => {
+    const from = junction.connectors[id]?.from;
+    return from !== undefined && lightAt(junction, from, tick) !== "red";
+  });
+  return mustYield(level, junction, { ...connector, yieldTo: open }, others);
+}
+
 export function judgeCrossing(
   level: Level,
   crossing: JunctionEvent,
   tick: number,
+  others: Others = [],
 ): { codes: PenaltyCode[]; bonuses: BonusCode[] } {
   const { junction, connector } = crossing;
   if (crossing.kind === "leave") {
@@ -109,6 +138,7 @@ export function judgeCrossing(
   if (light === "red") codes.push("RED_LIGHT");
   else if (light === "yellow" && crossing.couldStopOnYellow === true)
     codes.push("YELLOW_LIGHT");
+  if (cutsIn(level, junction, connector, others, tick)) codes.push("NO_YIELD");
   const { turn } = connector;
   if (junction.roundabout) {
     const onRing = segmentOf(level, connector.from).ring;
