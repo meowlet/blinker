@@ -13,6 +13,7 @@ import type { JunctionEvent } from "./path";
 import type { Car, Place } from "./run-state";
 import {
   CARGO_CURVE_GRACE_TICKS,
+  CARGO_CURVE_REPEAT_TICKS,
   LANE_CHANGE_TICKS,
   SIGNAL_MIN_TICKS,
   SPEEDING_MARGIN,
@@ -178,7 +179,9 @@ export function checkRules(
   const curveTicks = tooFastForCurve(level, next) ? next.curveTicks + 1 : 0;
   if (curveTicks !== next.curveTicks) {
     next = { ...next, curveTicks };
-    if (curveTicks === CARGO_CURVE_GRACE_TICKS) codes.push("CARGO_CURVE");
+    const beyond = curveTicks - CARGO_CURVE_GRACE_TICKS;
+    if (beyond >= 0 && beyond % CARGO_CURVE_REPEAT_TICKS === 0)
+      codes.push("CARGO_CURVE");
   }
   const { laneChange } = next;
   if (laneChange && !laneChange.solidCrossed && crossesSolid(level, next)) {
