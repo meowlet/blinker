@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import type { Level } from "@/game/sim/level";
 
+import { laneErrors } from "./checks/lanes";
 import { lightErrors } from "./checks/lights";
 import { limitErrors } from "./checks/limits";
 import { referenceErrors } from "./checks/references";
@@ -118,6 +119,7 @@ export function validateLevel(level: Level): string[] {
   return [
     ...shapeErrors(level),
     ...limitErrors(level),
+    ...laneErrors(level),
     ...missingConnectorErrors(level),
     ...reachErrors(level),
     ...legalRouteErrors(level),
