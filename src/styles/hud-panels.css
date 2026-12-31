@@ -113,3 +113,13 @@
 .hud-keys kbd {
   font-size: 0.95em;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-chip[data-tone] {
+    animation: none;
+  }
+
+  .hud-keys-toggle img {
+    transition: none;
+  }
+}
