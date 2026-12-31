@@ -84,7 +84,7 @@
 {"tick":1260,"segmentId":4,"lane":0,"pos":21600000,"mkmh":50000,"exits":[0,1]}
 ],
 "start":{"segmentId":0,"pos":4320000},
-"goal":{"from":5400000,"to":12960000,"segmentId":31},
+"goal":{"from":5400000,"to":13176000,"segmentId":31},
 "guide":[
 0,
 4,

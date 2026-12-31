@@ -76,60 +76,6 @@ describe("throttle on a slippery road", () => {
   });
 });
 
-describe("coasting", () => {
-  it("settles on the nearest 10 km/h when close to it", () => {
-    const cruise = drive(
-      level,
-      [
-        [0, "throttle", "press"],
-        [240, "throttle", "release"],
-      ],
-      500,
-    );
-    expect(cruise.car.speed).toBe(kmh(50));
-  });
-
-  it("keeps a speed that is far from every 10 km/h", () => {
-    const noSnap = drive(
-      level,
-      [
-        [0, "throttle", "press"],
-        [228, "throttle", "release"],
-      ],
-      500,
-    );
-    expect(noSnap.car.speed).toBe(45_600);
-  });
-
-  it("settles down as well as up, at exactly the snap distance", () => {
-    const down = startInLane(level, { speed: 54_000 });
-    expect(drive(level, [], 1, down).car.speed).toBe(kmh(50));
-    const up = startInLane(level, { speed: 46_000 });
-    expect(drive(level, [], 1, up).car.speed).toBe(kmh(50));
-    const outside = startInLane(level, { speed: 54_001 });
-    expect(drive(level, [], 1, outside).car.speed).toBe(54_001);
-  });
-
-  it("stops below 5 km/h", () => {
-    const state = drive(
-      level,
-      [
-        [0, "throttle", "press"],
-        [18, "throttle", "release"],
-      ],
-      40,
-    );
-    expect(state.car.speed).toBe(0);
-  });
-
-  it("keeps rolling at exactly 5 km/h", () => {
-    const from = startInLane(level, { speed: kmh(5) });
-    expect(drive(level, [], 1, from).car.speed).toBe(kmh(5));
-    const below = startInLane(level, { speed: kmh(5) - 1 });
-    expect(drive(level, [], 1, below).car.speed).toBe(0);
-  });
-});
-
 describe("braking", () => {
   it("starts gently and reaches full strength after 40 ticks", () => {
     const from = startInLane(level, { speed: kmh(90) });

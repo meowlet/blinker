@@ -28,8 +28,10 @@ export function watchYellow<T extends Car>(
   level: Level,
   car: T,
   tick: number,
+  cruise: number = car.speed,
 ): T {
   const { place } = car;
+  const fastest = Math.max(car.speed, cruise);
   let could: boolean | null = null;
   if (place.kind === "segment") {
     const road = segmentOf(level, place.id);
@@ -39,8 +41,7 @@ export function watchYellow<T extends Car>(
     else if (light === "yellow")
       could =
         car.couldStopOnYellow ??
-        stopDistance(car.speed, level.grip) +
-          car.speed * YELLOW_REACTION_TICKS <=
+        stopDistance(fastest, level.grip) + fastest * YELLOW_REACTION_TICKS <=
           road.length - place.pos;
   }
   return could === car.couldStopOnYellow

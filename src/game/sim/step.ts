@@ -7,9 +7,14 @@ import { steerLanes } from "./lane-change";
 import type { Level } from "./level";
 import { watchYellow } from "./lights";
 import { roomAhead, travel } from "./path";
-import { checkRules, judgeCrossing } from "./rules";
+import { allowedSpeed, checkRules, judgeCrossing } from "./rules";
 import type { RunState } from "./run-state";
-import { capBeforeObstacle, controlSpeed, stopDistance } from "./speed";
+import {
+  capBeforeObstacle,
+  controlSpeed,
+  cruiseTarget,
+  stopDistance,
+} from "./speed";
 import { moveTraffic } from "./traffic";
 import type { PenaltyCode } from "./tuning";
 
@@ -41,12 +46,22 @@ export function step(
   const hardStop = presses.includes("emergencyBrake") && state.car.speed > 0;
   const watched = watchCrossing(
     level,
-    watchYellow(level, state.car, state.tick),
+    watchYellow(
+      level,
+      state.car,
+      state.tick,
+      cruiseTarget(state.car.speed, allowedSpeed(level, state.car.place)),
+    ),
     state.tick,
   );
   const chosen = chooseExit(level, watched, presses);
   const steered = steerLanes(level, chosen, presses);
-  const control = controlSpeed(steered.car, held, level.grip);
+  const control = controlSpeed(
+    steered.car,
+    held,
+    level.grip,
+    allowedSpeed(level, steered.car.place),
+  );
   const allowed = kerbSpeed(level, steered.car, control.speed);
   const reach = Math.max(allowed, stopDistance(allowed, level.grip) + 1);
   const room = roomAhead(level, steered.car, reach);

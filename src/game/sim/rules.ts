@@ -93,6 +93,15 @@ function safeSpeedAt(level: Level, place: Place): number | null {
   return curve?.safeMkmh ?? null;
 }
 
+export function allowedSpeed(level: Level, place: Place): number {
+  const safe = safeSpeedAt(level, place);
+  const curve =
+    safe === null ? null : Math.floor((safe * level.grip) / FULL_GRIP);
+  if (place.kind === "connector") return curve ?? 0;
+  const limit = limitAt(segmentOf(level, place.id), place.pos);
+  return curve === null ? limit : Math.min(limit, curve);
+}
+
 function tooFastForCurve(level: Level, car: Car): boolean {
   const safe = safeSpeedAt(level, car.place);
   if (safe === null) return false;

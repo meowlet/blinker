@@ -9,6 +9,7 @@ export const AUTO_STOP_DECEL = 240;
 export const MAX_SPEED = kmh(90);
 export const CRUISE_STEP = kmh(10);
 export const CRUISE_SNAP = 4_000;
+export const CRUISE_SETTLE = 100;
 export const STOP_BELOW = kmh(5);
 export const LANE_CHANGE_TICKS = 60;
 export const LANE_WISH_TICKS = 30;

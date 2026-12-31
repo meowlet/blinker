@@ -171,6 +171,6 @@ export const testTownSource: LevelSource = {
   ],
   traffic: [BUS, TRUCK, ...ONCOMING, ...CROSSING, TURNING_BACK],
   start: { road: "depot", direction: "forward", atM: 20 },
-  goal: { road: "delivery", direction: "backward", fromM: 25, toM: 60 },
+  goal: { road: "delivery", direction: "backward", fromM: 25, toM: 61 },
   guide: ["depot", "avenue", "merge", "highway", "bend", "major-w", "delivery"],
 };

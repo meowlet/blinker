@@ -3,7 +3,7 @@ import type { Command, InputEvent } from "./commands";
 import { connectorAhead } from "./exits";
 import { laneExists } from "./lane-room";
 import { segmentOf, type Connector, type Level, type Segment } from "./level";
-import { limitAt, type Side } from "./rules";
+import { allowedSpeed, limitAt, type Side } from "./rules";
 import type { Place, RunState } from "./run-state";
 import { controlSpeed } from "./speed";
 import { shut, sideOf, SIGNAL_READY, type Habits } from "./testing-gate";
@@ -196,8 +196,9 @@ export function pilot(
       ? onRoad(level, state, place, habits)
       : onConnector(level, state, place, habits);
   const choices: Command[][] = [["throttle"], [], ["brake"]];
+  const allowed = allowedSpeed(level, place);
   const pedals = choices.find(
-    (pressed) => controlSpeed(car, pressed, level.grip).speed <= cap,
+    (pressed) => controlSpeed(car, pressed, level.grip, allowed).speed <= cap,
   ) ?? ["brake"];
   for (const command of ["throttle", "brake"] as const) {
     const down = pedals.includes(command);

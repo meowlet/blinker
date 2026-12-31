@@ -9,7 +9,6 @@ import { drive, startInLane, type ScriptEntry } from "./testing";
 import {
   ACCEL,
   AUTO_STOP_DECEL,
-  CRUISE_SNAP,
   KERB_MAX_SPEED,
   LANE_CHANGE_TICKS,
 } from "./tuning";
@@ -56,19 +55,23 @@ describe("the kerb speed during a lane change", () => {
       kmh(30) - AUTO_STOP_DECEL,
       kmh(30) - 2 * AUTO_STOP_DECEL,
     ]);
-    expect(seen.at(-1)).toBe(KERB_MAX_SPEED);
+    expect(seen.at(-1)).toBe(22_560);
   });
 
-  it("has a fast pull-in at the kerb speed once it is within the cruise snap of it", () => {
-    const seen = pullIn(dry);
-    const near = seen.findIndex(
-      (speed) => speed - KERB_MAX_SPEED <= CRUISE_SNAP,
+  it("eases a fast pull-in at one rate all the way to the kerb speed, 11 ticks after the change", () => {
+    const seen = pullIn(dry, LANE_CHANGE_TICKS + 13);
+    const eased = seen.slice(HALF);
+    const steps = eased.slice(1).map((speed, n) => (eased[n] ?? 0) - speed);
+    const reached = seen.indexOf(KERB_MAX_SPEED);
+    expect(reached).toBe(LANE_CHANGE_TICKS + 11);
+    expect(steps.slice(0, reached - HALF - 1)).toEqual(
+      Array.from({ length: reached - HALF - 1 }, () => AUTO_STOP_DECEL),
     );
-    expect(seen[near]).toBe(kmh(30) - 25 * AUTO_STOP_DECEL);
-    expect(
-      seen.slice(near + 1).every((speed) => speed === KERB_MAX_SPEED),
-    ).toBe(true);
-    expect(near + 1).toBeLessThan(LANE_CHANGE_TICKS);
+    expect(seen.slice(reached)).toEqual([
+      KERB_MAX_SPEED,
+      KERB_MAX_SPEED,
+      KERB_MAX_SPEED,
+    ]);
   });
 
   it("has a 25 km/h pull-in at the kerb speed by the end of the change", () => {

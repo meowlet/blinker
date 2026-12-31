@@ -5,6 +5,7 @@ import {
   BRAKE_MAX,
   BRAKE_MIN,
   BRAKE_RAMP_TICKS,
+  CRUISE_SETTLE,
   CRUISE_SNAP,
   CRUISE_STEP,
   EMERGENCY_BRAKE,
@@ -15,11 +16,22 @@ import { brakeDistance, speedToStopWithin } from "./units";
 
 const FULL_GRIP = 1000;
 
-function coast(speed: number): number {
+export function cruiseTarget(speed: number, allowed: number): number {
   if (speed < STOP_BELOW) return 0;
   const nearest =
     Math.floor((speed + CRUISE_STEP / 2) / CRUISE_STEP) * CRUISE_STEP;
-  return Math.abs(speed - nearest) <= CRUISE_SNAP ? nearest : speed;
+  let target = Math.abs(speed - nearest) <= CRUISE_SNAP ? nearest : speed;
+  if (target > allowed) {
+    const justOver = speed > allowed && speed - allowed <= CRUISE_SNAP;
+    target = justOver ? allowed : Math.min(target, speed);
+  }
+  return target > speed && speed < CRUISE_STEP ? speed : target;
+}
+
+function coast(speed: number, allowed: number): number {
+  if (speed < STOP_BELOW) return 0;
+  const change = cruiseTarget(speed, allowed) - speed;
+  return speed + Math.max(-CRUISE_SETTLE, Math.min(CRUISE_SETTLE, change));
 }
 
 function brakeDecel(brakeTicks: number, grip: number): number {
@@ -34,6 +46,7 @@ export function controlSpeed(
   car: { speed: number; brakeTicks: number },
   held: readonly Command[],
   grip: number,
+  allowed: number = MAX_SPEED,
 ): { speed: number; brakeTicks: number } {
   const braking = held.includes("brake");
   const brakeTicks = braking ? car.brakeTicks + 1 : 0;
@@ -47,7 +60,7 @@ export function controlSpeed(
   }
   if (held.includes("throttle"))
     return { speed: Math.min(MAX_SPEED, car.speed + ACCEL), brakeTicks };
-  return { speed: coast(car.speed), brakeTicks };
+  return { speed: coast(car.speed, allowed), brakeTicks };
 }
 
 function autoStopDecel(grip: number): number {
