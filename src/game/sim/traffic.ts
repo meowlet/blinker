@@ -11,6 +11,7 @@ import {
 import { segmentOf, type Connector, type Junction, type Level } from "./level";
 import { lightAt, watchYellow } from "./lights";
 import { paceBefore, slowsBeforeRed } from "./pace";
+import { letsOut, ringFull } from "./ring-room";
 import { FAR, roomAhead, travel, type Driver, type Hazards } from "./path";
 import type { Place, RunState } from "./run-state";
 import { spotFree } from "./spawns";
@@ -104,6 +105,8 @@ function shut(
       : facingNoRed(junction, connector, tick);
   return (
     boxTaken(level, junction, connector, others, self) ||
+    ringFull(level, connector, others, self) ||
+    letsOut(level, junction, connector, others, self) ||
     crossedByCommitted(level, junction, connector, others, self, brake) ||
     mustYield(level, junction, giving, others, self, NPC_YIELD_GAP_TICKS) ||
     standsFirst(level, junction, connector, others, self, tick)
