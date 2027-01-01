@@ -2,6 +2,7 @@ import { segmentOf, type Level } from "./level";
 import type { Car } from "./run-state";
 import {
   AUTO_STOP_DECEL,
+  BAD_STOP_TICKS,
   CAR_LENGTH,
   KERB_MAX_SPEED,
   LANE_CHANGE_TICKS,
@@ -31,16 +32,30 @@ export function kerbSpeed(level: Level, car: Car, speed: number): number {
   return Math.min(speed, Math.max(KERB_MAX_SPEED, car.speed - easing));
 }
 
-export function standsWhereBarred(level: Level, car: Car): boolean {
+function whereBarred(level: Level, car: Car): boolean {
   const { place } = car;
-  if (car.speed !== 0 || place.kind !== "segment" || !onKerb(level, car))
-    return false;
+  if (place.kind !== "segment" || !onKerb(level, car)) return false;
   return segmentOf(level, place.id).kerb.some(
     (kerb) =>
       kerb.noStopping &&
       kerb.from < place.pos &&
       place.pos - CAR_LENGTH < kerb.to,
   );
+}
+
+export function judgeStanding(
+  level: Level,
+  car: Car,
+): { car: Car; fined: boolean } {
+  if (!whereBarred(level, car))
+    return {
+      car: car.barredTicks === 0 ? car : { ...car, barredTicks: 0 },
+      fined: false,
+    };
+  if (car.barredTicks < 0 || car.speed !== 0) return { car, fined: false };
+  const stood = car.barredTicks + 1;
+  const fined = stood >= BAD_STOP_TICKS;
+  return { car: { ...car, barredTicks: fined ? -1 : stood }, fined };
 }
 
 export function delivers(level: Level, car: Car): boolean {

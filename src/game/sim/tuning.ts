@@ -20,6 +20,7 @@ export const SPEEDING_REPEAT_TICKS = 120;
 export const CARGO_CURVE_GRACE_TICKS = 24;
 export const CARGO_CURVE_REPEAT_TICKS = 120;
 export const KERB_MAX_SPEED = kmh(20);
+export const BAD_STOP_TICKS = 60;
 export const CAR_LENGTH = metres(4.5);
 export const FOLLOW_GAP = metres(5);
 export const CAR_CLEARANCE_MM = 2200;

@@ -2,7 +2,7 @@ import { COMMANDS, type Command, type InputEvent } from "./commands";
 import { hitsTraffic } from "./collision";
 import { judgeWalkers, watchCrossing } from "./crossings";
 import { chooseExit } from "./exits";
-import { delivers, kerbSpeed, standsWhereBarred } from "./kerb";
+import { delivers, kerbSpeed, judgeStanding } from "./kerb";
 import { steerLanes } from "./lane-change";
 import type { Level } from "./level";
 import { watchYellow } from "./lights";
@@ -77,17 +77,15 @@ export function step(
   const { npcs, waiting } = moveTraffic(level, state, moved.car, state.tick);
   const ruled = checkRules(level, moved.car);
   const judged = judgeWalkers(level, state.car.place, ruled.car, state.tick);
-  const crashed = judged.hit || hitsTraffic(level, judged.car, npcs);
-  const badStop =
-    standsWhereBarred(level, judged.car) &&
-    !standsWhereBarred(level, state.car);
+  const stood = judgeStanding(level, judged.car);
+  const crashed = judged.hit || hitsTraffic(level, stood.car, npcs);
   const codes: PenaltyCode[] = [
     ...(hardStop ? (["CARGO_EMERGENCY"] as const) : []),
     ...steered.codes,
     ...crossed.flatMap((outcome) => outcome.codes),
     ...ruled.codes,
     ...judged.codes,
-    ...(badStop ? (["BAD_STOP"] as const) : []),
+    ...(stood.fined ? (["BAD_STOP"] as const) : []),
   ];
   const bonuses = crossed.flatMap((outcome) => outcome.bonuses);
   const tick = state.tick + 1;
@@ -99,12 +97,12 @@ export function step(
       ? "voided"
       : crashed
         ? "crashed"
-        : delivers(level, judged.car)
+        : delivers(level, stood.car)
           ? "delivered"
           : timedOut
             ? "timedOut"
             : "running",
-    car: judged.car,
+    car: stood.car,
     npcs,
     waiting,
     held,
