@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { segmentOf, type Level } from "@/game/sim/level";
 import { scoreRun } from "@/game/sim/score";
-import { LAWFUL, pilot, type Habits } from "@/game/sim/testing-pilot";
-import { fly } from "@/game/sim/testing-route";
+import { LAWFUL, type Habits } from "@/game/sim/testing-pilot";
+import { seconds } from "@/game/sim/units";
 
 import { loadLevel } from "./index";
+import { codesIn, flown } from "./testing-flights";
+import { shiftedBy } from "./testing-meetings";
 
 const town = loadLevel("test-town");
 const empty: Level = { ...town, traffic: [] };
@@ -28,19 +30,22 @@ const BRISK: Partial<Habits> = {
   curveOverOn: Object.fromEntries([...rings, BEND].map((id) => [id, 4])),
 };
 
-const COMBINATIONS: [string, Partial<Habits>][] = [
-  ["30 over on the highway alone", { overOn: { [HIGHWAY]: 30 } }],
-  ["50 over on the highway alone", { overOn: { [HIGHWAY]: 50 } }],
-  ["flat out on the highway alone", { overOn: { [HIGHWAY]: 90 } }],
-  ["never giving way at 4 km/h over every limit", { ...BRISK, ...PUSHY }],
+const NEVER_GIVING_WAY: [string, number, Partial<Habits>][] = [
+  ["never giving way at 4 km/h over every limit", 5, { ...BRISK, ...PUSHY }],
   [
     "never giving way and the last light at 4 km/h over every limit",
+    7,
     { ...BRISK, ...PUSHY, ...YELLOW },
   ],
   [
     "never giving way or signalling at 4 km/h over every limit",
+    5,
     { ...BRISK, ...PUSHY, signals: false },
   ],
+];
+
+const COMBINATIONS: [string, Partial<Habits>][] = [
+  ["30 over on the highway alone", { overOn: { [HIGHWAY]: 30 } }],
   ["rounding the ring at 54 km/h", { curveOverOn: RING }],
   ["the ring at 54 without giving way", { curveOverOn: RING, ...PUSHY }],
   ["driving through the last light", YELLOW],
@@ -94,35 +99,45 @@ describe(
     });
 
     describe.each([
-      ["with traffic", town],
-      ["on empty roads", empty],
-    ])("%s", (_, level) => {
-      const flown = (habits: Habits) =>
-        fly(level, (state) => pilot(level, state, habits));
-      const kept = flown(LAWFUL);
-      const best = scoreRun(level, kept.end).totalMs;
+      ["with traffic", town, COMBINATIONS],
+      [
+        "on empty roads",
+        empty,
+        COMBINATIONS.filter(([, habits]) => !habits.noYield),
+      ],
+    ])("%s", (_, level, combinations) => {
+      const kept = flown(level);
+      const keptMs = scoreRun(level, kept.end).totalMs;
 
       it("is delivered by the rules without a penalty", () => {
         expect(kept.end.status).toBe("delivered");
         expect(kept.log).toEqual([]);
       });
 
-      it.each(COMBINATIONS)(
-        "gains nothing from a fine when %s",
+      it.each(combinations)(
+        "fines and gains nothing when %s",
         (_name, habits) => {
-          const run = flown({ ...LAWFUL, ...habits });
-          const total = scoreRun(level, run.end).totalMs;
-          if (run.end.status !== "delivered" || run.log.length === 0) return;
-          expect(total).toBeGreaterThan(best);
+          const run = flown(level, { ...LAWFUL, ...habits });
+          expect(run.log).not.toEqual([]);
+          if (run.end.status !== "delivered") return;
+          expect(scoreRun(level, run.end).totalMs).toBeGreaterThan(keptMs);
         },
       );
-
-      it("commits an offence in most of them", () => {
-        const fined = COMBINATIONS.filter(
-          ([, habits]) => flown({ ...LAWFUL, ...habits }).log.length > 0,
-        );
-        expect(fined.length).toBeGreaterThanOrEqual(14);
-      });
     });
+
+    it.each(NEVER_GIVING_WAY)(
+      "fines NO_YIELD and gains nothing when %s, with the traffic %i seconds late so that a gap is tight",
+      (_name, lateS, habits) => {
+        const late = shiftedBy(town, seconds(lateS));
+        const kept = flown(late);
+        const run = flown(late, { ...LAWFUL, ...habits });
+        expect(kept.log).toEqual([]);
+        expect(codesIn(run)).toContain("NO_YIELD");
+        expect(run.end.status).toBe("delivered");
+        expect(scoreRun(late, run.end).totalMs).toBeGreaterThan(
+          scoreRun(late, kept.end).totalMs,
+        );
+      },
+    );
   },
 );

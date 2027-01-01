@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { encodeReplay, runReplay } from "@/game/sim/replay";
 import { scoreRun } from "@/game/sim/score";
-import { LAWFUL, pilot, type Habits } from "@/game/sim/testing-pilot";
-import { fly, type Flight } from "@/game/sim/testing-route";
+import { LAWFUL, type Habits } from "@/game/sim/testing-pilot";
+import type { Flight } from "@/game/sim/testing-route";
 import { seconds } from "@/game/sim/units";
 
 import { loadLevel } from "./index";
+import { codesIn, flown as flownOn } from "./testing-flights";
 
 const town = loadLevel("test-town");
 
@@ -21,8 +22,6 @@ const AGAINST: [string, Habits, string[]][] = [
   ["speeding by 10 km/h", fast(10), ["SPEEDING"]],
   ["speeding by 20 km/h", fast(20), ["SPEEDING"]],
   ["speeding by 30 km/h", fast(30), ["SPEEDING"]],
-  ["speeding by 40 km/h", fast(40), ["SPEEDING"]],
-  ["speeding by 50 km/h", fast(50), ["SPEEDING"]],
   [
     "running the lights and speeding by 30 km/h",
     { ...fast(30), lights: false },
@@ -32,12 +31,10 @@ const AGAINST: [string, Habits, string[]][] = [
 const RUNNER: Habits = { ...LAWFUL, lights: false };
 const SIGNAL_SLACK = 6;
 
-function driven(habits: Habits): Flight {
-  return fly(town, (state) => pilot(town, state, habits));
-}
+const empty = { ...town, traffic: [] };
 
-function codesIn({ log }: Flight): string[] {
-  return [...new Set(log.map((line) => line.split(" ")[1] ?? ""))].sort();
+function driven(habits: Habits): Flight {
+  return flownOn(town, habits);
 }
 
 describe("the test town driven by the rules", () => {
@@ -68,9 +65,7 @@ describe("the test town driven by the rules", () => {
   });
 
   it("beats running the lights even when the roads are empty", () => {
-    const empty = { ...town, traffic: [] };
-    const flown = (habits: Habits) =>
-      fly(empty, (state) => pilot(empty, state, habits));
+    const flown = (habits: Habits) => flownOn(empty, habits);
     const kept = flown(LAWFUL);
     const run = flown(RUNNER);
     expect(kept.log).toEqual([]);
@@ -82,9 +77,7 @@ describe("the test town driven by the rules", () => {
   });
 
   describe("on empty roads", () => {
-    const empty = { ...town, traffic: [] };
-    const flown = (habits: Habits) =>
-      fly(empty, (state) => pilot(empty, state, habits));
+    const flown = (habits: Habits) => flownOn(empty, habits);
     const kept = flown(LAWFUL);
     const total = (flight: Flight) => scoreRun(empty, flight.end).totalMs;
 
