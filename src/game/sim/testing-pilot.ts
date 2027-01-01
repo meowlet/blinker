@@ -71,9 +71,12 @@ function onRoad(
   const next = nextOnGuide(level, place.id);
   const atGoal = place.id === level.goal.segmentId;
   const kerb = road.lanes;
+  const jumps = habits.jumpsQueueOn?.[place.id];
   const lanes = atGoal
     ? [laneExists(road, kerb, place.pos) ? kerb : kerb - 1]
-    : lanesToTake(level, place.id);
+    : jumps !== undefined
+      ? [jumps]
+      : lanesToTake(level, place.id);
   const staysFor = metres(habits.keepsLaneUntilM ?? 0);
   const want =
     lanes.includes(place.lane) ||

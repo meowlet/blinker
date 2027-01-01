@@ -15,6 +15,7 @@ export type Habits = {
   curveOverOn?: Readonly<Record<number, number>>;
   noYield?: boolean;
   keepsLaneUntilM?: number;
+  jumpsQueueOn?: Readonly<Record<number, number>>;
 };
 
 export const SIGNAL_READY = SIGNAL_MIN_TICKS + 2;
