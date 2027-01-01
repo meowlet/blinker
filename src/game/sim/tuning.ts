@@ -26,6 +26,7 @@ export const FOLLOW_GAP = metres(5);
 export const CAR_CLEARANCE_MM = 2200;
 export const YIELD_GAP_TICKS = 120;
 export const NPC_YIELD_GAP_TICKS = 300;
+export const SIGNAL_AHEAD_M = 30;
 export const YELLOW_REACTION_TICKS = 45;
 export const CROSSING_REACTION_TICKS = 45;
 

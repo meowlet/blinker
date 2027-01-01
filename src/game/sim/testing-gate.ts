@@ -1,8 +1,9 @@
-import { connectorAhead, type Ahead } from "./exits";
+import type { Ahead } from "./exits";
 import {
   boxTaken,
   crossedByCommitted,
   mustYield,
+  signalsAway,
   standsFirst,
   type Others,
 } from "./gates";
@@ -12,6 +13,7 @@ import type { Side } from "./rules";
 import type { RunState } from "./run-state";
 import { controlSpeed } from "./speed";
 import { MARGIN } from "./testing-speed";
+import { withExits } from "./traffic";
 import {
   BRAKE_MAX,
   BRAKE_MIN,
@@ -29,12 +31,14 @@ export type Habits = {
   noYield?: boolean;
   keepsLaneUntilM?: number;
   jumpsQueueOn?: Readonly<Record<number, number>>;
+  trustsSignals?: boolean;
 };
 
 export const SIGNAL_READY = SIGNAL_MIN_TICKS + 2;
 const GAP_SPARE_TICKS = 60;
 const LATE_SPARE_TICKS = 6;
 const SPENT = 3600;
+const REACTION_TICKS = 30;
 
 export function sideOf(
   { junction, connector }: Ahead,
@@ -98,17 +102,17 @@ export function onYellowTooClose(
   return { eta, stops: red && stopsWithin(level, car.speed, toLine - MARGIN) };
 }
 
-function headedAcross(level: Level, state: RunState, ahead: Ahead): Others {
-  const { junction, connector } = ahead;
-  return state.npcs.map((npc) => {
-    const { place } = npc;
-    if (place.kind !== "segment") return npc;
-    if (level.segments[place.id]?.to !== junction.id) return npc;
-    const exit = level.traffic[npc.spawn]?.exits[npc.exitIndex] ?? null;
-    const theirs = connectorAhead(level, place.id, place.lane, exit);
-    if (!theirs) return npc;
-    return connector.conflicts.includes(theirs.connector.id) ? npc : undefined;
-  });
+function unless(
+  level: Level,
+  state: RunState,
+  { junction }: Ahead,
+  across: readonly number[],
+): Others {
+  return withExits(level, state.npcs).map((npc) =>
+    npc && signalsAway(level, junction, across, npc, REACTION_TICKS)
+      ? undefined
+      : npc,
+  );
 }
 
 export function shut(
@@ -139,7 +143,10 @@ export function shut(
   });
   const giving = { ...connector, yieldTo: open };
   const gap = YIELD_GAP_TICKS + eta + GAP_SPARE_TICKS;
-  const across = headedAcross(level, state, ahead);
+  const across = unless(level, state, ahead, connector.conflicts);
+  const coming = habits.trustsSignals
+    ? unless(level, state, ahead, connector.yieldTo)
+    : npcs;
   const launching =
     !heeded && standsFirst(level, junction, connector, npcs, -1, tick + eta);
   const inside = npcs.some(
@@ -154,6 +161,6 @@ export function shut(
     (!habits.noYield &&
       (inside ||
         launching ||
-        mustYield(level, junction, giving, npcs, -1, gap)))
+        mustYield(level, junction, giving, coming, -1, gap)))
   );
 }

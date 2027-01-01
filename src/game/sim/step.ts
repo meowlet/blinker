@@ -15,7 +15,7 @@ import {
   cruiseTarget,
   stopDistance,
 } from "./speed";
-import { moveTraffic } from "./traffic";
+import { moveTraffic, withExits } from "./traffic";
 import type { PenaltyCode } from "./tuning";
 
 export const TIMEOUT_PARS = 4;
@@ -71,8 +71,10 @@ export function step(
     { ...steered.car, speed, brakeTicks: control.brakeTicks },
     Math.min(speed, room),
   );
+  const others =
+    moved.events.length > 0 ? withExits(level, state.npcs) : state.npcs;
   const crossed = moved.events.map((crossing) =>
-    judgeCrossing(level, crossing, state.tick, state.npcs),
+    judgeCrossing(level, crossing, state.tick, others),
   );
   const { npcs, waiting } = moveTraffic(level, state, moved.car, state.tick);
   const ruled = checkRules(level, moved.car);

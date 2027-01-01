@@ -1,4 +1,4 @@
-import { mustYield, type Others } from "./gates";
+import { mustYield, signalsAway, type Others } from "./gates";
 import {
   connectorOf,
   junctionOf,
@@ -131,7 +131,10 @@ function cutsIn(
     const from = junction.connectors[id]?.from;
     return from !== undefined && lightAt(junction, from, tick) !== "red";
   });
-  return mustYield(level, junction, { ...connector, yieldTo: open }, others);
+  const watched = others.map((other) =>
+    other && signalsAway(level, junction, yieldTo, other) ? undefined : other,
+  );
+  return mustYield(level, junction, { ...connector, yieldTo: open }, watched);
 }
 
 export function judgeCrossing(

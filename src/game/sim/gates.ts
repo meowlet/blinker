@@ -2,8 +2,13 @@ import { connectorUnder, inLane, related, type Body } from "./collision";
 import { connectorAhead, defaultExit } from "./exits";
 import type { Connector, Junction, Level } from "./level";
 import { lightAt } from "./lights";
-import { CAR_LENGTH, FOLLOW_GAP, YIELD_GAP_TICKS } from "./tuning";
-import { brakeDistance } from "./units";
+import {
+  CAR_LENGTH,
+  FOLLOW_GAP,
+  SIGNAL_AHEAD_M,
+  YIELD_GAP_TICKS,
+} from "./tuning";
+import { brakeDistance, metres } from "./units";
 
 export type Others = readonly (Body | undefined)[];
 
@@ -72,6 +77,23 @@ function arrives(
     rest >= 0 &&
     leadsIn(level, junction, yieldTo, to, toLane, toLane, rest, back)
   );
+}
+
+export function signalsAway(
+  level: Level,
+  junction: Junction,
+  across: readonly number[],
+  other: Body,
+  seenForTicks = 0,
+): boolean {
+  const { place, exit } = other;
+  if (place.kind !== "segment" || exit === undefined) return false;
+  const road = level.segments[place.id];
+  if (!road || road.to !== junction.id) return false;
+  const left = road.length - place.pos + other.speed * seenForTicks;
+  if (left > metres(SIGNAL_AHEAD_M)) return false;
+  const ahead = connectorAhead(level, place.id, place.lane, exit);
+  return ahead !== null && !across.includes(ahead.connector.id);
 }
 
 export function mustYield(

@@ -193,6 +193,13 @@ function moved(
   };
 }
 
+export function withExits(level: Level, npcs: RunState["npcs"]): Others {
+  return npcs.map((npc) => ({
+    ...npc,
+    exit: level.traffic[npc.spawn]?.exits[npc.exitIndex] ?? null,
+  }));
+}
+
 export function moveTraffic(
   level: Level,
   state: Pick<RunState, "npcs" | "waiting">,

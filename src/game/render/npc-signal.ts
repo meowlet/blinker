@@ -7,10 +7,11 @@ import {
   type Turn,
 } from "@/game/sim/level";
 import type { Car, RunState } from "@/game/sim/run-state";
+import { SIGNAL_AHEAD_M } from "@/game/sim/tuning";
 
 import { lengthM, posToM } from "./road-shapes";
 
-export const SIGNAL_AHEAD_M = 30;
+export { SIGNAL_AHEAD_M };
 
 type Npc = RunState["npcs"][number];
 
