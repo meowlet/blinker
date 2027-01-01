@@ -219,6 +219,16 @@ Ghi sau vòng soát thứ tư (2027-01-01, `SIM_VERSION` 19 không đổi, chỉ
 - Lượt đúng luật không đi quá 15 giây mà không có xe nào trong 40 m để quan sát (khi dòng xe lệch ±10 giây: không quá 24 giây).
 - 500 lượt đúng luật lái ẩu: không lượt nào bị phạt hay va chạm, đều ba sao, 134,2 tới 154,6 giây (trung vị 142,3).
 
+Ghi sau vòng soát thứ năm (2027-01-01, `SIM_VERSION` 20, kết quả chạy máy, chờ chủ dự án duyệt). Các số 126,3 giây, bảng "đứng yên lúc đầu", số liệu ba replay và 500 lượt ở đoạn vòng thứ tư là của bản `SIM_VERSION` 19.
+
+- **Luật nhường đường đọc theo xi nhan.** Xe khác bật xi nhan trong 30 m cuối trước nút (cùng một con số cho luật và cho phần vẽ). Xe đã vào 30 m đó mà lối nó chọn không cắt đường mình thì vào trước mặt nó không bị phạt `NO_YIELD`; ví dụ xe trong vòng xuyến đang xi nhan phải để ra ngay lối này. Xe còn ở xa hơn 30 m, xe đi tiếp trong vòng xuyến và xe đã ở trong nút thì vẫn phải nhường như cũ. Xe khác không bao giờ xi nhan một lối rồi đi lối khác.
+- **Người lái mẫu là "người lái cẩn thận không bao giờ bị phạt", không phải thời gian đúng luật nhanh nhất.** Vẫn không phạt mà nhanh hơn nó: chạy quá 4 km/h ở mọi nơi (trung vị nhanh hơn 3,8 giây, nhiều nhất 11,1 giây), nhận khoảng trống 2,5–2,7 giây (nhanh hơn 3,7 giây ở vòng xuyến, 6,6 giây ở trạm 10). Mức dung sai 4 km/h không đổi. Người lái mẫu chỉ tin lối ra của xe khác khi xe đó đã trong 30 m cuối được nửa giây.
+- Đèn trạm 4 bắt đầu ở giây 2,5 của chu kỳ: lượt đúng luật chờ đỏ thật rồi về trong **130,5 giây** (điểm 126,5). Hạn giao vẫn **170 giây** = 130,5 + 28 + 10, làm tròn lên bội số của 10. Dòng xe lệch từ −10 tới +10 giây: 129 tới 135 giây.
+- Người đi bộ qua vạch từ giây −4 tới giây 2 rồi **20 giây một lượt** (trước 30), để đứng yên lúc đầu vẫn mất thời gian dù lượt đúng luật đã chờ đèn: đứng 5 hay 10 giây mất 12,8 giây; 15 tới 30 giây mất 30,6 giây. Bám sau xe chậm ở đại lộ thay vì vượt: chậm hơn 12,9 giây.
+- Ba replay mẫu: `test-town-clean` (điểm 126,5), `test-town-reckless` (21 lỗi, điểm 234,3) và `test-town-red` (chỉ vượt đèn đỏ: về sớm hơn 4,1 giây, điểm 152,4). Lượt vượt đèn qua vạch 1,6 giây trước khi đèn xanh; lệnh dựng replay báo lỗi nếu khoảng đó dưới 1,5 giây.
+- Không bao giờ nhường đường, dòng xe lệch từ −10 tới +10 giây (21 lượt): bị phạt `NO_YIELD` ở 4 lượt, mỗi lượt thiệt 24,4 tới 25,8 giây; 17 lượt còn lại không phạm luật (khoảng trống nó nhận vẫn hợp lệ), nhanh hơn người lái mẫu nhiều nhất 6,2 giây.
+- 500 lượt đúng luật lái ẩu: không lượt nào bị phạt hay va chạm, đều ba sao, 139,2 tới 161,6 giây (trung vị 148,9).
+
 ### 13.3. Thị trấn thử
 
 Một bản đồ để dựng và kiểm core gameplay: tuyến khoảng 1,57 km (bản đầu 3,1 km, bản trước 1,2 km), từ kho tới điểm giao qua 11 trạm.
