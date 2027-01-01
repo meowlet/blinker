@@ -113,4 +113,21 @@ describe("leaving a ring from its inner lane", () => {
       `junction ${junction.id}: connector ${out.id} leaves the ring across ${crossed} without giving way`,
     ]);
   });
+
+  it("is refused when the crossing itself is missing, so that no give way was laid either", () => {
+    const level = structuredClone(buildLevel(roundabout()));
+    const junction = level.junctions.find((one) => one.roundabout);
+    const out = junction?.connectors.find(
+      (one) => one.turn === "right" && one.fromLane === 0,
+    );
+    if (!junction || !out) throw new Error("no way out of the inner lane");
+    const [crossed] = out.yieldTo;
+    out.yieldTo = [];
+    out.conflicts = out.conflicts.filter((id) => id !== crossed);
+    const across = `junction ${junction.id}: connector ${out.id} leaves the ring across ${crossed}`;
+    expect(ringExitErrors(level)).toEqual([
+      `${across} without giving way`,
+      `${across} and the crossing is not recorded`,
+    ]);
+  });
 });

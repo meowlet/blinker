@@ -59,14 +59,19 @@ export function ringExitErrors(level: Level): string[] {
               (stay) =>
                 stay.from === out.from &&
                 onRing(stay.to) &&
-                stay.fromLane > out.fromLane &&
-                out.conflicts.includes(stay.id) &&
-                !out.yieldTo.includes(stay.id),
+                stay.fromLane > out.fromLane,
             )
-            .map(
-              (stay) =>
-                `junction ${junction.id}: connector ${out.id} leaves the ring across ${stay.id} without giving way`,
-            ),
+            .flatMap((stay) => {
+              const across = `junction ${junction.id}: connector ${out.id} leaves the ring across ${stay.id}`;
+              return [
+                ...(out.yieldTo.includes(stay.id)
+                  ? []
+                  : [`${across} without giving way`]),
+                ...(out.conflicts.includes(stay.id)
+                  ? []
+                  : [`${across} and the crossing is not recorded`]),
+              ];
+            }),
         ),
     );
 }
