@@ -5,6 +5,7 @@ import {
   EMERGENCY_BRAKE,
   LANE_CHANGE_TICKS,
 } from "@/game/sim/tuning";
+import { MKMH_PER_KMH } from "@/game/sim/units";
 
 import { sizeCm, type TextureNeed } from "./asset-needs";
 import { MAX_PIXELS_PER_METRE } from "./camera-zoom";
@@ -17,35 +18,40 @@ export const MAX_DIP = 0.03;
 export const BRAKE_HOLD_MS = 250;
 export const STOPPED_LAMP_MS = 2000;
 
-const NPC_LOOKS = [
+const CAR_LOOKS = [
   "car-npc",
   "car-npc-red",
-  "bus-short",
   "car-npc-green",
   "car-npc-sand",
   "car-npc",
-  "truck-short",
+  "car-npc-green",
   "car-npc-red",
   "car-npc-sand",
-  "car-npc-green",
 ] as const satisfies readonly AssetId[];
 
-export type NpcLook = (typeof NPC_LOOKS)[number];
+export const BUS_UP_TO_MKMH = 25 * MKMH_PER_KMH;
+export const LORRY_UP_TO_MKMH = 45 * MKMH_PER_KMH;
+
+export type NpcLook = (typeof CAR_LOOKS)[number] | "bus-short" | "truck-short";
 export type VehicleLook = NpcLook | "car-player";
 
 export const VEHICLE_LOOKS: readonly VehicleLook[] = [
   "car-player",
-  ...new Set(NPC_LOOKS),
+  ...new Set(CAR_LOOKS),
+  "bus-short",
+  "truck-short",
 ];
 
 export const VEHICLE_TEXTURES: readonly TextureNeed[] = VEHICLE_LOOKS.map(
   (id) => ({ id, pixelsPerMetre: MAX_PIXELS_PER_METRE }),
 );
 
-export function npcLook(spawn: number): NpcLook {
-  const size = NPC_LOOKS.length;
+export function npcLook(spawn: number, cruiseMkmh: number): NpcLook {
+  if (cruiseMkmh <= BUS_UP_TO_MKMH) return "bus-short";
+  if (cruiseMkmh <= LORRY_UP_TO_MKMH) return "truck-short";
+  const size = CAR_LOOKS.length;
   const index = ((Math.trunc(spawn) % size) + size) % size;
-  return NPC_LOOKS[index] ?? "car-npc";
+  return CAR_LOOKS[index] ?? "car-npc";
 }
 
 export function lampOffset(id: AssetId, [x, y]: LampPoint): Point {

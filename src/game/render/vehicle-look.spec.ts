@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import { ASSETS } from "@/game/assets/asset-ids";
+import { loadLevel } from "@/game/levels/index";
 import { BLINK_TICKS } from "@/game/signal-blink";
 import {
   BRAKE_MAX,
   BRAKE_MIN,
+  CAR_CLEARANCE_MM,
   CAR_LENGTH,
   EMERGENCY_BRAKE,
   LANE_CHANGE_TICKS,
@@ -17,6 +19,8 @@ import {
   BRAKE_HOLD_MS,
   blinkGlow,
   brakeDip,
+  BUS_UP_TO_MKMH,
+  LORRY_UP_TO_MKMH,
   brakeLampMs,
   eased,
   lampOffset,
@@ -29,30 +33,75 @@ import {
   VEHICLE_LOOKS,
 } from "./vehicle-look";
 
+const town = loadLevel("test-town");
+
 describe("npcLook", () => {
-  it("gives a spawn the same asset every time", () => {
+  const FAST = 50_000;
+
+  it("gives a spawn the same car every time", () => {
     for (let spawn = 0; spawn < 40; spawn++)
-      expect(npcLook(spawn)).toBe(npcLook(spawn));
-    expect(npcLook(0)).toBe("car-npc");
-    expect(npcLook(2)).toBe("bus-short");
-    expect(npcLook(12)).toBe(npcLook(2));
+      expect(npcLook(spawn, FAST)).toBe(npcLook(spawn, FAST));
+    expect(npcLook(0, FAST)).toBe("car-npc");
+    expect(npcLook(8, FAST)).toBe(npcLook(0, FAST));
+    expect(npcLook(-3, FAST)).toMatch(/^car-npc/);
   });
 
-  it("uses every short vehicle and never the player's car", () => {
-    const used = new Set(Array.from({ length: 40 }, (_, n) => npcLook(n)));
-    expect([...used].toSorted()).toEqual([
-      "bus-short",
-      "car-npc",
-      "car-npc-green",
-      "car-npc-red",
-      "car-npc-sand",
-      "truck-short",
-    ]);
+  it("draws ordinary traffic as the four cars only", () => {
+    for (const mkmh of [46_000, 50_000, 80_000, Infinity]) {
+      const used = new Set(
+        Array.from({ length: 40 }, (_, n) => npcLook(n, mkmh)),
+      );
+      expect([...used].toSorted()).toEqual([
+        "car-npc",
+        "car-npc-green",
+        "car-npc-red",
+        "car-npc-sand",
+      ]);
+    }
   });
 
-  it("gives neighbouring spawns different assets", () => {
+  it("gives neighbouring cars different colours", () => {
     for (let spawn = 0; spawn < 40; spawn++)
-      expect(npcLook(spawn)).not.toBe(npcLook(spawn + 1));
+      expect(npcLook(spawn, FAST)).not.toBe(npcLook(spawn + 1, FAST));
+  });
+
+  it("draws a vehicle that cruises at 45 km/h or less as a lorry", () => {
+    for (let spawn = 0; spawn < 12; spawn++) {
+      expect(npcLook(spawn, LORRY_UP_TO_MKMH)).toBe("truck-short");
+      expect(npcLook(spawn, 30_000)).toBe("truck-short");
+      expect(npcLook(spawn, LORRY_UP_TO_MKMH + 1)).not.toBe("truck-short");
+    }
+    expect(LORRY_UP_TO_MKMH).toBe(45_000);
+  });
+
+  it("draws a vehicle that cruises at 25 km/h or less as the bus", () => {
+    for (let spawn = 0; spawn < 12; spawn++) {
+      expect(npcLook(spawn, BUS_UP_TO_MKMH)).toBe("bus-short");
+      expect(npcLook(spawn, BUS_UP_TO_MKMH + 1)).toBe("truck-short");
+    }
+    expect(BUS_UP_TO_MKMH).toBe(25_000);
+  });
+
+  it("finds the lorry stream and the one bus of the test town", () => {
+    const looks = town.traffic.map((spawn, n) => npcLook(n, spawn.mkmh));
+    const count = (look: string) => looks.filter((l) => l === look).length;
+    expect(count("bus-short")).toBe(1);
+    expect(count("truck-short")).toBeGreaterThan(10);
+    expect(count("truck-short")).toBeLessThan(looks.length / 2);
+    for (const [n, spawn] of town.traffic.entries())
+      expect(looks[n] === "truck-short").toBe(spawn.mkmh === 45_000);
+  });
+
+  it("keeps the lorry and the bus loaded though no table lists them", () => {
+    expect(VEHICLE_LOOKS).toContain("truck-short");
+    expect(VEHICLE_LOOKS).toContain("bus-short");
+    expect(new Set(VEHICLE_LOOKS).size).toBe(VEHICLE_LOOKS.length);
+  });
+
+  it("draws the lorry at most 6 cm a side wider than the collision width", () => {
+    const spare = ASSETS["truck-short"].widthM - CAR_CLEARANCE_MM / 1000;
+    expect(spare / 2).toBeGreaterThan(0);
+    expect(spare / 2).toBeLessThanOrEqual(0.06);
   });
 
   it("only picks assets as long as the collision body, anchored at the nose", () => {
