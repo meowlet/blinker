@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import { LAWFUL, pilot } from "@/game/sim/testing-pilot";
 import { fly } from "@/game/sim/testing-route";
@@ -16,29 +16,38 @@ import {
 const town = loadLevel("test-town");
 const SHIFTS = Array.from({ length: 21 }, (_, n) => n - 10);
 
+function meetingAt(by: number) {
+  const level = shiftedBy(town, seconds(by));
+  const seen: Seen[] = [];
+  const flight = fly(level, (state) => {
+    const now = look(level, state);
+    if (now) seen.push(now);
+    return pilot(level, state, LAWFUL);
+  });
+  return {
+    by,
+    fined: flight.log,
+    status: flight.end.status,
+    ticks: flight.end.tick,
+    lorries: lorriesPassed(level, seen).length,
+    alone: longestAlone(seen),
+  };
+}
+
+type Met = ReturnType<typeof meetingAt>;
+
 describe(
   "what a lawful run meets in the test town, with its traffic up to 10 seconds early or late",
   { timeout: 120_000 },
   () => {
-    const met = SHIFTS.map((by) => {
-      const level = shiftedBy(town, seconds(by));
-      const seen: Seen[] = [];
-      const flight = fly(level, (state) => {
-        const now = look(level, state);
-        if (now) seen.push(now);
-        return pilot(level, state, LAWFUL);
-      });
-      return {
-        by,
-        fined: flight.log,
-        status: flight.end.status,
-        ticks: flight.end.tick,
-        lorries: lorriesPassed(level, seen).length,
-        alone: longestAlone(seen),
-      };
-    });
+    const met: Met[] = [];
+
+    beforeAll(() => {
+      for (const by of SHIFTS) met.push(meetingAt(by));
+    }, 120_000);
 
     it("delivers without a penalty at every shift", () => {
+      expect(met).toHaveLength(SHIFTS.length);
       expect(met.filter((run) => run.status !== "delivered")).toEqual([]);
       expect(met.flatMap((run) => run.fined)).toEqual([]);
     });

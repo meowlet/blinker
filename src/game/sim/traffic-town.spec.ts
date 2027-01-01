@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import { loadLevel } from "@/game/levels";
 
@@ -47,25 +47,27 @@ describe("the traffic of the test town, left alone for twice the par time", () =
   let fewest = Infinity;
   let hardest = 0;
   const speeds = new Map<number, number>();
-  while (state.tick < END) {
-    state = step(town, state, []);
-    most = Math.max(most, state.npcs.length);
-    if (state.tick >= BUSY_FROM) fewest = Math.min(fewest, state.npcs.length);
-    state.npcs.forEach((npc, n) => {
-      seen.add(npc.spawn);
-      hardest = Math.max(hardest, (speeds.get(npc.spawn) ?? 0) - npc.speed);
-      speeds.set(npc.spawn, npc.speed);
-      const last = moved.get(npc.spawn);
-      if (!last || npc.speed > 0)
-        moved.set(npc.spawn, { pos: npc.place.pos, tick: state.tick });
-      else if (state.tick - last.tick > STUCK_AFTER)
-        stuck.add(`traffic ${npc.spawn} on ${where(npc)}`);
-      for (const other of state.npcs.slice(n + 1)) {
-        if (overlapping(town, npc, other))
-          overlaps.push(`${state.tick}: ${npc.spawn} and ${other.spawn}`);
-      }
-    });
-  }
+  beforeAll(() => {
+    while (state.tick < END) {
+      state = step(town, state, []);
+      most = Math.max(most, state.npcs.length);
+      if (state.tick >= BUSY_FROM) fewest = Math.min(fewest, state.npcs.length);
+      state.npcs.forEach((npc, n) => {
+        seen.add(npc.spawn);
+        hardest = Math.max(hardest, (speeds.get(npc.spawn) ?? 0) - npc.speed);
+        speeds.set(npc.spawn, npc.speed);
+        const last = moved.get(npc.spawn);
+        if (!last || npc.speed > 0)
+          moved.set(npc.spawn, { pos: npc.place.pos, tick: state.tick });
+        else if (state.tick - last.tick > STUCK_AFTER)
+          stuck.add(`traffic ${npc.spawn} on ${where(npc)}`);
+        for (const other of state.npcs.slice(n + 1)) {
+          if (overlapping(town, npc, other))
+            overlaps.push(`${state.tick}: ${npc.spawn} and ${other.spawn}`);
+        }
+      });
+    }
+  }, 120_000);
 
   it("leaves the car alone on its kerb", () => {
     expect(state.status).toBe("running");
