@@ -109,7 +109,10 @@ describe.each(["left", "right"] as const)("the lane to the %s", (side) => {
         [side]: true,
       });
 
-      const on = brakingRoom(closing) + closing * WARN_AHEAD_TICKS + WARN_ROOM;
+      const on =
+        brakingRoom(kmh(behindKmh), kmh(ownKmh)) +
+        closing * WARN_AHEAD_TICKS +
+        WARN_ROOM;
       expect(on).toBeGreaterThan(early);
       expect(warned(side, behindKmh, ownKmh, on - 1)).toBe(true);
       expect(warned(side, behindKmh, ownKmh, on)).toBe(false);
@@ -119,8 +122,9 @@ describe.each(["left", "right"] as const)("the lane to the %s", (side) => {
 
   it("keeps warning until the gap has grown well past the point it came on", () => {
     const closing = kmh(60) - kmh(30);
-    const on = brakingRoom(closing) + closing * WARN_AHEAD_TICKS + WARN_ROOM;
-    const off = brakingRoom(closing) + closing * CLEAR_AHEAD_TICKS + CLEAR_ROOM;
+    const room = brakingRoom(kmh(60), kmh(30));
+    const on = room + closing * WARN_AHEAD_TICKS + WARN_ROOM;
+    const off = room + closing * CLEAR_AHEAD_TICKS + CLEAR_ROOM;
     const lit = { ...LANES_CLEAR, [side]: true };
     expect(off - on).toBeGreaterThan(metres(5));
     expect(warned(side, 60, 30, on, lit)).toBe(true);
@@ -160,7 +164,7 @@ describe.each(["left", "right"] as const)("the lane to the %s", (side) => {
     expect(laneWarning(level, state, LANES_CLEAR)[OTHER[side]]).toBe(false);
   });
 
-  it("is silent across a solid line, where there is no lane, and in a junction", () => {
+  it("is silent across a solid line and where there is no lane", () => {
     const { level, state } = scene(side, 80, 40, 0);
     const boundary = Math.max(LANES[side].own, LANES[side].next);
     const barred = patchSegment(level, 0, {
@@ -181,15 +185,6 @@ describe.each(["left", "right"] as const)("the lane to the %s", (side) => {
       })),
     };
     expect(laneWarning(level, atEdge, LANES_CLEAR)).toBe(LANES_CLEAR);
-
-    const turning: RunState = {
-      ...state,
-      car: {
-        ...state.car,
-        place: { kind: "connector", id: 0, junctionId: 0, pos: 0 },
-      },
-    };
-    expect(laneWarning(level, turning, LANES_CLEAR)).toBe(LANES_CLEAR);
   });
 
   it("hands back the same value while nothing changes", () => {
@@ -206,10 +201,12 @@ function both(side: Side, behindKmh: number, ownKmh: number, gap: number) {
 }
 
 describe("brakingRoom", () => {
-  it("is the ground a full brake needs to shed the closing speed", () => {
-    expect(brakingRoom(0)).toBe(0);
-    expect(brakingRoom(-kmh(20))).toBe(0);
-    expect(brakingRoom(kmh(30)) / POS_PER_METRE).toBeCloseTo(5.79, 2);
-    expect(brakingRoom(kmh(40)) / POS_PER_METRE).toBeCloseTo(10.29, 2);
+  it("is the ground the faster one needs beyond the slower one when both brake to a stop", () => {
+    expect(brakingRoom(0, 0)).toBe(0);
+    expect(brakingRoom(kmh(40), kmh(40))).toBe(0);
+    expect(brakingRoom(kmh(30), kmh(60))).toBe(0);
+    expect(brakingRoom(kmh(60), kmh(30)) / POS_PER_METRE).toBeCloseTo(17.36, 2);
+    expect(brakingRoom(kmh(80), kmh(40)) / POS_PER_METRE).toBeCloseTo(30.86, 2);
+    expect(brakingRoom(kmh(80), 0) / POS_PER_METRE).toBeCloseTo(41.15, 2);
   });
 });

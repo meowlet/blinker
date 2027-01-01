@@ -1,8 +1,9 @@
+import { inLane } from "@/game/sim/collision";
 import { laneExists } from "@/game/sim/lane-room";
 import { laneBeside } from "@/game/sim/lane-wish";
-import type { Level } from "@/game/sim/level";
+import type { Level, Segment } from "@/game/sim/level";
 import { onSolidLine, type Side } from "@/game/sim/rules";
-import type { RunState, Vehicle } from "@/game/sim/run-state";
+import type { Place, RunState, Vehicle } from "@/game/sim/run-state";
 import { BRAKE_MAX, CAR_LENGTH } from "@/game/sim/tuning";
 import { metres, seconds } from "@/game/sim/units";
 
@@ -14,18 +15,61 @@ export const WARN_ROOM = metres(2);
 export const CLEAR_AHEAD_TICKS = seconds(1.25);
 export const CLEAR_ROOM = metres(4);
 
-export function brakingRoom(closing: number): number {
-  return closing <= 0 ? 0 : Math.ceil((closing * closing) / (2 * BRAKE_MAX));
+type Spot = { road: Segment; lane: number; pos: number };
+
+export function brakingRoom(other: number, own: number): number {
+  if (other <= own) return 0;
+  return Math.ceil((other * other - own * own) / (2 * BRAKE_MAX));
 }
 
-function tooClose(car: Vehicle, other: Vehicle, warned: boolean): boolean {
-  const gap = car.place.pos - CAR_LENGTH - other.place.pos;
+function spotOf(level: Level, place: Place): Spot | null {
+  if (place.kind === "segment") {
+    const road = level.segments[place.id];
+    return road ? { road, lane: place.lane, pos: place.pos } : null;
+  }
+  const link = level.junctions[place.junctionId]?.connectors[place.id];
+  const road = level.segments[link?.to ?? -1];
+  if (!link || !road) return null;
+  return { road, lane: link.toLane, pos: place.pos - link.length };
+}
+
+function posIn(
+  level: Level,
+  road: Segment,
+  lane: number,
+  other: Vehicle,
+): number | null {
+  const { place } = other;
+  if (place.kind === "segment") {
+    if (place.id === road.id) return inLane(other, lane) ? place.pos : null;
+    const from = level.segments[place.id];
+    const link = level.junctions[from?.to ?? -1]?.connectors.find(
+      (c) =>
+        c.from === place.id &&
+        c.fromLane === place.lane &&
+        c.to === road.id &&
+        c.toLane === lane,
+    );
+    return from && link ? place.pos - from.length - link.length : null;
+  }
+  const link = level.junctions[place.junctionId]?.connectors[place.id];
+  if (!link || link.to !== road.id || link.toLane !== lane) return null;
+  return place.pos - link.length;
+}
+
+function tooClose(
+  pos: number,
+  speed: number,
+  behind: number,
+  other: Vehicle,
+  warned: boolean,
+): boolean {
+  const gap = pos - CAR_LENGTH - behind;
   const room = warned ? CLEAR_ROOM : WARN_ROOM;
-  if (gap < 0)
-    return other.place.pos - CAR_LENGTH < car.place.pos + (warned ? room : 0);
-  const closing = Math.max(0, other.speed - car.speed);
+  if (gap < 0) return behind - CAR_LENGTH < pos + (warned ? room : 0);
+  const closing = Math.max(0, other.speed - speed);
   const ahead = warned ? CLEAR_AHEAD_TICKS : WARN_AHEAD_TICKS;
-  return gap < brakingRoom(closing) + closing * ahead + room;
+  return gap < brakingRoom(other.speed, speed) + closing * ahead + room;
 }
 
 function warns(
@@ -34,20 +78,19 @@ function warns(
   side: Side,
   warned: boolean,
 ): boolean {
-  const { place } = state.car;
-  if (place.kind !== "segment") return false;
-  const road = level.segments[place.id];
-  const to = laneBeside(place.lane, side);
-  if (!road || to < 0 || to >= road.lanes) return false;
-  if (!laneExists(road, to, place.pos)) return false;
-  if (onSolidLine(road, Math.max(place.lane, to), place.pos)) return false;
-  return state.npcs.some(
-    (npc) =>
-      npc.place.kind === "segment" &&
-      npc.place.id === place.id &&
-      npc.place.lane === to &&
-      tooClose(state.car, npc, warned),
-  );
+  const spot = spotOf(level, state.car.place);
+  if (!spot) return false;
+  const { road, pos } = spot;
+  const to = laneBeside(spot.lane, side);
+  const along = Math.max(0, pos);
+  if (to < 0 || to >= road.lanes || !laneExists(road, to, along)) return false;
+  if (onSolidLine(road, Math.max(spot.lane, to), along)) return false;
+  return state.npcs.some((npc) => {
+    const behind = posIn(level, road, to, npc);
+    return (
+      behind !== null && tooClose(pos, state.car.speed, behind, npc, warned)
+    );
+  });
 }
 
 export function laneWarning(
