@@ -277,3 +277,24 @@ Lỗi phải sửa và quyết định (tự quyết, chờ chủ dự án duy�
 - Ra khỏi tuyến thì biển gợi ý biến mất: chỉ đường về tuyến.
 
 Làm lại nhịp (giao agent bản đồ): đèn N10 không được nuốt kết quả nữa (nhánh của người chơi xanh dài hoặc bỏ đèn ở đó); đường nhanh dài ít nhất 300 m ở 80 và khúc cua nới ra để cắm biển 50; tăng luồng xe (trần 45 xe); đích: lượt đúng luật 110–150 s, mỗi chặng có xe phía trước ít nhất 40% thời gian, vượt xe buýt đúng luật phải lợi ít nhất 3 s.
+
+### Làm lại nhịp sau bản soát Task 4–5 (2027-01-01, `SIM_VERSION` 18)
+
+Commit: `744a43d`, `c84621c`, `c6f57c5`, `6c8bd05`, `330eb05`, `e86b49a`, `c7c3ec7`, `12a61eb`, `d24e221`, `4c99d81`, `67d84fc`, `4fa9e33`; giao diện `60e6682`, `564a561`, `f814be9`, `62db010`, `1aed745`; phần vẽ `ed41c9d`, `f6745f2`, `b40d796`, `db0be1f`, `25d388c`. Đang soát.
+
+Thị trấn: tuyến 1,57 km; chỉ còn đèn ở N4 (chu kỳ 29 s); N10 thành nút nhường đường; đường nhanh 386 m hai làn, 80 km/h trên 326 m rồi 50; khúc cua R120 biển 50; vòng xuyến 30; dòng xe tải 45 km/h ở làn phải từ vòng xuyến tới N10. Mốc giao 180 s.
+
+| Số đo | Trước (`fb2994d`) | Nay |
+|---|---|---|
+| Lượt đúng luật, có xe | 151,6 s, 28 km/h | 137,0 s, 38,8 km/h |
+| Lượt đúng luật, đường trống | 128,9 s | 132,1 s |
+| Bám sau xe buýt và xe tải thay vì vượt | như nhau | chậm hơn 9,4 s |
+| Đứng yên 27 s lúc đầu | mất 0 s | mất 31,9 s |
+| Độ lệch thời gian khi dời luồng ±10 s | nhảy 24–30 s | độ lệch chuẩn 4,5 s |
+| Xe cùng lúc nhiều nhất | 28 | 55 |
+
+500 lượt lái ẩu mà đúng luật: 0 đâm, 0 phạt, đều ba sao (136,6–159,9 s).
+
+Chưa đạt: "có xe phía trước trong 40 m ít nhất 40% thời gian" không chặng nào đạt (xe khác không đổi làn, lối ra vòng xuyến chỉ đổ vào làn phải nên làn trái luôn trống); tỉ lệ có xe trong khung hình dưới 60% ở đường nhanh (59%) và đường giao hàng (46%); trần xe là 55 chứ không phải 45; kiểm tra thời gian một bước là dưới 0,5 ms (đo 0,13–0,16 ms), không phải 0,2. Đèn đỏ hiếm khi gặp khi có xe (hàng xe phía trước chặn người vượt đèn). Đứng yên 15–20 s lúc đầu chỉ mất khoảng 9 s.
+
+Tự quyết thêm, chờ duyệt: `NO_YIELD` 30 s áp dụng cả với người đi bộ; `BAD_STOP` một lần mỗi lượt vào vùng sau 60 bước đứng; xe khác giảm tốc trước đèn đỏ; chỉ nhường xe ở làn có thể cắt đường đi hợp lệ; N10 bỏ đèn, bỏ nhánh x10c; N9 ưu tiên cho hướng của người chơi.
