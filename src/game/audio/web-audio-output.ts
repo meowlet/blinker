@@ -58,6 +58,14 @@ function build(context: AudioContext, muted: boolean, held: boolean): Graph {
   };
 }
 
+function quietly(work: () => void): void {
+  try {
+    work();
+  } catch {
+    return;
+  }
+}
+
 function glide(graph: Graph, node: GainNode, to: number, over: number): void {
   const now = graph.context.currentTime;
   node.gain.cancelScheduledValues(now);
@@ -78,6 +86,7 @@ export function createWebAudioOutput(
   function fail(): void {
     if (broken) return;
     broken = true;
+    release();
     onStatus("failed");
   }
 
@@ -118,14 +127,22 @@ export function createWebAudioOutput(
   document.addEventListener("visibilitychange", onVisibility);
 
   function stopAll(): void {
-    for (const source of live) {
-      try {
-        source.stop();
-      } catch {
-        continue;
-      }
-    }
+    for (const source of live) quietly(() => source.stop());
     live.clear();
+  }
+
+  function release(): void {
+    window.removeEventListener("keydown", gesture);
+    window.removeEventListener("pointerdown", gesture);
+    document.removeEventListener("visibilitychange", onVisibility);
+    const made = graph;
+    graph = null;
+    stopAll();
+    if (made !== null) {
+      quietly(() => made.road.stop());
+      quietly(() => made.brake.stop());
+    }
+    gate.destroy();
   }
 
   return {
@@ -169,26 +186,14 @@ export function createWebAudioOutput(
       guarded(stopAll);
     },
     level() {
-      if (graph === null || graph.context.state !== "running") return 0;
-      graph.meter.getFloatTimeDomainData(graph.samples);
       let peak = 0;
-      for (const sample of graph.samples)
-        peak = Math.max(peak, Math.abs(sample));
+      guarded(({ context, meter, samples }) => {
+        if (context.state !== "running") return;
+        meter.getFloatTimeDomainData(samples);
+        for (const sample of samples) peak = Math.max(peak, Math.abs(sample));
+      });
       return peak;
     },
-    destroy() {
-      window.removeEventListener("keydown", gesture);
-      window.removeEventListener("pointerdown", gesture);
-      document.removeEventListener("visibilitychange", onVisibility);
-      try {
-        stopAll();
-        graph?.road.stop();
-        graph?.brake.stop();
-      } catch {
-        broken = true;
-      }
-      graph = null;
-      gate.destroy();
-    },
+    destroy: release,
   };
 }
