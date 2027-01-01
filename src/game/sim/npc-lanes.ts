@@ -139,13 +139,18 @@ function overtaken(
   spot: OnSegment,
   bodies: readonly Body[],
 ): boolean {
+  const road = segmentOf(level, spot.id);
+  const slot = CAR_LENGTH + FOLLOW_GAP;
+  const own = stopDistance(npc.speed, level.grip);
   return bodies.some((other) => {
     const { place } = other;
-    if (place.kind !== "segment" || place.id !== spot.id) return false;
-    if (!inLane(other, -1)) return false;
-    const fastest = Math.max(npc.speed, other.speed);
-    const reach = stopDistance(fastest, level.grip) + CAR_LENGTH + FOLLOW_GAP;
-    return Math.abs(place.pos - spot.pos) < reach;
+    if (place.kind !== "segment" || !inLane(other, -1)) return false;
+    const theirs = stopDistance(other.speed, level.grip);
+    if (place.id === spot.id)
+      return Math.abs(place.pos - spot.pos) < Math.max(own, theirs) + slot;
+    if (place.id !== road.oppositeId) return false;
+    const gap = road.length - place.pos - spot.pos;
+    return gap > -slot && gap < own + theirs + slot;
   });
 }
 

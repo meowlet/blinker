@@ -7,7 +7,12 @@ import { segmentOf } from "./level";
 import { stopDistance } from "./speed";
 import { patchSegment, startInLane, withNpcs, type NpcSeed } from "./testing";
 import { laneOf, watchLanes } from "./testing-npc-lanes";
-import { CAR_LENGTH, FOLLOW_GAP } from "./tuning";
+import {
+  CAR_LENGTH,
+  FOLLOW_GAP,
+  NPC_LANE_REST_TICKS,
+  NPC_LANE_WAIT_TICKS,
+} from "./tuning";
 import { kmh, metres, seconds } from "./units";
 
 const road = buildLevel(straightRoad({ lanes: 2, limitKmh: 80 }));
@@ -83,33 +88,103 @@ describe("a held-up vehicle that stays in its lane", () => {
 
 describe("a vehicle that wants the lane next to the centre line", () => {
   const plain = buildLevel(straightRoad({ lanes: 2, limitKmh: 100 }));
+  const wide = buildLevel(straightRoad({ lanes: 3, limitKmh: 100 }));
+  const NPC_KMH = 50;
+  const ownStop = stopDistance(kmh(NPC_KMH), plain.grip);
 
-  function changes(playerLane: number, back: number): boolean {
-    const car = startInLane(plain, {
-      lane: playerLane,
-      pos: AT - back,
-      speed: kmh(90),
+  type Player = { lane: number; pos: number; kmh: number; segmentId?: number };
+
+  function changes(player: Player, level = plain, npcLane = RIGHT): boolean {
+    const start = startInLane(level, {
+      lane: player.lane,
+      pos: player.pos,
+      speed: kmh(player.kmh),
     });
-    const { level, state } = withNpcs(plain, car, pair(100, 50));
+    const { place } = start.car;
+    if (place.kind !== "segment") throw new Error("not on a segment");
+    const car = {
+      ...start.car,
+      place: { ...place, id: player.segmentId ?? place.id },
+    };
+    const seeds = pair(100, NPC_KMH).map((seed) => ({
+      ...seed,
+      lane: npcLane,
+    }));
+    const { level: busy, state } = withNpcs(level, { ...start, car }, seeds);
     const npcs = state.npcs.map((npc) =>
       npc.spawn === 0
         ? { ...npc, laneIntent: { side: "left" as const, ticksLeft: 0 } }
         : npc,
     );
-    const run = watchLanes(level, { ...state, npcs }, 1);
-    return run.began.has(0);
+    return watchLanes(busy, { ...state, npcs }, 1).began.has(0);
   }
 
-  it("waits while the player overtakes in the oncoming lane within stopping distance", () => {
-    const reach = stopDistance(kmh(90), plain.grip) + SLOT;
-    expect(changes(ONCOMING, reach - metres(2))).toBe(false);
-    expect(changes(ONCOMING, 0)).toBe(false);
-    expect(changes(ONCOMING, -reach + metres(2))).toBe(false);
+  const beside = (back: number, playerKmh: number): Player => ({
+    lane: ONCOMING,
+    pos: AT - back,
+    kmh: playerKmh,
   });
 
-  it("goes when the player in the oncoming lane is further away, or on the kerb", () => {
+  it("waits while the player overtakes in the oncoming lane within the longer stopping distance of the two", () => {
     const reach = stopDistance(kmh(90), plain.grip) + SLOT;
-    expect(changes(ONCOMING, reach + metres(2))).toBe(true);
-    expect(changes(2, 0)).toBe(true);
+    expect(changes(beside(reach - metres(2), 90))).toBe(false);
+    expect(changes(beside(0, 90))).toBe(false);
+    expect(changes(beside(-reach + metres(2), 90))).toBe(false);
+  });
+
+  it("measures that reach by its own speed when the player is slower or stands", () => {
+    for (const playerKmh of [0, 20]) {
+      expect(changes(beside(ownStop + SLOT - metres(2), playerKmh))).toBe(
+        false,
+      );
+      expect(changes(beside(-ownStop - SLOT + metres(2), playerKmh))).toBe(
+        false,
+      );
+      expect(changes(beside(ownStop + SLOT + metres(2), playerKmh))).toBe(true);
+    }
+  });
+
+  it("goes when the player in the oncoming lane is further behind or ahead, or on the kerb", () => {
+    const reach = stopDistance(kmh(90), plain.grip) + SLOT;
+    expect(changes(beside(reach + metres(2), 90))).toBe(true);
+    expect(changes(beside(-reach - metres(3), 90))).toBe(true);
+    expect(changes({ lane: 2, pos: AT, kmh: 90 })).toBe(true);
+  });
+
+  it("does not wait for it when it moves from the third lane to the second", () => {
+    expect(changes(beside(0, 90), wide, 2)).toBe(true);
+    expect(changes(beside(0, 90), wide, 1)).toBe(false);
+  });
+
+  describe.each([30, 60, 90])(
+    "with the player coming towards it at %i km/h on its side of the line",
+    (playerKmh) => {
+      const { length, oppositeId } = segmentOf(plain, 0);
+      const reach = ownStop + stopDistance(kmh(playerKmh), plain.grip) + SLOT;
+      const facing = (gap: number): Player => ({
+        lane: ONCOMING,
+        pos: length - AT - gap,
+        kmh: playerKmh,
+        segmentId: oppositeId ?? -1,
+      });
+
+      it("waits while the gap is under both stopping distances and a slot", () => {
+        expect(changes(facing(reach - metres(2)))).toBe(false);
+        expect(changes(facing(metres(20)))).toBe(false);
+        expect(changes(facing(0))).toBe(false);
+      });
+
+      it("goes when the player is further away, or has passed", () => {
+        expect(changes(facing(reach + metres(2)))).toBe(true);
+        expect(changes(facing(-SLOT - metres(8)))).toBe(true);
+      });
+    },
+  );
+});
+
+describe("the patience of a vehicle that signals", () => {
+  it("is 5 seconds of waiting and 10 seconds of rest", () => {
+    expect(NPC_LANE_WAIT_TICKS).toBe(300);
+    expect(NPC_LANE_REST_TICKS).toBe(600);
   });
 });
