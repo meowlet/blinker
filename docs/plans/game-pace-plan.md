@@ -328,3 +328,13 @@ Commit: `ed41736`, `b900862`, `7ca1305`, `6a2072b`, `2426091`, `0fc4507`, `bcab3
 - Số lối ra vòng xuyến đếm từ chỗ xe vào; dải "Chọn ←/→" chỉ hiện trong 60 m.
 
 Hai khẳng định yếu đi: số xe tải vượt được ≥1 (trước ≥2); quãng lặng < 20 s nhưng đèn đỏ hay vàng nay tính là có thứ để nhìn (không tính thì 20,6 s). Còn yếu: đoạn mở đầu vắng hơn (có xe trong khung 46% ở đường bãi xe, 28% ở đường nhập); từ đại lộ tới vòng xuyến không có xe phía trước; xe từ nhánh bắc kẹt sau dòng xe tải nên lượt đúng luật không phải nhường trong vòng xuyến; đứng yên vẫn là bậc thang. Gốc rễ là xe khác không đổi làn: sang plan riêng.
+
+### Cảnh báo làn bên và dọn giao diện (2027-01-01)
+
+Commit: `52cfed5` (hình xe theo `kind`, `kind` bắt buộc), `57905ea`, `356b1b8`, `d69d8e5`, `163021f`, `97bf79e`. Tự chạy lại tại `97bf79e`: typecheck, lint, prettier sạch; 151 file, 1567 test; e2e 32.
+
+- Phần vẽ đo được: biển tốc độ che mọi thứ từ khoảng 5 m sau đuôi xe, mép dưới khung hình cách 10,7–16,8 m, nên xe áp sát từ sau ở làn bên không nhìn thấy được trước khi đổi làn.
+- Cảnh báo: mũi tên đổi làn cạnh biển tốc độ thành mũi tên đỏ gạch chéo khi làn bên đó có xe đi ngang hoặc xe sau gần hơn quãng phanh + 0,75 s + 2 m; tắt ở quãng phanh + 1,25 s + 4 m. Bật ở 8,7 / 14,0 / 20,6 m so với mức đâm 3 / 6 / 10,5 m (xe sau 40 / 60 / 80, người chơi 20 / 30 / 40 km/h). Hàm thuần `laneWarning` trong `src/game/lane-clear.ts`, không đổi `sim`.
+- Điểm mù: chỉ thấy xe trên cùng đoạn đường; xe còn trong nút giao phía sau bị bỏ sót.
+- `nextTurn` thuần trở lại (`trackRingEntry`); lỡ lối ra thì số đếm là 4 cho tới khi qua chỗ vào cũ rồi về 3. Bảng phím tự thu ở màn hình cao ≤ 560 px.
+- Plan xe khác đổi làn: `docs/plans/npc-lane-change-plan.md` (`c206f10`, `c6ea9dd`), chờ duyệt Q1–Q10.
