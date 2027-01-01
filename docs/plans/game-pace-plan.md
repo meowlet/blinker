@@ -338,3 +338,16 @@ Commit: `52cfed5` (hình xe theo `kind`, `kind` bắt buộc), `57905ea`, `356b1
 - Điểm mù: chỉ thấy xe trên cùng đoạn đường; xe còn trong nút giao phía sau bị bỏ sót.
 - `nextTurn` thuần trở lại (`trackRingEntry`); lỡ lối ra thì số đếm là 4 cho tới khi qua chỗ vào cũ rồi về 3. Bảng phím tự thu ở màn hình cao ≤ 560 px.
 - Plan xe khác đổi làn: `docs/plans/npc-lane-change-plan.md` (`c206f10`, `c6ea9dd`), chờ duyệt Q1–Q10.
+
+### Soát lần bốn (2027-01-01, tại `09e1022`): luật tạt đầu công bằng trừ hai ca; vòng này làm game vắng hơn
+
+Mọi kiểm tra xanh ở bản soát (1567 test, e2e 32, không lệch khi dựng lại bản đồ và replay). Không kiểu phạm luật có phạt nào thắng lái đúng luật; lợi không phạt duy nhất là dung sai 4 km/h (tới 4,4 s đường trống, dưới 1 s khi có xe). 1000 lượt lái ẩu đúng luật có phanh gấp ngẫu nhiên: 0 đâm. Xe khác với nhau: 0 chồng lấn, 0 kẹt; nhiều nhất 53–57 xe, 63 khi dời luồng +6 s (plan ghi 55).
+
+Phải sửa:
+
+1. Cảnh báo làn bên không thấy xe còn trong nút giao (`lane-clear.ts:44–50`): 105 lần đổi làn bị đâm mà mũi tên không gạch, đều trong 0–3,5 m đầu đoạn đường mới, khi người chơi chạy dưới giới hạn 12–25 km/h. Có ở đúng chỗ người chơi sang trái để vượt xe buýt.
+2. Cảnh báo giả định người chơi giữ tốc độ: đổi làn trong lúc phanh thì bị đâm từ sau mà không báo (80/40 km/h: khoảng 21–29 m, cảnh báo bật ở 20,6 m). Sửa bằng quãng `(sau² − mình²) / (2·BRAKE_MAX)`.
+3. Hai khẳng định yếu trong `test-town-meetings.spec.ts` chỉ đúng ở thời điểm lưu sẵn: số xe tải vượt được là 0 ở một độ dời; quãng lặng vượt 20 s ở 5 trong 21 độ dời.
+4. `game-design.md` chưa nói gì về cảnh báo làn bên; mục 6 còn dòng "lối khác mờ".
+
+Cảm giác: vòng này nhanh hơn 8 s nhưng vắng hơn. Có xe phía trước trong làn mình 2% thời gian (trước 16%); có xe trong khung hình 70% (trước 77%); đường bãi xe 52% (trước 100%), đường nhập 48% (trước 73%); 11 trong 26 ảnh chụp mỗi 5 s không có xe nào khác. Thời gian vẫn nhảy bậc theo pha đèn N4: 122,4–142,8 s; dời luồng −2 s đã mất thêm 17,6 s.
