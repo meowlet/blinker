@@ -14,16 +14,10 @@ const TARGET = {
   framedShare: 0.6,
   quietTicks: seconds(15),
 };
-const AHEAD_FLOOR: Record<Leg, number> = {
-  depot: 0.55,
-  avenue: 0.1,
-  merge: 0,
-  ring: 0,
-  highway: 0,
-  bend: 0,
-  "major-w": 0,
-  delivery: 0,
-};
+const AHEAD_FLOOR: [Leg, number][] = [
+  ["depot", 0.55],
+  ["avenue", 0.1],
+];
 const FRAMED_FLOOR: Record<Leg, number> = {
   depot: 0.95,
   avenue: 0.95,
@@ -31,8 +25,8 @@ const FRAMED_FLOOR: Record<Leg, number> = {
   ring: 0.95,
   highway: 0.85,
   bend: 0.9,
-  "major-w": 0.95,
-  delivery: 0.5,
+  "major-w": 0.99,
+  delivery: 0.54,
 };
 const SHIFTS = Array.from({ length: 21 }, (_, n) => n - 10);
 const AHEAD_NOT_YET: Leg[] = ["highway", "bend", "major-w"];
@@ -42,8 +36,6 @@ describe("how much traffic a lawful run of the test town has around it", () => {
   let busy: Density;
   let empty: Density;
   const shifted: Density[] = [];
-  const share = (leg: Leg, of: "aheadTicks" | "framedTicks") =>
-    busy.legs[leg][of] / busy.legs[leg].ticks;
   const meanShare = (leg: Leg, of: "aheadTicks" | "framedTicks") =>
     shifted.reduce(
       (sum, run) => sum + run.legs[leg][of] / run.legs[leg].ticks,
@@ -73,28 +65,26 @@ describe("how much traffic a lawful run of the test town has around it", () => {
     expect(LEGS.filter((leg) => busy.legs[leg].ticks === 0)).toEqual([]);
   });
 
-  it.each(LEGS)(
+  it.each(AHEAD_FLOOR)(
     "has a vehicle within 40 m ahead in the car's own lane on %s no less often than measured, on average over the 21 runs",
-    (leg) => {
-      expect(meanShare(leg, "aheadTicks")).toBeGreaterThanOrEqual(
-        AHEAD_FLOOR[leg],
-      );
+    (leg, floor) => {
+      expect(meanShare(leg, "aheadTicks")).toBeGreaterThanOrEqual(floor);
     },
   );
 
   it.each(TARGET.aheadOn.filter((leg) => !AHEAD_NOT_YET.includes(leg)))(
-    "has a vehicle within 40 m ahead in the car's own lane on %s for 40% of the time",
+    "has a vehicle within 40 m ahead in the car's own lane on %s for 40% of the time, on average over the 21 runs",
     (leg) => {
-      expect(share(leg, "aheadTicks")).toBeGreaterThanOrEqual(
+      expect(meanShare(leg, "aheadTicks")).toBeGreaterThanOrEqual(
         TARGET.aheadShare,
       );
     },
   );
 
   it.fails.each(AHEAD_NOT_YET)(
-    "target not reached yet: a vehicle within 40 m ahead in the car's own lane on %s for 40% of the time",
+    "target not reached yet: a vehicle within 40 m ahead in the car's own lane on %s for 40% of the time, on average over the 21 runs",
     (leg) => {
-      expect(share(leg, "aheadTicks")).toBeGreaterThanOrEqual(
+      expect(meanShare(leg, "aheadTicks")).toBeGreaterThanOrEqual(
         TARGET.aheadShare,
       );
     },
@@ -110,18 +100,18 @@ describe("how much traffic a lawful run of the test town has around it", () => {
   );
 
   it.each(LEGS.filter((leg) => !FRAMED_NOT_YET.includes(leg)))(
-    "has a vehicle in the picture on %s for 60% of the time",
+    "has a vehicle in the picture on %s for 60% of the time, on average over the 21 runs",
     (leg) => {
-      expect(share(leg, "framedTicks")).toBeGreaterThanOrEqual(
+      expect(meanShare(leg, "framedTicks")).toBeGreaterThanOrEqual(
         TARGET.framedShare,
       );
     },
   );
 
   it.fails.each(FRAMED_NOT_YET)(
-    "target not reached yet: a vehicle in the picture on %s for 60% of the time",
+    "target not reached yet: a vehicle in the picture on %s for 60% of the time, on average over the 21 runs",
     (leg) => {
-      expect(share(leg, "framedTicks")).toBeGreaterThanOrEqual(
+      expect(meanShare(leg, "framedTicks")).toBeGreaterThanOrEqual(
         TARGET.framedShare,
       );
     },
