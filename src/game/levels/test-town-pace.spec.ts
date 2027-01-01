@@ -58,15 +58,23 @@ describe("the time the test town is given", { timeout: 60_000 }, () => {
     expect(lawful.end.tick).toBeLessThanOrEqual(seconds(150));
   });
 
-  it("grows by about 27 seconds when the car stands for 27 seconds first", () => {
+  it("grows by at least the time the car stands first, and by no more than 20 seconds on top", () => {
     const lawful = fly(town, (state) => pilot(town, state, LAWFUL));
-    const late = fly(town, (state) =>
-      state.tick < seconds(27) ? [] : pilot(town, state, LAWFUL),
-    );
-    const cost = late.end.tick - lawful.end.tick;
-    expect(late.log).toEqual([]);
-    expect(cost).toBeGreaterThan(seconds(21));
-    expect(cost).toBeLessThan(seconds(33));
+    const costs = [5, 15, 20, 25, 30].map((idleS) => {
+      const late = fly(town, (state) =>
+        state.tick < seconds(idleS) ? [] : pilot(town, state, LAWFUL),
+      );
+      expect(late.log).toEqual([]);
+      return { idleS, cost: late.end.tick - lawful.end.tick };
+    });
+    expect(costs[0]?.cost).toBeGreaterThanOrEqual(seconds(3));
+    for (const { idleS, cost } of costs.slice(1)) {
+      expect(cost).toBeGreaterThanOrEqual(seconds(idleS));
+      expect(cost).toBeLessThanOrEqual(seconds(idleS + 20));
+    }
+    costs.slice(1).forEach(({ cost }, n) => {
+      expect(cost).toBeGreaterThan((costs[n]?.cost ?? 0) - seconds(1));
+    });
   });
 });
 

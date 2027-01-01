@@ -57,9 +57,13 @@ describe("the stored sample replays", () => {
     expect(scoreRun(town, end).stars).toBe(3);
   });
 
-  it("has a reckless run that delivers after speeding and never signalling", () => {
+  it("has a reckless run that delivers after running a red light, speeding and never signalling", () => {
     expect(wild.status).toBe("delivered");
-    expect(codesOf(wild.penalties)).toEqual(["NO_SIGNAL", "SPEEDING"]);
+    expect(codesOf(wild.penalties)).toEqual([
+      "NO_SIGNAL",
+      "RED_LIGHT",
+      "SPEEDING",
+    ]);
   });
 
   it("scores the reckless run worse than the clean one although it is faster", () => {

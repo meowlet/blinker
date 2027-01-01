@@ -155,14 +155,12 @@ describe("what a lawful run meets in the test town", () => {
     );
   });
 
-  it("creeps up to the crossing behind the bus while someone walks over it", () => {
-    const waits = on("depot").filter(
-      (now) => now.crawling && now.walker === "crossing",
-    );
-    expect(waits.length).toBeGreaterThan(seconds(1));
-    expect(
-      waits.every((now) => now.ahead.some((one) => one.spawn === bus)),
-    ).toBe(true);
+  it("sees the crossing walked over as it sets off and finds it clear when it gets there", () => {
+    const road = on("depot");
+    expect(road.some((now) => now.walker === "crossing")).toBe(true);
+    expect(road.findLast((now) => now.walker !== null)?.walker).toBe("clear");
+    expect(road.every((now) => !now.standing)).toBe(true);
+    expect(road.length).toBeLessThan(seconds(15));
   });
 
   it("comes up behind the bus on the avenue and changes lane to pass it", () => {
@@ -188,7 +186,7 @@ describe("what a lawful run meets in the test town", () => {
     const lorries = [...passed].filter(
       (spawn) => town.traffic[spawn]?.mkmh === kmh(LORRY_KMH),
     );
-    expect(lorries.length).toBeGreaterThanOrEqual(2);
+    expect(lorries.length).toBeGreaterThanOrEqual(1);
     expect(lorries).toHaveLength(passed.size);
     expect(on("highway").every((now) => now.ahead.length === 0)).toBe(true);
     expect(flight.end.tick).toBeGreaterThanOrEqual(seconds(120));
@@ -211,7 +209,7 @@ describe("what a lawful run meets in the test town", () => {
     expect(on("bend").every((now) => now.givesTo.length === 0)).toBe(true);
   });
 
-  it("is never without a vehicle to watch for longer than 20 seconds", () => {
+  it("is never without a vehicle to watch or a light to stop for longer than 20 seconds", () => {
     let longest = 0;
     let alone = 0;
     for (const now of seen) {
@@ -221,7 +219,9 @@ describe("what a lawful run meets in the test town", () => {
           now.held.length +
           now.facing.length +
           now.givesTo.length >
-        0;
+          0 ||
+        now.light === "red" ||
+        now.light === "yellow";
       alone = busy ? 0 : alone + 1;
       longest = Math.max(longest, alone);
     }

@@ -18,7 +18,7 @@ const AGAINST: [string, Habits, string[]][] = [
   [
     "running the lights, speeding and never signalling",
     { lights: false, signals: false, overKmh: 20 },
-    ["NO_SIGNAL", "SPEEDING"],
+    ["NO_SIGNAL", "RED_LIGHT", "SPEEDING"],
   ],
   ["never signalling", { ...LAWFUL, signals: false }, ["NO_SIGNAL"]],
   ["speeding by 10 km/h", fast(10), ["SPEEDING"]],
@@ -29,7 +29,7 @@ const AGAINST: [string, Habits, string[]][] = [
   [
     "running the lights and speeding by 30 km/h",
     { ...fast(30), lights: false },
-    ["SPEEDING"],
+    ["RED_LIGHT", "SPEEDING"],
   ],
 ];
 const RUNNER: Habits = { ...LAWFUL, lights: false };

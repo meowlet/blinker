@@ -27,7 +27,7 @@ const NODES: NodeSource[] = [
       green: 4,
       yellow: 3.5,
       greenFor: { avenue: 18 },
-      startS: 5,
+      startS: 28,
     },
   },
   turnaround("E4", 330, -15),
@@ -83,6 +83,7 @@ const ROADS: RoadSource[] = [
   road("highway", "N6", "C8", 80, {
     lanes: [2, 1],
     centreSolidM: [[0, HIGHWAY_M]],
+    laneArrows: { forward: [["straight"], ["straight"]] },
     limitZonesM: [
       { direction: "forward", fromM: HIGHWAY_M - BEND_SLOW_M, kmh: 50 },
     ],
@@ -116,7 +117,7 @@ const ROADS: RoadSource[] = [
 
 export const testTownSource: LevelSource = {
   id: "test-town",
-  parSeconds: 180,
+  parSeconds: 170,
   nodes: NODES,
   roads: ROADS,
   crossings: [
@@ -125,7 +126,7 @@ export const testTownSource: LevelSource = {
       atM: 122,
       widthM: 4,
       periodS: 30,
-      offsetS: 4,
+      offsetS: 25,
       waitS: 3,
       crossS: 6,
     },

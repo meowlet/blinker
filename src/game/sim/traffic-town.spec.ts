@@ -23,13 +23,14 @@ const FEWEST_AT_ONCE = 25;
 const BUSY_FROM = seconds(60);
 const PLANNED = {
   0: 32,
-  3: 47,
+  3: 37,
   5: 2,
   9: 13,
-  13: 77,
+  13: 70,
   15: 16,
   21: 52,
   25: 24,
+  29: 19,
 };
 const END = 2 * town.parTicks;
 
