@@ -4,12 +4,14 @@ import { overlapping } from "@/game/sim/collision";
 import { initialState } from "@/game/sim/run-state";
 import { step } from "@/game/sim/step";
 import { strays } from "@/game/sim/testing-npc-lanes";
+import { LAWFUL, PASSING } from "@/game/sim/testing-pilot";
 import { BRAKE_MAX } from "@/game/sim/tuning";
 import { kmh } from "@/game/sim/units";
 
 import { buildLevel } from "./build/build";
 import type { Flow } from "./src/flows";
 import { testTownSource } from "./src/test-town";
+import { flown } from "./testing-flights";
 import { TOWN_FLOWS, townTraffic } from "./src/test-town-traffic";
 
 const CRUISER_KMH = 65;
@@ -88,6 +90,19 @@ describe("the test town with 65 km/h cruisers added behind its lorries (not the 
     expect(overlaps).toEqual([]);
     expect(hardest).toBeLessThanOrEqual(BRAKE_MAX);
   });
+
+  it.each([
+    ["lawful", LAWFUL],
+    ["passing", PASSING],
+  ])(
+    "is driven to the goal by the %s pilot with no penalty and no crash",
+    (_, habits) => {
+      const flight = flown(level, habits);
+      expect(flight.end.status).toBe("delivered");
+      expect(flight.log).toEqual([]);
+    },
+    120_000,
+  );
 
   it("ends in the same state when run again", () => {
     expect(run(false)).toBe(end);

@@ -58,6 +58,7 @@ describe("a spawn", () => {
         couldStopOnYellow: null,
         laneChange: null,
         laneIntent: null,
+        laneRest: 0,
       },
     ]);
   });

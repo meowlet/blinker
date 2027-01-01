@@ -7,6 +7,7 @@ import { segmentOf } from "./level";
 import { initialState } from "./run-state";
 import { patchSegment, withNpcs, type NpcSeed } from "./testing";
 import { laneOf, watchLanes } from "./testing-npc-lanes";
+import { NPC_LANE_REST_TICKS, NPC_LANE_WAIT_TICKS } from "./tuning";
 import { kmh, metres, seconds } from "./units";
 
 const road = buildLevel(straightRoad({ lanes: 2, limitKmh: 80 }));
@@ -119,15 +120,23 @@ describe("a vehicle held up behind a slower one", () => {
     expect(seen.began.size).toBe(0);
   });
 
-  it("keeps the signal on and waits while the spot beside it is taken", () => {
+  it("keeps the signal on while the spot beside it is taken, gives up after 5 more seconds and rests for 10", () => {
     const beside: NpcSeed = { segmentId: 0, lane: LEFT, pos: AT, kmh: 40 };
     const { level, state } = held(road, [...pair(40), beside]);
-    const seen = watchLanes(level, state, LONG);
-    expect(seen.began.size).toBe(0);
-    expect(seen.state.npcs[0]?.laneIntent).toEqual({
+    const waiting = watchLanes(level, state, 60 + NPC_LANE_WAIT_TICKS);
+    expect(waiting.state.npcs[0]?.laneIntent).toEqual({
       side: "left",
-      ticksLeft: 0,
+      ticksLeft: -NPC_LANE_WAIT_TICKS,
     });
+    const rested = watchLanes(level, waiting.state, 1).state;
+    expect(rested.npcs[0]?.laneIntent).toBeNull();
+    expect(rested.npcs[0]?.laneRest).toBe(NPC_LANE_REST_TICKS);
+    const resting = watchLanes(level, rested, NPC_LANE_REST_TICKS);
+    expect(resting.signalled.size).toBe(0);
+    expect(resting.state.npcs[0]?.laneRest).toBe(0);
+    const again = watchLanes(level, resting.state, 1);
+    expect(again.signalled.get(0)).toBe(1);
+    expect(again.began.size + resting.began.size + waiting.began.size).toBe(0);
   });
 
   it("waits for room behind the vehicle ahead in the left lane", () => {

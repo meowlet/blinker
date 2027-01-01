@@ -61,7 +61,7 @@ function changesAtOnce(scene: Scene): boolean {
 
 function signalsStill(scene: Scene): boolean {
   const { level, state } = ready(scene);
-  return drive(level, [], 1, state).npcs[0]?.laneIntent?.ticksLeft === 0;
+  return drive(level, [], 1, state).npcs[0]?.laneIntent?.side === "left";
 }
 
 const speedOf = (n: number) => SPEEDS[n] ?? 0;

@@ -31,6 +31,7 @@ export type Npc = Vehicle & {
   couldStopOnYellow: boolean | null;
   laneChange: Car["laneChange"];
   laneIntent: LaneIntent | null;
+  laneRest: number;
 };
 
 export type RunState = {

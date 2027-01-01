@@ -180,6 +180,7 @@ export function withNpcs(
         couldStopOnYellow: null,
         laneChange: null,
         laneIntent: null,
+        laneRest: 0,
       })),
     },
   };

@@ -1,6 +1,6 @@
-import { frontOn, type Body } from "./collision";
+import { frontOn, inLane, type Body } from "./collision";
 import type { Others } from "./gates";
-import { fitsLane } from "./lane-room";
+import { endOfLane } from "./lane-room";
 import { solidInChange } from "./lane-wish";
 import { segmentOf, type Level, type Segment } from "./level";
 import { paceBefore } from "./pace";
@@ -16,7 +16,10 @@ import {
   NPC_HELD_UNDER,
   NPC_LANE_END_CLEAR,
   NPC_LANE_MIN_SPEED,
+  NPC_LANE_REST_TICKS,
   NPC_LANE_SIGNAL_TICKS,
+  NPC_LANE_WAIT_TICKS,
+  NPC_LEFT_LANE_MIN_CRUISE,
 } from "./tuning";
 
 type Leader = { gap: number; speed: number };
@@ -111,10 +114,12 @@ function leftLaneTakes(
   npc: Npc,
   road: Segment,
   place: OnSegment,
+  cruise: number,
   exits: readonly number[],
 ): boolean {
   const to = place.lane - 1;
   if (to < 0 || place.lane >= road.lanes || road.ring) return false;
+  if (cruise < NPC_LEFT_LANE_MIN_CRUISE) return false;
   const during = npc.speed * LANE_CHANGE_TICKS;
   const clear = Math.max(
     NPC_LANE_END_CLEAR,
@@ -122,10 +127,26 @@ function leftLaneTakes(
   );
   return (
     road.length - place.pos > clear &&
-    fitsLane(road, to, place.pos, place.pos + during) &&
+    endOfLane(road, to, place.pos) === null &&
     !solidInChange(road, place.lane, place.pos, npc.speed) &&
     routeHolds(level, place.id, to, exits, npc.exitIndex)
   );
+}
+
+function overtaken(
+  level: Level,
+  npc: Npc,
+  spot: OnSegment,
+  bodies: readonly Body[],
+): boolean {
+  return bodies.some((other) => {
+    const { place } = other;
+    if (place.kind !== "segment" || place.id !== spot.id) return false;
+    if (!inLane(other, -1)) return false;
+    const fastest = Math.max(npc.speed, other.speed);
+    const reach = stopDistance(fastest, level.grip) + CAR_LENGTH + FOLLOW_GAP;
+    return Math.abs(place.pos - spot.pos) < reach;
+  });
 }
 
 function spotOpen(
@@ -138,6 +159,7 @@ function spotOpen(
   const bodies = others.filter(
     (other, n): other is Body => other !== undefined && n !== self,
   );
+  if (spot.lane === 0 && overtaken(level, npc, spot, bodies)) return false;
   if (!spotFree(level, spot, npc.speed, bodies)) return false;
   const ahead = leaderIn(level, spot, others, self)?.gap ?? FAR;
   return ahead >= stopDistance(npc.speed, level.grip);
@@ -166,11 +188,12 @@ export function steerNpc(
       laneIntent: null,
     };
   }
+  if (npc.laneRest > 0) return { ...npc, laneRest: npc.laneRest - 1 };
   const spawn = level.traffic[npc.spawn];
   const road = segmentOf(level, place.id);
   const wants =
     spawn !== undefined &&
-    leftLaneTakes(level, npc, road, place, spawn.exits) &&
+    leftLaneTakes(level, npc, road, place, spawn.mkmh, spawn.exits) &&
     heldUp(level, npc, road, place, spawn.mkmh, others, self);
   if (!wants) return laneIntent === null ? npc : { ...npc, laneIntent: null };
   if (laneIntent === null || laneIntent.ticksLeft > 0) {
@@ -178,9 +201,13 @@ export function steerNpc(
     return { ...npc, laneIntent: { side: "left", ticksLeft } };
   }
   const to = place.lane - 1;
-  if (!spotOpen(level, npc, { ...place, lane: to }, others, self)) return npc;
-  return {
-    ...npc,
-    laneChange: { to, ticksLeft: LANE_CHANGE_TICKS, solidCrossed: false },
-  };
+  if (spotOpen(level, npc, { ...place, lane: to }, others, self))
+    return {
+      ...npc,
+      laneChange: { to, ticksLeft: LANE_CHANGE_TICKS, solidCrossed: false },
+    };
+  if (laneIntent.ticksLeft <= -NPC_LANE_WAIT_TICKS)
+    return { ...npc, laneIntent: null, laneRest: NPC_LANE_REST_TICKS };
+  const ticksLeft = laneIntent.ticksLeft - 1;
+  return { ...npc, laneIntent: { side: "left", ticksLeft } };
 }

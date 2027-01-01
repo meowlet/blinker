@@ -119,6 +119,7 @@ function moved(
     couldStopOnYellow: car.couldStopOnYellow,
     laneChange: car.laneChange,
     laneIntent: car.laneChange === npc.laneChange ? npc.laneIntent : null,
+    laneRest: npc.laneRest,
   };
 }
 
@@ -170,6 +171,7 @@ export function moveTraffic(
       couldStopOnYellow: null,
       laneChange: null,
       laneIntent: null,
+      laneRest: 0,
     };
     next.push(npc);
     present.push(npc);

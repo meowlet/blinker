@@ -36,7 +36,7 @@ describe("the rest of a route from the left lane", () => {
 
   it("keeps a held-up vehicle in its lane when the left lane has no legal connector for its route", () => {
     const seeds = (exits: number[]): NpcSeed[] => [
-      { segmentId: SOUTH, lane: RIGHT, pos: AT, kmh: 50, speedKmh: 25, exits },
+      { segmentId: SOUTH, lane: RIGHT, pos: AT, kmh: 60, speedKmh: 25, exits },
       { segmentId: SOUTH, lane: RIGHT, pos: AT + BEHIND, kmh: 25, exits },
     ];
     const held = (level: typeof cross, npcs: NpcSeed[]) =>
