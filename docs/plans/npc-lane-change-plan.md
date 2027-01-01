@@ -29,7 +29,7 @@
 
 - `src/game/sim/` thuần, số nguyên, tái lập từng bit: không `Math.sin/cos/atan2/hypot/pow`, không `Math.random`, không `Date`. Task nào đổi hành vi `sim` thì tăng `SIM_VERSION` (hiện 19) đúng một lần và chạy `bun run replays:build` trong cùng commit.
 - Bản đồ sửa ở `src/game/levels/src/`, dựng bằng `bun run levels:build` rồi `bun run replays:build`; không sửa tay JSON.
-- Sau mỗi task vẫn xanh: `test-town-run.spec.ts` (không kiểu phạm luật nào thắng), `test-town-combos.spec.ts`, `test-town-sweep-1..4.spec.ts` (lượt lái ẩu đúng luật: 0 đâm, 0 phạt), `test-town-view.spec.ts` (không xe nào hiện ra trong khung hình), `traffic-town.spec.ts` (không chồng lấn, không đứng quá một chu kỳ đèn, không phanh quá `BRAKE_MAX`, ≤ 55 xe).
+- Sau mỗi task vẫn xanh: `test-town-run.spec.ts` (không kiểu phạm luật nào thắng), `test-town-combos.spec.ts`, `test-town-sweep-1..8.spec.ts` (lượt lái ẩu đúng luật: 0 đâm, 0 phạt), `test-town-view.spec.ts` (không xe nào hiện ra trong khung hình), `traffic-town.spec.ts` (không chồng lấn, không đứng quá một chu kỳ đèn, không phanh quá `BRAKE_MAX`, ≤ 55 xe).
 - File dưới khoảng 250 dòng: `sim/traffic.ts` (245) và `sim/testing-pilot.ts` (230) không nhận thêm code, phần mới vào file mới.
 - Test viết trước, thấy đỏ rồi mới viết code. Commit một dòng, theo đường dẫn. Phần vẽ gọi skill `pixijs`; xong phần người chơi thấy được thì `web-game-playtest`.
 - Không bịa số: số "đã đo" trong plan này lấy từ `game-pace-plan.md`; số mới đo ghi vào "Tiến độ".
