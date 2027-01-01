@@ -361,3 +361,13 @@ Một agent khác soát chỉ đọc (skill `audio-design`, `web-security-review
 - Ổn: mọi tiếng phát đúng lúc, một lần, không dồn (đếm trên ba lượt chạy mẫu và 42 lượt bay); mọi mã phạt có tiếng; `laneBarred` không lải nhải dù cảnh báo làn rộng hơn (3–5 lần bật mỗi lượt, cách nhau ít nhất 387 bước); không tạo `AudioContext` trước thao tác; `destroy()` nhả hết; `/dev/sounds` 404 trong bản production; `/` không tải mã âm thanh; e2e 80/80 qua 10 lần lặp.
 - Chưa từng phát trong lượt chạy nào (chỉ có test dựng trạng thái): `screech`, `cargoShift`, `turnUnset`, `crash`, `runFailed`, ba tiếng `ui*`.
 - Máy rảnh: 199 file, 1911 test qua, 5 trượt có chủ đích. Kịch bản và mẫu âm của bản soát: `/tmp/claude-1000/s/210277610991/scratchpad/audio-rev/`.
+
+### Sửa sau bản soát Task 1–3 (2027-01-02)
+
+- `9450d0f`, `02e4eca`: đầu ra hỏng thì im hẳn và nhả mọi thứ (`fail()` gọi `release()`); spec công thức kiểm mọi giá trị hữu hạn và trong khoảng Web Audio nhận. Có `web-audio-output.spec.ts` với context giả.
+- `e9b1684`: bấm rồi nhả phím đổi làn trong một bước khi làn bị chặn cho `laneBarred` (dòng "không kích hoạt" ở mục Tiến độ phía trên không còn đúng). Còn hở: bấm đảo chiều một lần đổi làn đang diễn ra, và bấm một bên khi đang chờ bên kia.
+- `bfa36e1`: bộ giới hạn thật (`limiter.ts`: ngưỡng −6, knee 0, tỉ lệ 20, bù −3,42 dB để âm lượng không đổi) và trần 8 tiếng cùng lúc (tiếng thứ 9 cắt tiếng cũ nhất). 20 tiếng phạt lớn cùng lúc: −3,2 dBFS (Chrome), −4,0 dBFS (Firefox); trước là +7,6.
+- `9fa1381`, `bc4728e`: test cho các đột biến còn sống. `da635bb`: luật lint kín (`**/audio/**`; audio không import `render`, `pixi.js/**`). `7a2c2e4`: test cổng thao tác ở file riêng `e2e/sound-gate.e2e.ts` (phải tắt trace: ảnh chụp trace chạy mã trong trang và mở khoá âm thanh). `a093a64`, `1f8d805`: chữ trên bảng nghe thử và plan.
+- Không đổi: mức của mọi công thức, tiếng đường, âm lượng tổng (chờ chủ dự án nghe).
+- Mới thấy, chưa sửa: trong Firefox một tiếng tới bộ nén sau khoảng im bị giảm (tiếng xi nhan −28,7 dBFS so với −21,9), hồi lại qua vài tiếng kế; có tiếng nền thì bình thường, Chrome không bị. Chưa kiểm trên trình duyệt thật.
+- Người điều phối tự chạy lại ở `1f8d805`: typecheck, lint, prettier sạch; 202 file, 1958 test qua, 5 trượt có chủ đích; `replays:build` không lệch; e2e 42 qua.
