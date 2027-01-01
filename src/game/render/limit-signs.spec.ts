@@ -9,12 +9,14 @@ import { MKMH_PER_KMH, POS_PER_METRE } from "@/game/sim/units";
 
 import {
   AFTER_JUNCTION_M,
+  AFTER_JUNCTION_MAX_M,
   LIMIT_BACK_M,
   limitSigns,
   waysIn,
 } from "./limit-signs";
+import { WORLD_PER_M } from "./palette";
 import { lengthM, posToM } from "./road-shapes";
-import { signSpots } from "./sign-spots";
+import { lightSpots, signSpots } from "./sign-spots";
 
 const town = loadLevel("test-town");
 const signs = signSpots(town).filter(({ kind }) => kind === "limit");
@@ -86,11 +88,30 @@ describe("limitSigns", () => {
         (sign) =>
           sign.segmentId === segment.id &&
           sign.atM >= atM - LIMIT_BACK_M &&
-          sign.atM <= atM + AFTER_JUNCTION_M,
+          sign.atM <=
+            atM + (atM === 0 ? AFTER_JUNCTION_MAX_M : AFTER_JUNCTION_M),
       );
       expect(near, `segment ${segment.id} at ${atM} m`).toHaveLength(1);
       expect(near[0]?.mkmh).toBe(mkmh);
     }
+  });
+
+  it("moves a sign on past a crowded junction mouth only rarely", () => {
+    const wanted = limitSigns(town);
+    const late = signs.filter((sign, n) => sign.atM > (wanted[n]?.atM ?? 0));
+    expect(late.length).toBeLessThanOrEqual(2);
+    for (const sign of late)
+      expect(sign.atM).toBeLessThanOrEqual(AFTER_JUNCTION_MAX_M);
+  });
+
+  it("keeps every sign 5 m from every light post", () => {
+    const posts = lightSpots(town);
+    expect(posts.length).toBeGreaterThan(0);
+    for (const sign of signSpots(town))
+      for (const post of posts)
+        expect(
+          Math.hypot(sign.x - post.x, sign.y - post.y) / WORLD_PER_M,
+        ).toBeGreaterThanOrEqual(5);
   });
 
   it("shows on every sign the limit in force 5 m past it", () => {
@@ -114,7 +135,7 @@ describe("limitSigns", () => {
         if (segment.ring) continue;
         roads += 1;
         const first = signs.filter(
-          (sign) => sign.segmentId === id && sign.atM <= AFTER_JUNCTION_M,
+          (sign) => sign.segmentId === id && sign.atM <= AFTER_JUNCTION_MAX_M,
         );
         expect(first, `segment ${id}`).toHaveLength(1);
         expect(first[0]?.mkmh).toBe(segment.limits[0]?.mkmh);
@@ -141,7 +162,7 @@ describe("limitSigns", () => {
       const want = wanted[n];
       if (!want) throw new Error("a sign nobody asked for");
       expect(sign.segmentId).toBe(want.segment.id);
-      expect(sign.atM).toBeLessThanOrEqual(want.atM);
+      expect(sign.atM).toBeLessThanOrEqual(want.onToM);
       expect(sign.atM).toBeGreaterThanOrEqual(want.backToM);
       expect(want.changeM - want.backToM).toBeLessThanOrEqual(LIMIT_BACK_M);
     });

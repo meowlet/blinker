@@ -4,6 +4,7 @@ import { lengthM, posToM } from "./road-shapes";
 
 export const LIMIT_BACK_M = 10;
 export const AFTER_JUNCTION_M = 2;
+export const AFTER_JUNCTION_MAX_M = 12;
 const BEFORE_RING_M = 1;
 const CROSSROADS_ARMS = 3;
 
@@ -12,6 +13,7 @@ export type LimitSign = {
   changeM: number;
   atM: number;
   backToM: number;
+  onToM: number;
   mkmh: number;
 };
 
@@ -63,6 +65,7 @@ export function limitSigns(level: Level): LimitSign[] {
             changeM: 0,
             atM: Math.min(end, AFTER_JUNCTION_M),
             backToM: 0,
+            onToM: Math.min(end, AFTER_JUNCTION_MAX_M),
             mkmh,
           });
         return;
@@ -70,7 +73,14 @@ export function limitSigns(level: Level): LimitSign[] {
       if (before.mkmh === mkmh) return;
       const changeM = posToM(segment, from);
       const backToM = Math.max(0, changeM - LIMIT_BACK_M);
-      signs.push({ segment, changeM, atM: changeM, backToM, mkmh });
+      signs.push({
+        segment,
+        changeM,
+        atM: changeM,
+        backToM,
+        onToM: changeM,
+        mkmh,
+      });
     });
     const ring = ringAhead(level, segment);
     const onRing = ring?.limits[0]?.mkmh;
@@ -80,6 +90,7 @@ export function limitSigns(level: Level): LimitSign[] {
         changeM: end,
         atM: Math.max(0, end - BEFORE_RING_M),
         backToM: Math.max(0, end - LIMIT_BACK_M),
+        onToM: Math.max(0, end - BEFORE_RING_M),
         mkmh: onRing,
       });
   }

@@ -69,12 +69,11 @@ function beside(
   return edgePoint(segment, atM, -across);
 }
 
-type Slide = {
-  startM: number;
-  stepM: number;
-  steps: number;
-  beside: readonly number[];
-};
+type Slide = { stations: readonly number[]; beside: readonly number[] };
+
+function stations(startM: number, stepM: number, steps: number): number[] {
+  return Array.from({ length: steps + 1 }, (_, n) => startM + n * stepM);
+}
 
 type Settled = Point & { atM: number };
 
@@ -85,12 +84,12 @@ function settled(
   misfit: (at: Point) => number,
 ): Settled {
   const end = lengthM(segment);
-  let best = { ...beside(level, segment, slide.startM), atM: slide.startM };
+  const startM = slide.stations[0] ?? 0;
+  let best = { ...beside(level, segment, startM), atM: startM };
   let least = Infinity;
   for (const left of [false, true])
-    for (let n = 0; n <= slide.steps; n++) {
-      const atM = slide.startM + n * slide.stepM;
-      if (atM < 0 || atM > end) break;
+    for (const atM of slide.stations) {
+      if (atM < 0 || atM > end) continue;
       for (const besideM of slide.beside) {
         const at = beside(level, segment, atM, left, besideM);
         const off = misfit(at);
@@ -125,6 +124,7 @@ function clear(level: Level, at: Point): boolean {
 
 export function signSpots(level: Level): SignSpot[] {
   const spots: SignSpot[] = [];
+  const posts = lightSpots(level);
   const add = (
     kind: SignKind,
     segment: Segment,
@@ -133,7 +133,7 @@ export function signSpots(level: Level): SignSpot[] {
   ): void => {
     const at = settled(level, segment, slide, (point) => {
       if (!clear(level, point)) return Infinity;
-      const crowded = spots.some(
+      const crowded = [...posts, ...spots].some(
         (other) =>
           Math.hypot(point.x - other.x, point.y - other.y) < SIGNS_APART,
       );
@@ -142,14 +142,15 @@ export function signSpots(level: Level): SignSpot[] {
     });
     spots.push({ ...at, kind, mkmh, segmentId: segment.id });
   };
-  for (const { segment, atM, backToM, mkmh } of limitSigns(level))
+  for (const { segment, atM, backToM, onToM, mkmh } of limitSigns(level))
     add(
       "limit",
       segment,
       {
-        startM: atM,
-        stepM: -LIMIT_STEP_M,
-        steps: Math.floor((atM - backToM) / LIMIT_STEP_M),
+        stations: [
+          ...stations(atM, -LIMIT_STEP_M, (atM - backToM) / LIMIT_STEP_M),
+          ...stations(atM, LIMIT_STEP_M, (onToM - atM) / LIMIT_STEP_M).slice(1),
+        ],
         beside: SIGN_BESIDE_M,
       },
       mkmh,
@@ -157,9 +158,7 @@ export function signSpots(level: Level): SignSpot[] {
   for (const segment of level.segments) {
     const end = lengthM(segment);
     const slide = (startM: number, stepM: number) => ({
-      startM,
-      stepM,
-      steps: 30,
+      stations: stations(startM, stepM, 30),
       beside: [BESIDE_ROAD_M],
     });
     if (segment.noEntry) add("noEntry", segment, slide(5, SIGN_STEP_M));
@@ -208,9 +207,7 @@ export function otherLineShare(level: Level, segment: Segment, at: Point) {
 export function lightSpots(level: Level): LightSpot[] {
   return litApproaches(level).map(({ junction, segment }) => {
     const slide = {
-      startM: lengthM(segment) - 1.5,
-      stepM: -0.5,
-      steps: 20,
+      stations: stations(lengthM(segment) - 1.5, -0.5, 20),
       beside: POST_BESIDE_M,
     };
     const at = settled(level, segment, slide, (point) => {
