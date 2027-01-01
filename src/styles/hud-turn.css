@@ -1,21 +1,36 @@
 .hud-turn {
   position: absolute;
-  bottom: calc(100% + 0.25em);
-  left: 50%;
+  right: calc(100% + 0.8em);
+  bottom: 0;
   display: flex;
-  align-items: center;
-  gap: 0.5em;
-  margin: 0;
-  padding: 0.12em 0.7em 0.12em 0.45em;
-  white-space: nowrap;
-  translate: -50% 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  width: max-content;
+  min-height: 100%;
 }
 
-.hud-turn img {
+.hud-turn-sign {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em;
+  margin: 0;
+  padding: 0.28em 0.7em 0.28em 0.45em;
+  white-space: nowrap;
+}
+
+.hud-turn-sign img {
   display: block;
   flex: none;
-  width: 1.5em;
-  height: 1.5em;
+  width: 2em;
+  height: 2em;
+}
+
+.hud-turn-text {
+  display: grid;
+  justify-items: end;
+  gap: 0.12em;
 }
 
 .hud-turn-far {
@@ -25,9 +40,7 @@
 }
 
 .hud-turn-far .num {
-  min-width: 3ch;
-  font-size: 1.45em;
-  text-align: right;
+  font-size: 1.5em;
 }
 
 .hud-turn-far .hud-unit {
@@ -37,37 +50,62 @@
 
 .hud-turn-now {
   font:
-    700 1.3em/1.12 var(--font-figures),
+    700 1.35em/1.1 var(--font-figures),
     "Arial Narrow",
     sans-serif;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
-.hud-turn-exit {
-  display: flex;
-  align-items: baseline;
-  gap: 0.3em;
-  padding-right: 0.55em;
-  border-right: 1.5px solid var(--plate-white);
+.hud-turn-which {
   color: var(--on-blue-2);
-  font-size: 0.8em;
+  font-size: max(11.5px, 0.72em);
+  line-height: 1;
 }
 
-.hud-turn-exit .num {
+.hud-turn-which .num {
   color: var(--plate-white);
-  font-size: 1.6em;
+  font-size: 1.3em;
+}
+
+.hud-turn-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7em;
+  margin: 0;
+  padding: 0.14em 0.5em 0.16em;
+  border: 2px solid var(--outline);
+  border-radius: 0.3em;
+  background: var(--plate-white);
+  color: var(--ink);
+  font-size: max(11.5px, 0.74em);
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.hud-turn-pick {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+}
+
+.hud-turn-note kbd {
+  min-width: 1.5em;
+  min-height: 1.2em;
+  padding: 0 0.25em;
+  font-size: 1em;
 }
 
 @media (height <= 560px) {
-  .hud-turn {
-    bottom: calc(100% + 3px);
-    padding-block: 0.06em;
+  .hud-turn-sign {
+    padding-block: 0.16em;
   }
 
-  .hud-turn img {
-    width: 1.35em;
-    height: 1.35em;
+  .hud-turn-sign img {
+    width: 1.7em;
+    height: 1.7em;
   }
 
   .hud-turn-far .num {
@@ -75,6 +113,10 @@
   }
 
   .hud-turn-now {
-    font-size: 1.15em;
+    font-size: 1.2em;
+  }
+
+  .hud-turn-note {
+    padding-block: 0.04em 0.06em;
   }
 }

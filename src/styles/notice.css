@@ -4,7 +4,14 @@
   left: var(--edge-x);
   display: flex;
   flex-direction: column;
-  width: min(25em, calc(50vw - 8.5em));
+  width: min(25em, calc(50vw - 17em - var(--edge-x)));
+}
+
+@media (width <= 1000px) {
+  .hud-notices {
+    bottom: calc(var(--edge-y) + 5em);
+    width: min(25em, calc(50vw - 8.5em));
+  }
 }
 
 .hud-notice {
