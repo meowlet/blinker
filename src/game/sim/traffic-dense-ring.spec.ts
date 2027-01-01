@@ -29,6 +29,7 @@ function crowded(): Level {
         const mkmh = kmh(SPEEDS[pick(SPEEDS.length)] ?? 20);
         const round = Array.from({ length: pick(4) }, () => 0);
         traffic.push({
+          kind: "car",
           tick: wave * EVERY + arm * 7 + lane * 3,
           segmentId,
           lane,

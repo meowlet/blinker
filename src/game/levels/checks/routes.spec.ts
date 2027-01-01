@@ -5,7 +5,14 @@ import { metres } from "@/game/sim/units";
 import { validateLevel } from "../schema";
 import { broken, pick } from "./testing";
 
-const spawn = { tick: 0, segmentId: 0, lane: 0, pos: 0, mkmh: 30_000 };
+const spawn = {
+  kind: "car" as const,
+  tick: 0,
+  segmentId: 0,
+  lane: 0,
+  pos: 0,
+  mkmh: 30_000,
+};
 
 describe("validateLevel routes", () => {
   it("reports a traffic exit that does not exist at a junction on its way", () => {

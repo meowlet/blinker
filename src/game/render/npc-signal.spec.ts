@@ -45,6 +45,7 @@ function routed({
     ...town,
     traffic: [
       {
+        kind: "car" as const,
         tick: 0,
         segmentId: connector.from,
         lane: connector.fromLane,

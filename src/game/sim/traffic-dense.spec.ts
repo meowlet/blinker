@@ -21,6 +21,7 @@ function busy(level: Level, route: (lane: number, n: number) => number[]) {
       for (const lane of [0, 1]) {
         const n = wave + arm + lane;
         traffic.push({
+          kind: "car",
           tick: wave * seconds(3) + arm * 7,
           segmentId,
           lane,

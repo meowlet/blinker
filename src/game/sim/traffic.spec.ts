@@ -16,6 +16,7 @@ const EXITS = { uturn: 0, left: 1, straight: 2, right: 3 };
 
 function spawning(level: Level, spawn: Partial<TrafficSpawn>): Level {
   const full = {
+    kind: "car" as const,
     tick: 0,
     segmentId: 0,
     lane: 0,

@@ -10,6 +10,7 @@ import { validateLevel } from "../schema";
 import { broken } from "./testing";
 
 const spawn: TrafficSpawn = {
+  kind: "car",
   tick: 60,
   segmentId: 0,
   lane: 0,

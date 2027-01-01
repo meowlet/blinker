@@ -15,6 +15,7 @@ const FREE = CAR_LENGTH + metres(5);
 
 function spawning(...ticks: number[]): Level {
   const traffic: TrafficSpawn[] = ticks.map((tick) => ({
+    kind: "car",
     tick,
     segmentId: 0,
     lane: 0,

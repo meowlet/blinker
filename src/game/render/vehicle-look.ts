@@ -1,11 +1,11 @@
 import { ASSETS, type AssetId, type LampPoint } from "@/game/assets/asset-ids";
 import { BLINK_TICKS, blinkPhase } from "@/game/signal-blink";
+import type { VehicleKind } from "@/game/sim/level";
 import {
   BRAKE_MIN,
   EMERGENCY_BRAKE,
   LANE_CHANGE_TICKS,
 } from "@/game/sim/tuning";
-import { MKMH_PER_KMH } from "@/game/sim/units";
 
 import { sizeCm, type TextureNeed } from "./asset-needs";
 import { MAX_PIXELS_PER_METRE } from "./camera-zoom";
@@ -29,9 +29,6 @@ const CAR_LOOKS = [
   "car-npc-sand",
 ] as const satisfies readonly AssetId[];
 
-export const BUS_UP_TO_MKMH = 25 * MKMH_PER_KMH;
-export const LORRY_UP_TO_MKMH = 45 * MKMH_PER_KMH;
-
 export type NpcLook = (typeof CAR_LOOKS)[number] | "bus-short" | "truck-short";
 export type VehicleLook = NpcLook | "car-player";
 
@@ -46,9 +43,9 @@ export const VEHICLE_TEXTURES: readonly TextureNeed[] = VEHICLE_LOOKS.map(
   (id) => ({ id, pixelsPerMetre: MAX_PIXELS_PER_METRE }),
 );
 
-export function npcLook(spawn: number, cruiseMkmh: number): NpcLook {
-  if (cruiseMkmh <= BUS_UP_TO_MKMH) return "bus-short";
-  if (cruiseMkmh <= LORRY_UP_TO_MKMH) return "truck-short";
+export function npcLook(spawn: number, kind: VehicleKind): NpcLook {
+  if (kind === "bus") return "bus-short";
+  if (kind === "lorry") return "truck-short";
   const size = CAR_LOOKS.length;
   const index = ((Math.trunc(spawn) % size) + size) % size;
   return CAR_LOOKS[index] ?? "car-npc";

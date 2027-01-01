@@ -106,7 +106,7 @@ export const levelSchema: z.ZodType<Level> = z.strictObject({
   ),
   traffic: z.array(
     z.strictObject({
-      kind: z.enum(["car", "lorry", "bus"]).optional(),
+      kind: z.enum(["car", "lorry", "bus"]),
       tick: int,
       segmentId: int,
       lane: int,

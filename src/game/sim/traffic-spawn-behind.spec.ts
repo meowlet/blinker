@@ -27,6 +27,7 @@ const THROUGH = connectorOf(
   )?.id ?? -1,
 );
 const due: TrafficSpawn = {
+  kind: "car",
   tick: seconds(43),
   segmentId: THROUGH.to,
   lane: 0,
@@ -140,6 +141,7 @@ describe("a spawn just past a crossroads", { timeout: 30_000 }, () => {
       traffic: [
         ...placed.level.traffic,
         {
+          kind: "car",
           tick: 0,
           segmentId: NORTH_OUT,
           lane: 0,

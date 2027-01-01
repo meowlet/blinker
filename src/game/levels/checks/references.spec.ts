@@ -10,6 +10,7 @@ const centre = (level: Level) => pick(level.junctions, 0);
 const connector = (level: Level, id: number) =>
   pick(centre(level).connectors, id);
 const spawn = {
+  kind: "car" as const,
   tick: 0,
   segmentId: 0,
   lane: 0,

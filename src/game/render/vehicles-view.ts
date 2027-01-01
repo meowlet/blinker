@@ -111,15 +111,11 @@ export function createVehiclesView(
 
       for (const drawn of npcs.values()) drawn.hide();
       for (const vehicle of state.npcs) {
+        const source = level.traffic[vehicle.spawn];
+        if (!source) continue;
         const drawn =
           npcs.get(vehicle.spawn) ??
-          add(
-            npcLook(
-              vehicle.spawn,
-              level.traffic[vehicle.spawn]?.mkmh ?? Infinity,
-            ),
-            npcBodies,
-          );
+          add(npcLook(vehicle.spawn, source.kind), npcBodies);
         npcs.set(vehicle.spawn, drawn);
         const now = aimedPose(level, vehicle);
         const before = previous.npcs.find((v) => v.spawn === vehicle.spawn);

@@ -19,8 +19,6 @@ import {
   BRAKE_HOLD_MS,
   blinkGlow,
   brakeDip,
-  BUS_UP_TO_MKMH,
-  LORRY_UP_TO_MKMH,
   brakeLampMs,
   eased,
   lampOffset,
@@ -36,60 +34,48 @@ import {
 const town = loadLevel("test-town");
 
 describe("npcLook", () => {
-  const FAST = 50_000;
-
   it("gives a spawn the same car every time", () => {
     for (let spawn = 0; spawn < 40; spawn++)
-      expect(npcLook(spawn, FAST)).toBe(npcLook(spawn, FAST));
-    expect(npcLook(0, FAST)).toBe("car-npc");
-    expect(npcLook(8, FAST)).toBe(npcLook(0, FAST));
-    expect(npcLook(-3, FAST)).toMatch(/^car-npc/);
+      expect(npcLook(spawn, "car")).toBe(npcLook(spawn, "car"));
+    expect(npcLook(0, "car")).toBe("car-npc");
+    expect(npcLook(8, "car")).toBe(npcLook(0, "car"));
+    expect(npcLook(-3, "car")).toMatch(/^car-npc/);
   });
 
-  it("draws ordinary traffic as the four cars only", () => {
-    for (const mkmh of [46_000, 50_000, 80_000, Infinity]) {
-      const used = new Set(
-        Array.from({ length: 40 }, (_, n) => npcLook(n, mkmh)),
-      );
-      expect([...used].toSorted()).toEqual([
-        "car-npc",
-        "car-npc-green",
-        "car-npc-red",
-        "car-npc-sand",
-      ]);
-    }
+  it("draws a car as one of the four cars only", () => {
+    const used = new Set(
+      Array.from({ length: 40 }, (_, n) => npcLook(n, "car")),
+    );
+    expect([...used].toSorted()).toEqual([
+      "car-npc",
+      "car-npc-green",
+      "car-npc-red",
+      "car-npc-sand",
+    ]);
   });
 
   it("gives neighbouring cars different colours", () => {
     for (let spawn = 0; spawn < 40; spawn++)
-      expect(npcLook(spawn, FAST)).not.toBe(npcLook(spawn + 1, FAST));
+      expect(npcLook(spawn, "car")).not.toBe(npcLook(spawn + 1, "car"));
   });
 
-  it("draws a vehicle that cruises at 45 km/h or less as a lorry", () => {
+  it("draws a lorry and a bus by their kind, whatever the spawn", () => {
     for (let spawn = 0; spawn < 12; spawn++) {
-      expect(npcLook(spawn, LORRY_UP_TO_MKMH)).toBe("truck-short");
-      expect(npcLook(spawn, 30_000)).toBe("truck-short");
-      expect(npcLook(spawn, LORRY_UP_TO_MKMH + 1)).not.toBe("truck-short");
+      expect(npcLook(spawn, "lorry")).toBe("truck-short");
+      expect(npcLook(spawn, "bus")).toBe("bus-short");
     }
-    expect(LORRY_UP_TO_MKMH).toBe(45_000);
   });
 
-  it("draws a vehicle that cruises at 25 km/h or less as the bus", () => {
-    for (let spawn = 0; spawn < 12; spawn++) {
-      expect(npcLook(spawn, BUS_UP_TO_MKMH)).toBe("bus-short");
-      expect(npcLook(spawn, BUS_UP_TO_MKMH + 1)).toBe("truck-short");
-    }
-    expect(BUS_UP_TO_MKMH).toBe(25_000);
-  });
-
-  it("finds the lorry stream and the one bus of the test town", () => {
-    const looks = town.traffic.map((spawn, n) => npcLook(n, spawn.mkmh));
+  it("draws the lorries and the one bus of the test town, and no slow car as either", () => {
+    const looks = town.traffic.map((spawn, n) => npcLook(n, spawn.kind));
     const count = (look: string) => looks.filter((l) => l === look).length;
     expect(count("bus-short")).toBe(1);
     expect(count("truck-short")).toBeGreaterThan(10);
     expect(count("truck-short")).toBeLessThan(looks.length / 2);
-    for (const [n, spawn] of town.traffic.entries())
-      expect(looks[n] === "truck-short").toBe(spawn.mkmh === 45_000);
+    for (const [n, spawn] of town.traffic.entries()) {
+      expect(looks[n] === "truck-short").toBe(spawn.kind === "lorry");
+      expect(looks[n] === "bus-short").toBe(spawn.kind === "bus");
+    }
   });
 
   it("keeps the lorry and the bus loaded though no table lists them", () => {
