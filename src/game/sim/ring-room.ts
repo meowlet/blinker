@@ -13,6 +13,7 @@ import { CAR_LENGTH, FOLLOW_GAP } from "./tuning";
 
 const SLOT = CAR_LENGTH + FOLLOW_GAP;
 const MAX_ARCS = 16;
+const JOINER_SPARE = 2;
 
 function bound(level: Level, other: Body, to: number, toLane: number): boolean {
   const { place, speed } = other;
@@ -55,6 +56,41 @@ function taken(
   return count;
 }
 
+function spareOn(
+  level: Level,
+  others: Others,
+  self: number,
+  arc: Segment,
+  lane: number,
+): number {
+  let spare = 0;
+  let next: Segment | undefined = arc;
+  for (let n = 0; next && n < MAX_ARCS && (n === 0 || next !== arc); n++) {
+    spare += slotsOf(next) - taken(level, others, self, next.id, lane);
+    next = arcAfter(level, next);
+  }
+  return spare;
+}
+
+function waitsAtLine(
+  level: Level,
+  others: Others,
+  arc: Segment,
+  lane: number,
+): boolean {
+  return others.some((other, n) => {
+    if (!other || n === 0 || other.speed > 0) return false;
+    const { place } = other;
+    if (place.kind !== "segment") return false;
+    const road = segmentOf(level, place.id);
+    if (!road.ring || road.to !== arc.from || place.pos < road.length)
+      return false;
+    const exit = other.exit ?? defaultExit(level, place.id);
+    const onto = connectorAhead(level, place.id, place.lane, exit)?.connector;
+    return onto?.to === arc.id && onto.toLane === lane;
+  });
+}
+
 export function ringFull(
   level: Level,
   { from, to, toLane }: Connector,
@@ -63,15 +99,11 @@ export function ringFull(
 ): boolean {
   const arc = level.segments[to];
   if (!arc?.ring) return false;
-  if (taken(level, others, self, to, toLane) >= slotsOf(arc)) return true;
-  if (level.segments[from]?.ring === true) return false;
-  let spare = -2;
-  let next: Segment | undefined = arc;
-  for (let n = 0; next && n < MAX_ARCS && (n === 0 || next !== arc); n++) {
-    spare += slotsOf(next) - taken(level, others, self, next.id, toLane);
-    next = arcAfter(level, next);
-  }
-  return spare < 0;
+  const full = taken(level, others, self, to, toLane) >= slotsOf(arc);
+  if (level.segments[from]?.ring === true)
+    return full && spareOn(level, others, -1, arc, toLane) > 0;
+  if (full || waitsAtLine(level, others, arc, toLane)) return true;
+  return spareOn(level, others, self, arc, toLane) < JOINER_SPARE;
 }
 
 export function letsOut(
@@ -83,10 +115,9 @@ export function letsOut(
 ): boolean {
   if (!junction.roundabout) return false;
   return others.some((other, n) => {
-    if (!other || n === self || other.speed > 0) return false;
+    if (!other || n === 0 || n === self || other.speed > 0) return false;
     const { place } = other;
     if (place.kind !== "segment" || place.id !== connector.from) return false;
-    if (place.lane === connector.fromLane) return false;
     if (place.pos < segmentOf(level, place.id).length) return false;
     const exit = other.exit ?? defaultExit(level, place.id);
     const ahead = connectorAhead(level, place.id, place.lane, exit);

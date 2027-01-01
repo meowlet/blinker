@@ -13,9 +13,15 @@ const ARMS = [0, 3, 5, 7];
 const SPEEDS = [20, 30, 40, 50, 60];
 const EVERY = 600;
 const WAVES = 8;
+const HEAVY = 4;
 const DRAINED_BY = seconds(400);
+const HEAVY_DRAINED_BY = seconds(600);
 
-export function crowded(first: number, innerLeaves: boolean): Level {
+export function crowded(
+  first: number,
+  innerLeaves: boolean,
+  heavyArm = false,
+): Level {
   let seed = first;
   const pick = (below: number) => {
     seed = (seed * 1103515245 + 12345) % 2147483648;
@@ -24,21 +30,23 @@ export function crowded(first: number, innerLeaves: boolean): Level {
   const traffic: TrafficSpawn[] = [];
   for (let wave = 0; wave < WAVES; wave++)
     ARMS.forEach((segmentId, arm) => {
-      for (const lane of [0, 1]) {
-        const mkmh = kmh(SPEEDS[pick(SPEEDS.length)] ?? 20);
-        const round = Array.from({ length: pick(4) }, () => 0);
-        const leaving = lane === 0 ? [0, ...round, 1] : [0, ...round, 0, 1];
-        const staying = lane === 0 ? [0, ...round] : [0, ...round, 1];
-        traffic.push({
-          kind: "car",
-          tick: wave * EVERY + arm * 7 + lane * 3,
-          segmentId,
-          lane,
-          pos: metres(5),
-          mkmh,
-          exits: innerLeaves ? leaving : staying,
-        });
-      }
+      const sets = heavyArm && arm === 0 ? HEAVY : 1;
+      for (let set = 0; set < sets; set++)
+        for (const lane of [0, 1]) {
+          const mkmh = kmh(SPEEDS[pick(SPEEDS.length)] ?? 20);
+          const round = Array.from({ length: pick(4) }, () => 0);
+          const leaving = lane === 0 ? [0, ...round, 1] : [0, ...round, 0, 1];
+          const staying = lane === 0 ? [0, ...round] : [0, ...round, 1];
+          traffic.push({
+            kind: "car",
+            tick: wave * EVERY + arm * 7 + lane * 3 + set * 11,
+            segmentId,
+            lane,
+            pos: metres(5),
+            mkmh,
+            exits: innerLeaves ? leaving : staying,
+          });
+        }
     });
   return { ...buildLevel(roundabout()), traffic };
 }
@@ -50,7 +58,7 @@ type Crowd = {
   overlaps: string[];
 };
 
-function emptied(level: Level): Crowd {
+function emptied(level: Level, by: number): Crowd {
   const still = new Map<number, number>();
   const overlaps: string[] = [];
   let left = 0;
@@ -61,7 +69,7 @@ function emptied(level: Level): Crowd {
   const onRing = (npc: (typeof state.npcs)[number]) =>
     npc.place.kind === "connector" ||
     level.segments[npc.place.id]?.ring === true;
-  for (let n = 0; n < DRAINED_BY && left < level.traffic.length; n++) {
+  for (let n = 0; n < by && left < level.traffic.length; n++) {
     const { tick } = state;
     const before = new Set(state.npcs.map((npc) => npc.spawn));
     state = { ...step(level, state, []), status: "running" };
@@ -83,14 +91,19 @@ function emptied(level: Level): Crowd {
   return { left, longestOnRing, longestFrozen, overlaps };
 }
 
-export function describeDenseRing(seeds: readonly number[]): void {
-  describe("a roundabout fed faster than it empties, the inner lane leaving across an outer lane that stays", () => {
+export function describeDenseRing(
+  seeds: readonly number[],
+  heavyArm = false,
+): void {
+  const by = heavyArm ? HEAVY_DRAINED_BY : DRAINED_BY;
+  const fed = heavyArm ? "one arm fed four times as much" : "each arm alike";
+  describe(`a roundabout fed faster than it empties, ${fed}, the inner lane leaving across an outer lane that stays`, () => {
     it.each(seeds)(
-      "lets all 64 vehicles of feed %i out within 400 seconds, none standing on the ring for 30 seconds",
+      `lets every vehicle of feed %i out within ${by / seconds(1)} seconds, none standing on the ring for 30 seconds`,
       { timeout: 60_000 },
       (seed) => {
-        const level = crowded(seed, true);
-        const crowd = emptied(level);
+        const level = crowded(seed, true, heavyArm);
+        const crowd = emptied(level, by);
         expect(crowd.left).toBe(level.traffic.length);
         expect(crowd.longestOnRing).toBeGreaterThan(0);
         expect(crowd.longestOnRing).toBeLessThan(seconds(30));
