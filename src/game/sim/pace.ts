@@ -25,7 +25,7 @@ export function paceBefore(level: Level, place: Place, gone: number): number {
   let pace = Number.MAX_SAFE_INTEGER;
   road.limits.forEach((limit, n) => {
     const until = road.limits[n + 1]?.from ?? road.length;
-    if (until < place.pos) return;
+    if (until <= place.pos) return;
     const away = gone + Math.max(0, limit.from - place.pos);
     pace = Math.min(pace, before(limit.mkmh, away, decel));
   });

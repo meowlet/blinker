@@ -106,6 +106,25 @@ describe("the pace before a slower place", () => {
     expect(at(0)).toBe(kmh(80));
   });
 
+  it("forgets a slow stretch once the vehicle is past it", () => {
+    const rising = patchSegment(road, 0, {
+      limits: [
+        { from: 0, mkmh: kmh(30) },
+        { from: metres(600), mkmh: kmh(80) },
+      ],
+    });
+    const at = (m: number) =>
+      paceBefore(
+        rising,
+        { kind: "segment", id: 0, lane: 0, pos: metres(m) },
+        0,
+      );
+    expect(at(599)).toBe(kmh(30));
+    expect(at(600)).toBe(kmh(80));
+    expect(at(601)).toBe(kmh(80));
+    expect(at(1200)).toBe(kmh(80));
+  });
+
   it("is the safe speed of a turn, further off by the way still to go to it", () => {
     const cross = buildLevel(crossroads());
     const centre = junctionOf(cross, 0);
