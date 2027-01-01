@@ -1,9 +1,7 @@
 export const ASSET_IDS = [
-  "bollard",
   "building-a",
   "building-b",
   "building-c",
-  "bus",
   "bus-short",
   "car-npc",
   "car-npc-green",
@@ -45,7 +43,6 @@ export const ASSET_IDS = [
   "icon-turn-straight",
   "icon-turn-uturn",
   "icon-voided",
-  "motorbike",
   "sign-p-102",
   "sign-p-127-30",
   "sign-p-127-40",
@@ -53,12 +50,10 @@ export const ASSET_IDS = [
   "sign-p-127-60",
   "sign-p-127-80",
   "sign-p-130",
-  "sign-post",
   "sign-w-208",
   "signal-post",
   "tree-a",
   "tree-b",
-  "truck",
   "truck-short",
   "walker-a-1",
   "walker-a-2",
@@ -87,13 +82,6 @@ export type AssetInfo = {
 };
 
 export const ASSETS: Record<AssetId, AssetInfo> = {
-  bollard: {
-    file: "props/bollard.svg",
-    widthM: 0.3,
-    lengthM: 0.3,
-    anchor: [0.5, 0.5],
-    status: "draft",
-  },
   "building-a": {
     file: "props/building-a.svg",
     widthM: 12,
@@ -114,25 +102,6 @@ export const ASSETS: Record<AssetId, AssetInfo> = {
     lengthM: 14,
     anchor: [0.5, 0.5],
     status: "draft",
-  },
-  bus: {
-    file: "vehicles/bus.svg",
-    widthM: 2.74,
-    lengthM: 11,
-    anchor: [0.5, 0],
-    status: "draft",
-    lamps: {
-      indicators: {
-        frontLeft: [32, 26],
-        frontRight: [242, 26],
-        rearLeft: [30, 1076],
-        rearRight: [244, 1076],
-      },
-      brakes: [
-        [64, 1084],
-        [210, 1084],
-      ],
-    },
   },
   "bus-short": {
     file: "vehicles/bus-short.svg",
@@ -493,22 +462,6 @@ export const ASSETS: Record<AssetId, AssetInfo> = {
     anchor: [0.5, 0.5],
     status: "draft",
   },
-  motorbike: {
-    file: "vehicles/motorbike.svg",
-    widthM: 0.8,
-    lengthM: 2,
-    anchor: [0.5, 0],
-    status: "draft",
-    lamps: {
-      indicators: {
-        frontLeft: [26, 44],
-        frontRight: [54, 44],
-        rearLeft: [28, 164],
-        rearRight: [52, 164],
-      },
-      brakes: [[40, 176]],
-    },
-  },
   "sign-p-102": {
     file: "signs/p-102.svg",
     widthM: 0.702,
@@ -558,13 +511,6 @@ export const ASSETS: Record<AssetId, AssetInfo> = {
     anchor: [0.5, 0.5],
     status: "draft",
   },
-  "sign-post": {
-    file: "props/sign-post.svg",
-    widthM: 0.4,
-    lengthM: 0.4,
-    anchor: [0.5, 0.5],
-    status: "draft",
-  },
   "sign-w-208": {
     file: "signs/w-208.svg",
     widthM: 0.65076,
@@ -592,25 +538,6 @@ export const ASSETS: Record<AssetId, AssetInfo> = {
     lengthM: 4.2,
     anchor: [0.5, 0.5],
     status: "draft",
-  },
-  truck: {
-    file: "vehicles/truck.svg",
-    widthM: 2.64,
-    lengthM: 7.5,
-    anchor: [0.5, 0],
-    status: "draft",
-    lamps: {
-      indicators: {
-        frontLeft: [42, 28],
-        frontRight: [222, 28],
-        rearLeft: [30, 726],
-        rearRight: [234, 726],
-      },
-      brakes: [
-        [62, 734],
-        [202, 734],
-      ],
-    },
   },
   "truck-short": {
     file: "vehicles/truck-short.svg",
