@@ -62,7 +62,7 @@ export function createSoundDirector(output: SoundOutput): SoundDirector {
   }
 
   function play(cue: Cue): void {
-    if (muted || destroyed) return;
+    if (muted) return;
     output.play(cue);
     if (cue.id === "fineLarge") output.duck(DUCK_MS);
   }
