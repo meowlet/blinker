@@ -60,7 +60,7 @@ const BEND_SLOW_M = 84;
 
 const ROADS: RoadSource[] = [
   road("depot", "S0", "N2", 40, {
-    kerbM: [{ direction: "forward", from: 30, to: 75 }],
+    kerbM: [{ direction: "forward", from: 30, to: 87 }],
   }),
   road("no-entry", "N2", "W2", 40, { noEntryFrom: "from" }),
   road("avenue", "N2", "N4", 60, {

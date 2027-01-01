@@ -4,7 +4,7 @@
 "parTicks":11400,
 "grip":1000,
 "segments":[
-{"id":0,"length":33696000,"lanes":1,"from":0,"to":1,"oppositeId":1,"median":false,"noEntry":false,"ring":false,"limits":[{"from":0,"mkmh":40000}],"solid":[],"laneEnds":[],"curves":[],"kerb":[{"from":6480000,"to":16200000,"noStopping":false}],"shape":[[0,-183000],[0,-27000]]},
+{"id":0,"length":33696000,"lanes":1,"from":0,"to":1,"oppositeId":1,"median":false,"noEntry":false,"ring":false,"limits":[{"from":0,"mkmh":40000}],"solid":[],"laneEnds":[],"curves":[],"kerb":[{"from":6480000,"to":18792000,"noStopping":false}],"shape":[[0,-183000],[0,-27000]]},
 {"id":1,"length":33696000,"lanes":1,"from":1,"to":0,"oppositeId":0,"median":false,"noEntry":false,"ring":false,"limits":[{"from":0,"mkmh":40000}],"solid":[],"laneEnds":[],"curves":[],"kerb":[],"shape":[[0,-27000],[0,-183000]]},
 {"id":2,"length":12960000,"lanes":1,"from":1,"to":2,"oppositeId":3,"median":false,"noEntry":true,"ring":false,"limits":[{"from":0,"mkmh":40000}],"solid":[],"laneEnds":[],"curves":[],"kerb":[],"shape":[[-12000,-15000],[-72000,-15000]]},
 {"id":3,"length":12960000,"lanes":1,"from":2,"to":1,"oppositeId":2,"median":false,"noEntry":false,"ring":false,"limits":[{"from":0,"mkmh":40000}],"solid":[],"laneEnds":[],"curves":[],"kerb":[],"shape":[[-72000,-15000],[-12000,-15000]]},
