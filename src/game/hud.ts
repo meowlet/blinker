@@ -6,6 +6,7 @@ import {
 } from "@/game/sim/level";
 import { limitAt } from "@/game/sim/rules";
 import type { Car, RunState } from "@/game/sim/run-state";
+import { LANES_CLEAR, type LaneWarning } from "@/game/lane-clear";
 import { lampLit } from "@/game/signal-blink";
 import {
   nextTurn,
@@ -34,6 +35,7 @@ export type Hud = {
   signal: Car["signal"];
   signalLit: boolean;
   turn: TurnHint | null;
+  laneBusy: LaneWarning;
 };
 
 export function secondsOf<Code extends string>(
@@ -52,7 +54,12 @@ function limitMkmh(level: Level, { place }: Car): number {
   return limitAt(segmentOf(level, connector.to), 0);
 }
 
-export function hudOf(level: Level, state: RunState, ringEntry?: number): Hud {
+export function hudOf(
+  level: Level,
+  state: RunState,
+  ringEntry?: number,
+  laneBusy: LaneWarning = LANES_CLEAR,
+): Hud {
   return {
     kmh: Math.round(state.car.speed / MKMH_PER_KMH),
     limitKmh: Math.round(limitMkmh(level, state.car) / MKMH_PER_KMH),
@@ -66,6 +73,7 @@ export function hudOf(level: Level, state: RunState, ringEntry?: number): Hud {
     signal: state.car.signal,
     signalLit: lampLit(state.car),
     turn: turnHint(nextTurn(level, level.guide, state.car, ringEntry)),
+    laneBusy,
   };
 }
 
@@ -82,6 +90,8 @@ export function sameHud(a: Hud, b: Hud): boolean {
     a.lastBonus === b.lastBonus &&
     a.signal === b.signal &&
     a.signalLit === b.signalLit &&
-    sameTurnHint(a.turn, b.turn)
+    sameTurnHint(a.turn, b.turn) &&
+    a.laneBusy.left === b.laneBusy.left &&
+    a.laneBusy.right === b.laneBusy.right
   );
 }

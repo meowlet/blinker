@@ -90,6 +90,11 @@
   opacity: 1;
 }
 
+.hud-lamp-busy {
+  position: absolute;
+  inset: -12%;
+}
+
 .hud-lamp[data-lit="true"] .hud-lamp-lit::before {
   animation: hud-halo calc(var(--blink) / 2) linear;
 }

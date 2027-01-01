@@ -15,6 +15,16 @@ const LAMP_OFF = {
   right: assetUrl("icon-signal-right"),
 };
 
+const LAMP_BLOCKED = {
+  left: assetUrl("icon-signal-left-blocked"),
+  right: assetUrl("icon-signal-right-blocked"),
+};
+
+const BUSY_TEXT = {
+  left: "Làn bên trái có xe, chưa sang được",
+  right: "Làn bên phải có xe, chưa sang được",
+};
+
 const LAMP_ON = {
   left: assetUrl("icon-signal-left-on"),
   right: assetUrl("icon-signal-right-on"),
@@ -24,17 +34,30 @@ function Lamp({
   side,
   on,
   lit,
+  busy,
 }: {
   side: "left" | "right";
   on: boolean;
   lit: boolean;
+  busy: boolean;
 }) {
   return (
-    <span className="hud-lamp" data-on={on} data-lit={on && lit} aria-hidden>
+    <span
+      className="hud-lamp"
+      data-testid={`hud-lamp-${side}`}
+      data-on={on}
+      data-lit={on && lit}
+      data-busy={busy}
+    >
       <Picto src={LAMP_OFF[side]} alt="" />
-      <span className="hud-lamp-lit">
+      <span className="hud-lamp-lit" aria-hidden>
         <Picto src={LAMP_ON[side]} alt="" />
       </span>
+      {busy ? (
+        <span className="hud-lamp-busy">
+          <Picto src={LAMP_BLOCKED[side]} alt={BUSY_TEXT[side]} />
+        </span>
+      ) : null}
     </span>
   );
 }
@@ -66,14 +89,24 @@ export function DriveCluster({ hud }: { hud: HudValues }) {
   return (
     <div className="hud-drive">
       {hud.turn === null ? null : <TurnHint hint={hud.turn} />}
-      <Lamp side="left" on={hud.signal === "left"} lit={hud.signalLit} />
+      <Lamp
+        side="left"
+        on={hud.signal === "left"}
+        lit={hud.signalLit}
+        busy={hud.laneBusy.left}
+      />
       <span className="plate plate-yellow hud-speed" data-over={over}>
         <span className="num" data-testid="hud-speed">
           {hud.kmh}
         </span>
         <span className="hud-unit">km/h</span>
       </span>
-      <Lamp side="right" on={hud.signal === "right"} lit={hud.signalLit} />
+      <Lamp
+        side="right"
+        on={hud.signal === "right"}
+        lit={hud.signalLit}
+        busy={hud.laneBusy.right}
+      />
       <span className="visually-hidden">{SIGNAL_TEXT[hud.signal]}</span>
       {hud.limitKmh > 0 ? (
         <Limit kmh={hud.kmh} limitKmh={hud.limitKmh} />

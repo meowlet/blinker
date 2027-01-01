@@ -129,4 +129,19 @@ describe("hudOf", () => {
       sameHud(hudOf(level, onRing, first), hudOf(level, onRing, second)),
     ).toBe(false);
   });
+
+  it("carries the lane warning and changes when either side does", () => {
+    const { level, state } = start();
+    const clear = hudOf(level, state);
+    expect(clear.laneBusy).toEqual({ left: false, right: false });
+    const right = { left: false, right: true };
+    const busy = hudOf(level, state, undefined, right);
+    expect(busy.laneBusy).toBe(right);
+    expect(sameHud(clear, busy)).toBe(false);
+    const both = hudOf(level, state, undefined, { left: true, right: true });
+    expect(sameHud(busy, both)).toBe(false);
+    expect(sameHud(busy, hudOf(level, state, undefined, { ...right }))).toBe(
+      true,
+    );
+  });
 });

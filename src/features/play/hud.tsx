@@ -18,6 +18,7 @@ export const IDLE_HUD: HudValues = {
   signal: "off",
   signalLit: false,
   turn: null,
+  laneBusy: { left: false, right: false },
 };
 
 function RunRecord({ hud }: { hud: HudValues }) {

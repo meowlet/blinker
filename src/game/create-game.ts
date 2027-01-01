@@ -1,6 +1,7 @@
 import { Application, type Ticker } from "pixi.js";
 
 import { hudOf, sameHud, type Hud } from "@/game/hud";
+import { LANES_CLEAR, laneWarning } from "@/game/lane-clear";
 import { trackRingEntry } from "@/game/next-turn-ring";
 import { bindKeyboard } from "@/game/input/keyboard";
 import { createRecorder } from "@/game/input/recorder";
@@ -63,6 +64,7 @@ function start(
   let previous = state;
   let shown: Hud | null = null;
   let ringEntry: number | undefined;
+  let laneBusy = LANES_CLEAR;
   let paused = false;
   let blend = 1;
 
@@ -71,6 +73,7 @@ function start(
     if (state.status !== "running") return;
     state = step(level, state, recorder.drain(state.tick));
     ringEntry = trackRingEntry(level, state.car, ringEntry);
+    laneBusy = laneWarning(level, state, laneBusy);
     if (state.status !== "running")
       events.onEnd({
         result: scoreRun(level, state),
@@ -82,7 +85,7 @@ function start(
 
   function draw(deltaMs: number, cut: boolean): void {
     view.draw({ previous, state, blend, deltaMs, cut });
-    const hud = hudOf(level, state, ringEntry);
+    const hud = hudOf(level, state, ringEntry, laneBusy);
     if (shown === null || !sameHud(shown, hud)) {
       shown = hud;
       events.onHud(hud);
@@ -118,6 +121,7 @@ function start(
     state = initialState(level);
     previous = state;
     ringEntry = undefined;
+    laneBusy = LANES_CLEAR;
     blend = 1;
     recorder.reset();
     events.onRestart();
