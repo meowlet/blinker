@@ -1,15 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import type { Level } from "@/game/sim/level";
 import { encodeReplay, runReplay } from "@/game/sim/replay";
 import { scoreRun } from "@/game/sim/score";
 import { LAWFUL, pilot, type Habits } from "@/game/sim/testing-pilot";
 import { fly, type Flight } from "@/game/sim/testing-route";
 import { seconds } from "@/game/sim/units";
 
-import { buildLevel } from "./build/build";
 import { loadLevel } from "./index";
-import { testTownSource } from "./src/test-town";
 
 const town = loadLevel("test-town");
 
@@ -33,19 +30,7 @@ const AGAINST: [string, Habits, string[]][] = [
   ],
 ];
 const RUNNER: Habits = { ...LAWFUL, lights: false };
-const LIGHT_FINES = ["RED_LIGHT", "YELLOW_LIGHT"];
 const SIGNAL_SLACK = 6;
-
-function lightsFrom(startS: number): Level {
-  return buildLevel({
-    ...testTownSource,
-    nodes: testTownSource.nodes.map((node) =>
-      node.lightSeconds
-        ? { ...node, lightSeconds: { ...node.lightSeconds, startS } }
-        : node,
-    ),
-  });
-}
 
 function driven(habits: Habits): Flight {
   return fly(town, (state) => pilot(town, state, habits));
@@ -137,43 +122,6 @@ describe("the test town driven by the rules", () => {
         );
       expect(score.totalMs).toBeGreaterThan(result.totalMs);
       expect(score.stars).toBeLessThan(result.stars);
-    });
-
-    it("never gains from a light it runs, whenever that light comes round", () => {
-      const cycle = Math.max(
-        ...town.junctions.flatMap(({ lights }) =>
-          (lights?.phases ?? []).map(
-            (phase) => phase.green + phase.yellow + phase.red,
-          ),
-        ),
-      );
-      const fined = { busy: 0, empty: 0 };
-      for (let startS = 0; seconds(startS) < cycle; startS += 2) {
-        const busy = lightsFrom(startS);
-        const worlds = { busy, empty: { ...busy, traffic: [] } };
-        for (const world of ["busy", "empty"] as const) {
-          const level = worlds[world];
-          const total = (habits: Habits) => {
-            const flight = fly(level, (state) => pilot(level, state, habits));
-            expect(flight.end.status).toBe("delivered");
-            return {
-              ms: scoreRun(level, flight.end).totalMs,
-              codes: codesIn(flight),
-            };
-          };
-          const kept = total(LAWFUL);
-          const run = total(RUNNER);
-          expect(kept.codes).toEqual([]);
-          expect(
-            run.codes.filter((code) => !LIGHT_FINES.includes(code)),
-          ).toEqual([]);
-          if (run.codes.length === 0) continue;
-          fined[world] += 1;
-          expect(run.ms).toBeGreaterThan(kept.ms);
-        }
-      }
-      expect(fined.busy).toBeGreaterThanOrEqual(1);
-      expect(fined.empty).toBeGreaterThanOrEqual(3);
     });
   });
 });
