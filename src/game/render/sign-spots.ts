@@ -2,6 +2,7 @@ import { ASSET_IDS, type AssetId } from "@/game/assets/asset-ids";
 import type { Junction, Level, Segment } from "@/game/sim/level";
 
 import { LANE_WIDTH_M, type Point } from "./geometry";
+import { limitSigns } from "./limit-signs";
 import { WORLD_PER_M } from "./palette";
 import { edgePoint, lengthM, outerEdgeM, posToM } from "./road-shapes";
 import { roadSurfaces, surfaceGapM, toEdge } from "./road-surfaces";
@@ -12,6 +13,9 @@ export const POST_CLEAR_M = 1.5;
 export const OWN_LINE_SHARE = 0.6;
 const POST_BESIDE_M = [BESIDE_ROAD_M, 2.4, 1.6];
 const SIGN_STEP_M = 2;
+const LIMIT_STEP_M = 0.5;
+const SIGN_BESIDE_M = [BESIDE_ROAD_M, 2.4, 1.6];
+const SIGNS_APART = 5 * WORLD_PER_M;
 const GOAL_SHARES = [0.5, 0.35, 0.65, 0.2, 0.8, 0.05, 0.95];
 const GOAL_CLEAR = 7 * WORLD_PER_M;
 
@@ -21,6 +25,7 @@ export type SignSpot = Point & {
   kind: SignKind;
   mkmh: number;
   segmentId: number;
+  atM: number;
 };
 export type LightSpot = Point & { junction: Junction; segmentId: number };
 
@@ -71,14 +76,16 @@ type Slide = {
   beside: readonly number[];
 };
 
+type Settled = Point & { atM: number };
+
 function settled(
   level: Level,
   segment: Segment,
   slide: Slide,
   misfit: (at: Point) => number,
-): Point {
+): Settled {
   const end = lengthM(segment);
-  let best = beside(level, segment, slide.startM);
+  let best = { ...beside(level, segment, slide.startM), atM: slide.startM };
   let least = Infinity;
   for (const left of [false, true])
     for (let n = 0; n <= slide.steps; n++) {
@@ -87,8 +94,8 @@ function settled(
       for (const besideM of slide.beside) {
         const at = beside(level, segment, atM, left, besideM);
         const off = misfit(at);
-        if (off <= 0) return at;
-        if (off < least) [best, least] = [at, off];
+        if (off <= 0) return { ...at, atM };
+        if (off < least) [best, least] = [{ ...at, atM }, off];
       }
     }
   return best;
@@ -118,30 +125,53 @@ function clear(level: Level, at: Point): boolean {
 
 export function signSpots(level: Level): SignSpot[] {
   const spots: SignSpot[] = [];
+  const add = (
+    kind: SignKind,
+    segment: Segment,
+    slide: Slide,
+    mkmh = 0,
+  ): void => {
+    const at = settled(level, segment, slide, (point) => {
+      if (!clear(level, point)) return Infinity;
+      const crowded = spots.some(
+        (other) =>
+          Math.hypot(point.x - other.x, point.y - other.y) < SIGNS_APART,
+      );
+      const { own, other } = ownRoadGapsM(level, segment, point);
+      return own < other && !crowded ? 0 : 1 + own / other;
+    });
+    spots.push({ ...at, kind, mkmh, segmentId: segment.id });
+  };
+  for (const { segment, atM, backToM, mkmh } of limitSigns(level))
+    add(
+      "limit",
+      segment,
+      {
+        startM: atM,
+        stepM: -LIMIT_STEP_M,
+        steps: Math.floor((atM - backToM) / LIMIT_STEP_M),
+        beside: SIGN_BESIDE_M,
+      },
+      mkmh,
+    );
   for (const segment of level.segments) {
     const end = lengthM(segment);
-    const add = (kind: SignKind, startM: number, stepM: number, mkmh = 0) => {
-      const slide = { startM, stepM, steps: 30, beside: [BESIDE_ROAD_M] };
-      const at = settled(level, segment, slide, (point) => {
-        if (!clear(level, point)) return Infinity;
-        const { own, other } = ownRoadGapsM(level, segment, point);
-        return own < other ? 0 : own / other;
-      });
-      spots.push({ ...at, kind, mkmh, segmentId: segment.id });
-    };
-    if (!segment.ring)
-      for (const limit of segment.limits)
-        add(
-          "limit",
-          Math.min(end, posToM(segment, limit.from) + 14),
-          SIGN_STEP_M,
-          limit.mkmh,
-        );
-    if (segment.noEntry) add("noEntry", 5, SIGN_STEP_M);
-    if (givesWay(level, segment)) add("giveWay", end - 7, -SIGN_STEP_M);
+    const slide = (startM: number, stepM: number) => ({
+      startM,
+      stepM,
+      steps: 30,
+      beside: [BESIDE_ROAD_M],
+    });
+    if (segment.noEntry) add("noEntry", segment, slide(5, SIGN_STEP_M));
+    if (givesWay(level, segment))
+      add("giveWay", segment, slide(end - 7, -SIGN_STEP_M));
     for (const kerb of segment.kerb)
       if (kerb.noStopping)
-        add("noStopping", posToM(segment, kerb.from) + 5, SIGN_STEP_M);
+        add(
+          "noStopping",
+          segment,
+          slide(posToM(segment, kerb.from) + 5, SIGN_STEP_M),
+        );
   }
   return spots;
 }

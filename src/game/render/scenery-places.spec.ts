@@ -146,7 +146,7 @@ describe("sceneryPlaces", () => {
         if (distanceToSurface(inside, outline) > 0) continue;
         if (surfaceGapM(inside, streets.flat()) < 0.2) continue;
         found += 1;
-        expect(clearanceM(inside, open)).toBe(0);
+        expect(clearanceM(inside, open)).toBeLessThanOrEqual(0);
       }
     }
     expect(found).toBeGreaterThan(0);

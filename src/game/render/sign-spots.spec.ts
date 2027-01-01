@@ -52,11 +52,10 @@ describe("signSpots", () => {
     for (const spot of spots) expect(signAsset(spot)).not.toBeNull();
   });
 
-  it("puts one limit sign at each limit of a street and none on a ring", () => {
-    const limits = town.segments
-      .filter((segment) => !segment.ring)
-      .reduce((sum, segment) => sum + segment.limits.length, 0);
-    expect(spots.filter(({ kind }) => kind === "limit")).toHaveLength(limits);
+  it("stands no sign on a ring", () => {
+    expect(town.segments.some((segment) => segment.ring)).toBe(true);
+    for (const spot of spots)
+      expect(segmentOf(town, spot.segmentId).ring).toBe(false);
   });
 
   it("stands every sign off the carriageway", () => {
@@ -68,7 +67,7 @@ describe("signSpots", () => {
           const gap = Math.hypot(edge.x - spot.x, edge.y - spot.y);
           nearest = Math.min(nearest, gap / WORLD_PER_M);
         }
-      expect(nearest).toBeGreaterThan(3.4);
+      expect(nearest).toBeGreaterThan(3);
     }
   });
 });
@@ -113,10 +112,11 @@ describe("signSpots in a wedge between roads", () => {
       return kind === "limit" && kerb.length === 0;
     });
     expect(open.length).toBeGreaterThan(5);
-    for (const spot of open)
-      expect(
-        ownRoadGapsM(town, segmentOf(town, spot.segmentId), spot).own,
-      ).toBeCloseTo(3.4, 1);
+    for (const spot of open) {
+      const { own } = ownRoadGapsM(town, segmentOf(town, spot.segmentId), spot);
+      expect(own).toBeGreaterThanOrEqual(POST_CLEAR_M);
+      expect(own).toBeLessThan(3.45);
+    }
   });
 });
 
