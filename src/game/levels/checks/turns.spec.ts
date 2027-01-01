@@ -1,0 +1,92 @@
+import { describe, expect, it } from "vitest";
+
+import type { Connector, Level } from "@/game/sim/level";
+import { CAR_CLEARANCE_MM } from "@/game/sim/tuning";
+
+import { loadLevel } from "../index";
+import { buildLevel } from "../build/build";
+import { crossroads } from "../src/fixtures";
+import { broken } from "./testing";
+import { turnErrors } from "./turns";
+
+function pairOf(level: Level): { junction: number; pair: Connector[] } {
+  for (const junction of level.junctions)
+    for (const one of junction.connectors) {
+      const two = junction.connectors.find(
+        (other) =>
+          other.id > one.id &&
+          other.from === one.from &&
+          other.to === one.to &&
+          other.fromLane !== one.fromLane &&
+          other.toLane !== one.toLane,
+      );
+      if (two) return { junction: junction.id, pair: [one, two] };
+    }
+  throw new Error("no two lanes that turn together");
+}
+
+function apart(gapMm: number): Level {
+  return broken((level) => {
+    const [one, two] = pairOf(level).pair;
+    if (!one || !two) return;
+    one.shape = [
+      [0, 0],
+      [0, 10_000],
+    ];
+    two.shape = [
+      [gapMm, 2_000],
+      [gapMm, 12_000],
+    ];
+  });
+}
+
+describe("two lanes that make the same turn side by side", () => {
+  it("are accepted as the builder lays them, in the fixtures and in the test town", () => {
+    expect(turnErrors(buildLevel(crossroads({ lights: true })))).toEqual([]);
+    expect(turnErrors(loadLevel("test-town"))).toEqual([]);
+  });
+
+  it("are refused when their paths come closer than two cars can pass", () => {
+    const level = apart(CAR_CLEARANCE_MM - 1);
+    const { junction, pair } = pairOf(level);
+    expect(turnErrors(level)).toContain(
+      `junction ${junction}: connectors ${pair[0]?.id} and ${pair[1]?.id} turn side by side closer than two cars can pass`,
+    );
+  });
+
+  it("are accepted at exactly the distance two cars need", () => {
+    const level = apart(CAR_CLEARANCE_MM);
+    const { junction } = pairOf(level);
+    expect(
+      turnErrors(level).filter((error) =>
+        error.startsWith(`junction ${junction}:`),
+      ),
+    ).toEqual([]);
+  });
+
+  it("keep a whole lane between them through a turn back in the test town", () => {
+    const town = loadLevel("test-town");
+    const back = town.junctions.flatMap((junction) =>
+      junction.connectors.filter(
+        (one) => one.turn === "uturn" && one.fromLane === 1,
+      ),
+    );
+    expect(back.length).toBeGreaterThan(2);
+    for (const outer of back) {
+      const inner = town.junctions
+        .flatMap((junction) => junction.connectors)
+        .find(
+          (one) =>
+            one.turn === "uturn" &&
+            one.from === outer.from &&
+            one.fromLane === 0,
+        );
+      const gaps = outer.shape.map(([x, y]) =>
+        Math.min(
+          ...(inner?.shape ?? []).map(([u, v]) => Math.hypot(x - u, y - v)),
+        ),
+      );
+      expect(Math.min(...gaps)).toBeGreaterThan(3_400);
+    }
+  });
+});

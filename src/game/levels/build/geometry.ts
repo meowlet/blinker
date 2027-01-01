@@ -5,6 +5,7 @@ export type Point = [number, number];
 
 const BEZIER_STEPS = 16;
 const UTURN_REACH_M = 6;
+const UTURN_DEEPER_M = 2.65;
 const EPSILON = 1e-9;
 
 export const add = (a: Vec, b: Vec): Vec => ({ x: a.x + b.x, y: a.y + b.y });
@@ -77,6 +78,17 @@ export function bezier(p0: Vec, control: Vec, p1: Vec): Vec[] {
     const start = scale(p0, (1 - t) * (1 - t));
     const middle = scale(control, 2 * t * (1 - t));
     return add(add(start, middle), scale(p1, t * t));
+  });
+}
+
+export function halfCircle(p0: Vec, heading: Vec, p1: Vec): Vec[] {
+  const centre = scale(add(p0, p1), 0.5);
+  const out = sub(p0, centre);
+  const forward = scale(unit(heading), norm(out) + UTURN_DEEPER_M);
+  return Array.from({ length: BEZIER_STEPS + 1 }, (_, index) => {
+    const angle = (Math.PI * index) / BEZIER_STEPS;
+    const across = scale(out, Math.cos(angle));
+    return add(centre, add(across, scale(forward, Math.sin(angle))));
   });
 }
 

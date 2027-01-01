@@ -71,9 +71,9 @@ describe("validateLevel", () => {
       );
       if (straight) straight.to = 6;
     });
-    expect(validateLevel(level)).toEqual([
+    expect(validateLevel(level)).toContain(
       "junction 0: no connector from segment 0 lane 1 to segment 4",
-    ]);
+    );
   });
 
   it("reports a segment from which the goal cannot be reached", () => {

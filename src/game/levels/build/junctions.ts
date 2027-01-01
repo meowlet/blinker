@@ -7,6 +7,7 @@ import {
   controlPoint,
   cross,
   dot,
+  halfCircle,
   lengthOf,
   shapeGapMm,
   toMm,
@@ -68,9 +69,12 @@ export function connect(
     fixed?.toLane ??
     targetLane(turn, fromLane, from.segment.lanes, to.segment.lanes);
   const [p0, p1] = [lanePoint(from, a, fromLane), lanePoint(to, b, toLane)];
-  const shape = bezier(p0, controlPoint(p0, a.heading, p1, b.heading), p1).map(
-    toMm,
-  );
+  const back = to.segment.id === from.segment.oppositeId;
+  const shape = (
+    back
+      ? halfCircle(p0, a.heading, p1)
+      : bezier(p0, controlPoint(p0, a.heading, p1, b.heading), p1)
+  ).map(toMm);
   return {
     way: from,
     connector: {
