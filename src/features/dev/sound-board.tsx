@@ -134,9 +134,11 @@ export function SoundBoard() {
     <main className="parity">
       <h1>Bảng nghe thử</h1>
       <p>
-        Trình duyệt chỉ cho phát tiếng sau một phím bấm hoặc cú bấm chuột: lần
-        bấm đầu tiên mở tiếng và chưa kêu. Ba cột số đo là của từng tiếng khi
-        dựng ngoài loa (đỉnh, RMS, độ dài tới lúc còn nghe được).
+        Trình duyệt chỉ cho phát tiếng sau một phím bấm hoặc cú bấm chuột. Lần
+        bấm đầu tiên mở tiếng; tiếng của chính lần bấm đó kêu hay không là tuỳ
+        trình duyệt (bấm chuột vào nút Nghe: Chrome kêu, Firefox chưa). Ba cột
+        số đo là của từng tiếng khi dựng ngoài loa ở 44,1 kHz (đỉnh, RMS, độ dài
+        tới lúc còn nghe được).
       </p>
       <p>
         <strong data-testid="sound-status" data-sound={status}>
