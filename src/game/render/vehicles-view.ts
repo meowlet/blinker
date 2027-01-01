@@ -1,19 +1,19 @@
 import { Container } from "pixi.js";
 
-import { segmentOf, type Level } from "@/game/sim/level";
-import type { Car, RunState } from "@/game/sim/run-state";
+import type { Level } from "@/game/sim/level";
+import type { RunState } from "@/game/sim/run-state";
 
 import { aimedPose } from "./body-aim";
-import { blendPoses, laneOffsetM, type Pose } from "./geometry";
+import { blendPoses, type Pose } from "./geometry";
 import type { AssetBook } from "./asset-book";
 import { AMBER_GLOW, glowTexture, RED_GLOW } from "./glow-texture";
+import { laneMoveYaw, laneSignal } from "./lane-move";
 import { npcSignal } from "./npc-signal";
 import {
   blinkGlow,
   brakeDip,
   brakeLampMs,
   eased,
-  laneChangeYaw,
   npcLook,
   type VehicleLook,
 } from "./vehicle-look";
@@ -39,15 +39,6 @@ export type VehiclesView = {
 };
 
 type Drawn = VehicleSprite & { yaw: number; dip: number; brakeMs: number };
-
-function yawOf(level: Level, car: Car): number {
-  const { place, laneChange } = car;
-  if (laneChange === null || place.kind !== "segment") return 0;
-  const segment = segmentOf(level, place.id);
-  const right =
-    laneOffsetM(segment, laneChange.to) > laneOffsetM(segment, place.lane);
-  return laneChangeYaw(laneChange.ticksLeft, right);
-}
 
 export function createVehiclesView(
   level: Level,
@@ -93,7 +84,7 @@ export function createVehiclesView(
       const slowedBy = previous.car.speed - car.speed;
       settle(
         player,
-        yawOf(level, car),
+        laneMoveYaw(level, car),
         braking ? brakeDip(slowedBy) : 0,
         frame,
       );
@@ -124,8 +115,8 @@ export function createVehiclesView(
           state.tick === 0
             ? 0
             : brakeLampMs(drawn.brakeMs, slowed, vehicle.speed, frame.deltaMs);
-        settle(drawn, 0, brakeDip(slowed), frame);
-        const side = npcSignal(level, vehicle);
+        settle(drawn, laneMoveYaw(level, vehicle), brakeDip(slowed), frame);
+        const side = laneSignal(level, vehicle) ?? npcSignal(level, vehicle);
         const blink =
           side === "off"
             ? 0
@@ -135,7 +126,7 @@ export function createVehiclesView(
               );
         drawn.show(
           before ? blendPoses(aimedPose(level, before), now, blend) : now,
-          0,
+          drawn.yaw,
           drawn.dip,
           {
             left: side === "left" ? blink : 0,
