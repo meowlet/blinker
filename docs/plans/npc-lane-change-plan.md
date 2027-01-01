@@ -406,3 +406,11 @@ Quyết định (2027-01-01): người điều phối chốt Q1–Q10 theo đề
 - Thị trấn hôm nay vì thế chưa đổi với người chơi: chỉ xe tải trên `east6` (ngoài tuyến) đổi làn 0–3 lần mỗi lượt.
 - Chưa làm: phần vẽ. Xe khác đổi làn chưa hiện xi nhan và nhảy ngang khi xong (`npc.laneChange`, `npc.laneIntent` đã có trong trạng thái).
 - Quyết định của người điều phối: thử dòng xe con lộ trình ngắn (sinh gần vòng xuyến, rời tuyến sớm sau đoạn hai làn) để mỗi xe sống ít hơn và đỉnh không vượt 55; trần, sàn và giới hạn 7 s giữ nguyên. Nếu vẫn không xanh thì dừng: nâng trần hay bỏ đích N = 3 là việc của chủ dự án.
+
+### Phần vẽ và dòng xe con lộ trình ngắn (2027-01-02)
+
+- Phần vẽ xong (`fd8a3d8`): xe khác nháy xi nhan phía đổi làn suốt lúc báo và lúc sang làn, nghiêng nhẹ vào hướng đổi (`render/lane-move.ts`, dùng chung với xe người chơi). Phần trượt ngang vốn đã đúng từ trước. Chưa có e2e cho cảnh này vì thị trấn không có lượt lái mẫu nào gặp xe đổi làn.
+- Dòng xe con lộ trình ngắn (sinh ở `north6`, qua cao tốc, khúc cua, major-w rồi rời ở x10a): ba lần thử, không lần nào xanh, cây code đã trả về nguyên trạng. Xe con vẫn sống 81–84 s (chỉ 51 s là chạy) vì dòng thêm làm major-e ở N9 và `east6` ùn. Đỉnh 67 (16 s một xe) và 60 (32 s một xe); lần thứ ba (32 s một xe, xe tải 8 → 10 s) giữ đỉnh 55 và người chen chỉ lợi 3,15 s, nhưng par lên 180, một xe sinh ra cách xe người chơi 29 m phía sau (giới hạn 30 m), và trên cao tốc vẫn chỉ 1% thời gian có xe trước cùng làn.
+- Phát hiện gốc: làn dẫn đường của người chơi trên cao tốc là làn trái (`lanesToTake` = [0]), còn mọi xe chậm đi làn phải. Người chơi vì thế luôn chạy vượt qua dòng xe mà không phải quyết định gì; thêm xe ở làn phải không đổi được điều đó, và xe sang làn trái thì quá thưa để gặp.
+- Người điều phối dừng thử thêm dòng xe ở đây. Việc còn lại là quyết định thiết kế của chủ dự án: (a) dẫn người chơi đi làn phải trên đường nhiều làn và chỉ sang trái để vượt hoặc khi lượt rẽ cần, khi đó xe tải 40 km/h sẵn có thành thứ phải vượt; (b) nâng trần 55 xe (dòng xe con cần 60–68); (c) bỏ đích N = 3 và để luật đổi làn nằm chờ. Đề xuất: (a), vì nó dùng đúng thứ đã có (xe tải làn phải, người lái biết vượt, cảnh báo làn bên) và khớp nguyên tắc đi bên phải; cần một plan riêng vì đổi dẫn đường và có thể đổi luật phạt.
+- Task 6 (về làn phải) chưa làm: thị trấn chưa có xe nào ở làn trái đủ lâu để cần.
