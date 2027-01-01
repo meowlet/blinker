@@ -19,6 +19,7 @@ export const COLOR = {
   player: 0xffffff,
   npc: 0x7d8ca3,
   walker: 0xffb86b,
+  glass: 0x1b2430,
   indicatorLit: 0xffc24a,
   brakeLit: 0xff5a4a,
   signRed: 0xd9342b,
