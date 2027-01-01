@@ -346,3 +346,11 @@ Q1–Q10: chờ chủ dự án duyệt.
 Skill đã dùng khi viết plan: `writing-plans`, `router` (không có skill thể loại nào khớp; `game-ai` không được cài), `game-feel`.
 
 Quyết định (2027-01-01): người điều phối chốt Q1–Q10 theo đề xuất trong plan để làm tiếp khi chủ dự án vắng; chủ dự án duyệt lại sau. Bắt đầu từ Task 1.
+
+### Tiến độ (2027-01-01)
+
+- Task 1 xong (`a2a722a`): `levels/testing-density.ts`, `testing-view.ts`, `test-town-density.spec.ts`; sàn mỗi chặng ở giá trị hôm nay, đích để dạng `it.fails`. Người điều phối tự chạy lại ở `8ecf166`: typecheck, lint, prettier sạch; 180 file, 1736 test qua, 4 trượt có chủ đích.
+- Mốc hôm nay (lượt đúng luật, % số bước có xe trước ≤ 40 m cùng làn / mọi làn / trong khung): depot 58/58/100, avenue 11/46/100, merge 0/0/100, ring 0/0/100, highway 0/47/99, bend 0/0/84, major-w 0/0/100, delivery 0/0/38. Khoảng vắng dài nhất 11,3 s (ca lệch tệ nhất 16,5 s). Đỉnh 55 xe, tức trần không còn chỗ.
+- Task 2 như plan viết không giữ được xanh, chưa commit gì. Lối `east6` vào vòng xuyến đã hết công suất (một xe mỗi khoảng 5,7 s): thêm xe con thì phải bớt xe khác, và cách bớt nào cũng vỡ một bảo đảm (đỉnh 57 > 55; người chen không bị phạt lợi 7,2–10,2 s > 7 s; độ lệch vòng đèn 9,85 s > 8 s; sàn trong khung trên cao tốc 0,90 < 0,95).
+- Plan sai ở ba chỗ: số "trong khung" 46% / 28% / 59% không khớp cách `shown` đo (đoạn mở đầu đã 100%, bước 4 của Task 2 không còn gì để nâng); Q7 bớt xe tải 8 → 12 s một mình không giữ được trần; Task 2 thêm xe trên tuyến trước khi Task 3 cho `east6` làn vào thứ hai.
+- Quyết định của người điều phối: đổi thứ tự, làm Task 3 (lối ra vòng xuyến vào cả hai làn, `east6` thêm làn vào) trước, rồi mới thêm xe con và xe tải làn trái cùng lúc. Không nới khẳng định nào. Nếu sau Task 3 vẫn không giữ được xanh thì dừng và báo, không nới ngưỡng.
