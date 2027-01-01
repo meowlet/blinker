@@ -377,3 +377,14 @@ Quyết định (2027-01-01): người điều phối chốt Q1–Q10 theo đề
 - Người điều phối tự chạy lại ở `23eb101`: typecheck, lint, prettier sạch; 184 file, 1759 test qua, 4 trượt có chủ đích; `replays:build` không lệch; e2e 40 qua.
 - Sửa ghi chú cũ: "143,3 s" là một mẫu không lệch; trung bình 21 ca của người lái đi làn trong là 135,3 s so với 131,3 s, do cổng chờ của người lái mẫu. Các số `SIM_VERSION` trong plan lệch hai bậc so với code: Task 5 sẽ là 21 → 22, Task 6 là 22 → 23.
 - Chờ chủ dự án: `letsOut` là phép lịch sự mới của xe khác (người chơi đứng chờ ở làn trong sẽ được nhường ra); xe nhập vòng cần hai chỗ trống nên hàng chờ ở nhánh dài hơn khi bão hoà; `sim/traffic.ts` dài 255 dòng; sàn "trong khung" của depot không đỏ khi bỏ một nguồn xe đơn lẻ.
+
+### Task 4 (2027-01-02)
+
+- Xong (`a9f75b6`): `sim/testing-pass.ts`, người lái `PASSING = { ...LAWFUL, passes: true }`. Gặp xe chậm trong 40 m phía trước (chậm hơn giới hạn từ 10 km/h) thì sang làn bên khi không có xe trong 25 m hai phía, không xe nào đang áp sát từ sau trong biên cảnh báo của `lane-clear.ts`, làn bên không có xe chậm tương tự và còn đủ vạch đứt để vượt rồi về. Không vượt trên vòng xuyến, khi đang đổi làn, hay trên đường đích.
+- Người điều phối tự chạy lại ở `a9f75b6`: typecheck, lint, prettier sạch; 186 file, 1780 test qua, 5 trượt có chủ đích; e2e 40 qua. Không đổi bản đồ hay mô phỏng: lượt đúng luật 130,18 s, par 170, đỉnh 54 xe, người chen không bị phạt lợi 6,2 s.
+- Trên thị trấn hôm nay người lái này chỉ vượt ở đại lộ (3 trên 21 ca lệch) và về đích cùng lúc với người lái cũ: làn trái từ vòng xuyến trở đi không có xe chậm để vượt. Test "vượt nhanh hơn bám đuôi ít nhất 5 s" vì thế chưa thêm.
+- Q8 chưa đạt: số quyết định bắt buộc mỗi lượt là 1 / 1,2 / 2 (nhỏ nhất / trung bình / lớn nhất) so với đích 3; để dạng `it.fails`. Chờ đèn đỏ hay vàng không tính là quyết định.
+- Khẳng định thêm: mọi kiểu phạm luật phải thua cả `PASSING`; hai kiểu phạm luật mới (cắt vạch liền cuối cao tốc, sai làn ở major-w); khoảng thời gian đúng luật siết 110–150 → 120–150 s; nửa số biến thể quét bay bằng `PASSING`. Không nới gì.
+- Xe tải làn trái 40 km/h: ba lần thử, không lần nào xanh, bỏ. Một xe 40 km/h trên làn của người chơi mất khoảng 21 s từ cao tốc tới major-w khi không vượt được (xe tải làn phải chạy song song chắn chỗ), và người không nhường chui lên trước nó ở vòng xuyến nên lợi trọn khoảng đó mà không bị phạt (13,9–20,6 s so với giới hạn 7 s). Xe 60 km/h thì các bảo đảm giữ được trừ trần (đỉnh 59) hoặc sàn mật độ.
+- Quyết định của người điều phối: làn trái chỉ nhận xe từ 60 km/h trở lên, tức xe con 65 km/h của Task 5 (đúng Q2: xe tải làn trái vốn chỉ là tạm). Trần 55 giữ nguyên; nếu Task 5 cần quá 55 thì đo lại thời gian một bước rồi mới đề xuất, không tự nâng.
+- Chờ chủ dự án: người lái `LAWFUL` vẫn đổi làn trong lúc mũi tên cảnh báo ở 2 trên 21 ca (đại lộ; có từ trước Task 4), `PASSING` thì không.
