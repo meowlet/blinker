@@ -141,7 +141,8 @@ describe.each(["left", "right"] as const)("the lane to the %s", (side) => {
   });
 
   it("is silent for a vehicle ahead, one no faster a car's length back, and one two lanes over", () => {
-    expect(warned(side, 30, 60, -2 * CAR_LENGTH)).toBe(false);
+    expect(warned(side, 60, 60, -2 * CAR_LENGTH)).toBe(false);
+    expect(warned(side, 80, 60, -2 * CAR_LENGTH)).toBe(false);
     expect(warned(side, 30, 60, -2 * CAR_LENGTH - metres(30))).toBe(false);
     expect(warned(side, 60, 60, CAR_LENGTH)).toBe(false);
     expect(warned(side, 30, 60, CAR_LENGTH)).toBe(false);
@@ -157,6 +158,46 @@ describe.each(["left", "right"] as const)("the lane to the %s", (side) => {
       [{ segmentId: 0, lane: far, pos: FROM - CAR_LENGTH, kmh: 80 }],
     );
     expect(laneWarning(level, state, LANES_CLEAR)).toBe(LANES_CLEAR);
+  });
+
+  it("warns of a slower vehicle ahead within the room the car needs to slow to its speed", () => {
+    const closing = kmh(60) - kmh(30);
+    const room = brakingRoom(kmh(60), kmh(30));
+    const on = room + closing * WARN_AHEAD_TICKS + WARN_ROOM;
+    const off = room + closing * CLEAR_AHEAD_TICKS + CLEAR_ROOM;
+    const ahead = (tailGap: number) => -2 * CAR_LENGTH - tailGap;
+    const lit = { ...LANES_CLEAR, [side]: true };
+    expect(warned(side, 30, 60, ahead(0))).toBe(true);
+    expect(warned(side, 30, 60, ahead(on - 1))).toBe(true);
+    expect(warned(side, 30, 60, ahead(on))).toBe(false);
+    expect(warned(side, 30, 60, ahead(off - 1), lit)).toBe(true);
+    expect(warned(side, 30, 60, ahead(off), lit)).toBe(false);
+    expect(off - on).toBeGreaterThan(metres(5));
+  });
+
+  it("warns of a slower vehicle ahead that is changing into the lane from beyond it, and not while it stays there", () => {
+    const wide = buildLevel(
+      straightRoad({ lengthM: 2000, lanes: 5, limitKmh: 80 }),
+    );
+    const own = 2;
+    const next = side === "left" ? 1 : 3;
+    const far = side === "left" ? 0 : 4;
+    const at = FROM + CAR_LENGTH + metres(10);
+    const { level, state } = withNpcs(
+      wide,
+      startInLane(wide, { pos: FROM, lane: own, speed: kmh(60) }),
+      [{ segmentId: 0, lane: far, pos: at, kmh: 30 }],
+    );
+    const moving = (to: number | null) => ({
+      ...state,
+      npcs: state.npcs.map((npc) => ({
+        ...npc,
+        laneChange:
+          to === null ? null : { to, ticksLeft: 50, solidCrossed: false },
+      })),
+    });
+    expect(laneWarning(level, moving(null), LANES_CLEAR)[side]).toBe(false);
+    expect(laneWarning(level, moving(next), LANES_CLEAR)[side]).toBe(true);
   });
 
   it("never warns towards the other side", () => {

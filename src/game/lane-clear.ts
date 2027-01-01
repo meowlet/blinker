@@ -57,6 +57,20 @@ function posIn(
   return place.pos - link.length;
 }
 
+function slowerAhead(
+  pos: number,
+  speed: number,
+  tail: number,
+  other: Vehicle,
+  warned: boolean,
+): boolean {
+  const closing = speed - other.speed;
+  if (closing <= 0) return false;
+  const room = warned ? CLEAR_ROOM : WARN_ROOM;
+  const ahead = warned ? CLEAR_AHEAD_TICKS : WARN_AHEAD_TICKS;
+  return tail - pos < brakingRoom(speed, other.speed) + closing * ahead + room;
+}
+
 function tooClose(
   pos: number,
   speed: number,
@@ -66,7 +80,11 @@ function tooClose(
 ): boolean {
   const gap = pos - CAR_LENGTH - behind;
   const room = warned ? CLEAR_ROOM : WARN_ROOM;
-  if (gap < 0) return behind - CAR_LENGTH < pos + (warned ? room : 0);
+  if (gap < 0) {
+    const tail = behind - CAR_LENGTH;
+    if (tail < pos + (warned ? room : 0)) return true;
+    return slowerAhead(pos, speed, tail, other, warned);
+  }
   const closing = Math.max(0, other.speed - speed);
   const ahead = warned ? CLEAR_AHEAD_TICKS : WARN_AHEAD_TICKS;
   return gap < brakingRoom(other.speed, speed) + closing * ahead + room;
