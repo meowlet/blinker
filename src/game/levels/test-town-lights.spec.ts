@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import type { Level } from "@/game/sim/level";
 import { scoreRun } from "@/game/sim/score";
@@ -14,7 +14,6 @@ const town = loadLevel("test-town");
 const RUNNER: Habits = { ...LAWFUL, lights: false };
 const LIGHT_FINES = ["RED_LIGHT", "YELLOW_LIGHT"];
 const STEP_S = 0.5;
-const PARTS = [0, 1, 2, 3];
 const CYCLE = Math.max(
   ...town.junctions.flatMap(({ lights }) =>
     (lights?.phases ?? []).map((p) => p.green + p.yellow + p.red),
@@ -34,54 +33,74 @@ function lightsFrom(startS: number): Level {
 
 function judged(level: Level, habits: Habits) {
   const flight = fly(level, (state) => pilot(level, state, habits));
-  expect(flight.end.status).toBe("delivered");
   return {
+    status: flight.end.status,
     ticks: flight.end.tick,
     ms: scoreRun(level, flight.end).totalMs,
     codes: [...new Set(flight.log.map((line) => line.split(" ")[1] ?? ""))],
   };
 }
 
-describe(
-  "the light of the test town, started at every half second of its round",
-  { timeout: 240_000 },
-  () => {
-    const fined = { busy: 0, empty: 0 };
-    const lawful: number[] = [];
+type Row = {
+  startS: number;
+  world: "busy" | "empty";
+  kept: ReturnType<typeof judged>;
+  run: ReturnType<typeof judged>;
+};
 
-    it.each(PARTS)(
-      "never lets a driver gain by running it, and never fines one who keeps the rules: part %i",
-      (part) => {
-        const steps = Math.ceil(CYCLE / seconds(STEP_S));
-        for (let n = part; n < steps; n += PARTS.length) {
-          const busy = lightsFrom(n * STEP_S);
-          const worlds = { busy, empty: { ...busy, traffic: [] } };
-          for (const world of ["busy", "empty"] as const) {
-            const kept = judged(worlds[world], LAWFUL);
-            const run = judged(worlds[world], RUNNER);
-            if (world === "busy") lawful.push(kept.ticks);
-            expect(kept.codes).toEqual([]);
-            expect(
-              run.codes.filter((code) => !LIGHT_FINES.includes(code)),
-            ).toEqual([]);
-            if (run.codes.length === 0) continue;
-            fined[world] += 1;
-            expect(run.ms).toBeGreaterThan(kept.ms);
-          }
-        }
-      },
+describe("the light of the test town, started at every half second of its round", () => {
+  const rows: Row[] = [];
+  const steps = Math.ceil(CYCLE / seconds(STEP_S));
+
+  beforeAll(() => {
+    for (let n = 0; n < steps; n += 1) {
+      const busy = lightsFrom(n * STEP_S);
+      const worlds = { busy, empty: { ...busy, traffic: [] } };
+      for (const world of ["busy", "empty"] as const)
+        rows.push({
+          startS: n * STEP_S,
+          world,
+          kept: judged(worlds[world], LAWFUL),
+          run: judged(worlds[world], RUNNER),
+        });
+    }
+  }, 480_000);
+
+  const fined = (world: Row["world"]) =>
+    rows.filter((row) => row.world === world && row.run.codes.length > 0);
+
+  it("never fines a driver who keeps the rules", () => {
+    expect(rows).toHaveLength(2 * steps);
+    expect(
+      rows.filter(
+        ({ kept, run }) =>
+          kept.status !== "delivered" || run.status !== "delivered",
+      ),
+    ).toEqual([]);
+    expect(rows.filter((row) => row.kept.codes.length > 0)).toEqual([]);
+  });
+
+  it("fines a driver who runs it for the light alone, and never lets that driver gain", () => {
+    const other = rows.filter((row) =>
+      row.run.codes.some((code) => !LIGHT_FINES.includes(code)),
     );
+    const gained = rows.filter(
+      (row) => row.run.codes.length > 0 && row.run.ms <= row.kept.ms,
+    );
+    expect(other).toEqual([]);
+    expect(gained).toEqual([]);
+  });
 
-    it("changes the time of a driver who keeps the rules by less than 8 seconds", () => {
-      expect(lawful).toHaveLength(Math.ceil(CYCLE / seconds(STEP_S)));
-      expect(Math.max(...lawful) - Math.min(...lawful)).toBeLessThan(
-        seconds(8),
-      );
-    });
+  it("changes the time of a driver who keeps the rules by less than 8 seconds", () => {
+    const lawful = rows
+      .filter((row) => row.world === "busy")
+      .map((row) => row.kept.ticks);
+    expect(lawful).toHaveLength(steps);
+    expect(Math.max(...lawful) - Math.min(...lawful)).toBeLessThan(seconds(8));
+  });
 
-    it("fines the runner at 10 or more of those starts with traffic and 12 or more without", () => {
-      expect(fined.busy).toBeGreaterThanOrEqual(10);
-      expect(fined.empty).toBeGreaterThanOrEqual(12);
-    });
-  },
-);
+  it("fines the runner at 10 or more of those starts with traffic and 12 or more without", () => {
+    expect(fined("busy").length).toBeGreaterThanOrEqual(10);
+    expect(fined("empty").length).toBeGreaterThanOrEqual(12);
+  });
+});

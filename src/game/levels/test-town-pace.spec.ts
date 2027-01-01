@@ -10,6 +10,7 @@ import { kmh, seconds } from "@/game/sim/units";
 
 import { buildLevel } from "./build/build";
 import { loadLevel } from "./index";
+import { flown } from "./testing-flights";
 import { testTownSource } from "./src/test-town";
 import { BUS_KMH, TOWN_FLOWS, townTraffic } from "./src/test-town-traffic";
 
@@ -48,7 +49,7 @@ function draws(seed: number): () => number {
 
 describe("the time the test town is given", { timeout: 60_000 }, () => {
   it("is the lawful run plus the longest round of a light plus 10 seconds, rounded up to 10", () => {
-    const lawful = fly(town, (state) => pilot(town, state, LAWFUL));
+    const lawful = flown(town, LAWFUL);
     const cycles = town.junctions.flatMap(({ lights }) =>
       (lights?.phases ?? []).map((p) => p.green + p.yellow + p.red),
     );
@@ -59,7 +60,7 @@ describe("the time the test town is given", { timeout: 60_000 }, () => {
   });
 
   it("grows by at least the time the car stands first, and by no more than 20 seconds on top", () => {
-    const lawful = fly(town, (state) => pilot(town, state, LAWFUL));
+    const lawful = flown(town, LAWFUL);
     const costs = [5, 15, 20, 25, 30].map((idleS) => {
       const late = fly(town, (state) =>
         state.tick < seconds(idleS) ? [] : pilot(town, state, LAWFUL),
@@ -127,7 +128,7 @@ describe("the queue at the light of the test town", { timeout: 60_000 }, () => {
         ),
       });
       const total = (habits: Habits) => {
-        const flight = fly(level, (state) => pilot(level, state, habits));
+        const flight = flown(level, habits);
         return {
           ms: scoreRun(level, flight.end).totalMs,
           codes: flight.log.map((line) => line.split(" ")[1]),
@@ -159,7 +160,7 @@ describe(
             ),
           };
           const habits = { ...LAWFUL, overKmh: -underKmh };
-          const flight = fly(level, (state) => pilot(level, state, habits));
+          const flight = flown(level, habits);
           expect(flight.end.status).toBe("delivered");
           expect(flight.log).toEqual([]);
           times.push(flight.end.tick);
@@ -180,7 +181,7 @@ describe(
   { timeout: 60_000 },
   () => {
     const judged = (level: Level) => {
-      const flight = fly(level, (state) => pilot(level, state, LAWFUL));
+      const flight = flown(level, LAWFUL);
       return {
         status: flight.end.status,
         log: flight.log,
