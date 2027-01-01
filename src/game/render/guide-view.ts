@@ -19,12 +19,14 @@ import {
 const INTO_EXIT_M = 7;
 const HEAD_M = 3;
 const HALT_LABEL_AHEAD_M = 9;
+const HALT_FONT_SIZE = 44;
+const HALT_LABEL_PX = 17;
 const ROUND = { cap: "round", join: "round" } as const;
 
 export type GuideView = {
   readonly route: Graphics;
   readonly root: Container;
-  draw(car: Car, rotation: number): void;
+  draw(car: Car, rotation: number, pixelsPerMetre: number): void;
 };
 
 function laneOf(segment: Segment, car: Car): number {
@@ -68,7 +70,7 @@ export function createGuideView(level: Level, fontFamily: string): GuideView {
   const halt = new BitmapText({
     text: "← chọn lối ra →",
     anchor: 0.5,
-    style: { fontFamily, fontSize: 44, fill: COLOR.halt },
+    style: { fontFamily, fontSize: HALT_FONT_SIZE, fill: COLOR.halt },
   });
   halt.visible = false;
   root.addChild(exits, halt);
@@ -122,7 +124,7 @@ export function createGuideView(level: Level, fontFamily: string): GuideView {
   return {
     route,
     root,
-    draw(car, rotation) {
+    draw(car, rotation, pixelsPerMetre) {
       const { place } = car;
       const key =
         place.kind === "segment"
@@ -133,6 +135,9 @@ export function createGuideView(level: Level, fontFamily: string): GuideView {
         redraw(car);
       }
       halt.rotation = -rotation;
+      halt.scale.set(
+        (HALT_LABEL_PX * WORLD_PER_M) / (HALT_FONT_SIZE * pixelsPerMetre),
+      );
     },
   };
 }

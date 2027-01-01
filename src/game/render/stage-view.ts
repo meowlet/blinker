@@ -74,7 +74,7 @@ export function createStageView(
       world.setUpright(-camera.rotation, camera.pixelsPerMetre);
       world.drawLights(state.tick);
       walkers.draw(state.tick);
-      guide.draw(state.car, camera.rotation);
+      guide.draw(state.car, camera.rotation, camera.pixelsPerMetre);
       vehicles.draw({
         previous,
         state,
