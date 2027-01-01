@@ -192,18 +192,21 @@ Hoãn theo quyết định ngày 2026-12-31; phải làm xong trước khi phát
 | 7 Xe vào game, đèn phát sáng | xong, đã soát và sửa | `6aa17e2`, `625819f`, `a27f03f`, `ec876be` |
 | 8 Biển báo, người, cột đèn, điểm giao, cây và nhà vào game | xong, đã soát và sửa | `2980807`, `f7957c5`, `7383eee`, `05226b5`, `b6b78e7`, `f008c30`, `5ede620` |
 | 9 Icon HUD | thay bằng `hud-plates-plan.md` (đang làm) | `c8e7816` |
-| 10 Dọn hình tạm, CI | chưa | |
+| 10 Dọn hình tạm, CI | xong | `daa8d35`, `d91166b`, `5965e31`, `fc6d377`, `85d259b`; `584ea63` đã hoàn lại bằng `1144a22` |
 
 Điều cần biết:
 
 - SVG được rasterise một lần thành texture có mipmap (`render/asset-book.ts`); thiếu texture thì vẽ hình tạm, game không dừng.
-- Xe khác chọn hình theo `spawn % 10` (4 màu xe con, minibus, xe tải nhỏ); không dùng xe buýt 11 m, xe tải 7,5 m, xe máy vì `sim` chỉ có thân 4,5 m.
+- Xe khác chọn hình theo `kind` trong dữ liệu màn (`car` → 4 màu xe con theo `spawn`, `lorry` → `truck-short`, `bus` → `bus-short`). Xe buýt 11 m, xe tải 7,5 m, xe máy, cọc và trụ biển chưa ai vẽ nhưng vẫn giữ trong `assets/` (agent đã xoá, tôi hoàn lại: art đã được duyệt và xe máy cần cho plan sau). Thùng xe tải sơn xanh cùng màu cabin để nổi trên nền đường (chờ duyệt).
 - Đèn phanh của xe khác suy từ việc tốc độ giảm (chỉ để nhìn), tắt sau 2 s đứng yên. Xi nhan của xe khác vẽ từ lối ra `sim` đã chọn, từ 30 m trước nút (`render/npc-signal.ts`).
 - Thân xe hướng theo điểm trên đường cách mũi 3 m về phía sau (`render/body-aim.ts`); ở cua tay áo đuôi còn lệch khoảng 1,1–1,25 m.
-- Cột đèn và biển tự lùi dọc nhánh của mình để không đứng trên mặt đường và gần vạch dừng của mình hơn vạch khác (`render/sign-spots.ts`). Ngoại lệ: một nhánh của nút năm nhánh đạt 65% thay vì 60%; muốn hết phải sửa hình nút trong bản đồ.
+- Cột đèn và biển tự lùi dọc nhánh của mình để không đứng trên mặt đường và gần vạch dừng của mình hơn vạch khác (`render/sign-spots.ts`). Thị trấn hiện không còn nút năm nhánh nên không còn ngoại lệ 65%; mọi cột ≤ 60%.
 - Asset không trả lời sau 5 s thì dùng hình tạm.
 - Xe nghiêng tối đa 4° khi chuyển làn (xoay quanh mũi) và co 3% khi phanh gấp; tắt khi `prefers-reduced-motion`.
 - Cây và nhà rải bằng hàm cố định theo bản đồ, chỉ ở phần vẽ: cách mọi mặt đường ít nhất 2 m, cách biển và cột đèn ít nhất 5 m. Bản đồ chưa có dữ liệu vị trí cho chúng.
 - Người đi bộ vẽ rộng 1,9 m (lớn hơn thật, như biển báo).
 
-Còn yếu: nhà trông như khối nâu chung chung; quầng xi nhan vàng mờ trên xe trắng; nút năm nhánh chật, cột đèn sát nhau. Đã đo (bản soát): 20 lần chơi lại bộ nhớ texture giữ 3,12 MB, khung hình p95 0,8 ms với 8 xe, 7 draw call.
+Còn yếu: nhà trông như khối nâu chung chung; quầng xi nhan vàng mờ trên xe trắng. Đã đo (bản soát): 20 lần chơi lại bộ nhớ texture giữ 3,12 MB, khung hình p95 0,8 ms với 8 xe, 7 draw call.
+
+
+Task 10 (2027-01-01): hình tạm được giữ lại vì đó là nhánh chạy khi asset không nạp được, mỗi cái có test. CI dựng lại asset và báo lỗi khi khác bản đã commit. Còn lại cho giao diện: biển bên lề phải trượt xuống dưới cụm tốc độ khoảng một giây mỗi lần xe đi qua; minimap che biển ở góc trên trái trên đoạn thẳng.
