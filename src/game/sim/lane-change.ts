@@ -91,7 +91,6 @@ function granted(level: Level, car: Car): Outcome | null {
   if (laneWish === null || place.kind !== "segment") return null;
   const road = segmentOf(level, place.id);
   const to = laneBeside(place.lane, laneWish.side);
-  if (to === -1) return { car: { ...car, laneWish: null }, codes: [] };
   const outcome = started(car, place, road, laneWish.side);
   if (outcome === null) return null;
   if (solidInChange(road, Math.max(place.lane, to), place.pos, car.speed))
