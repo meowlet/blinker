@@ -23,15 +23,21 @@ export type Car = Vehicle & {
   couldStopForCrossing: boolean | null;
 };
 
+export type LaneIntent = { side: "left" | "right"; ticksLeft: number };
+
+export type Npc = Vehicle & {
+  spawn: number;
+  exitIndex: number;
+  couldStopOnYellow: boolean | null;
+  laneChange: Car["laneChange"];
+  laneIntent: LaneIntent | null;
+};
+
 export type RunState = {
   tick: number;
   status: "running" | "delivered" | "crashed" | "voided" | "timedOut";
   car: Car;
-  npcs: (Vehicle & {
-    spawn: number;
-    exitIndex: number;
-    couldStopOnYellow: boolean | null;
-  })[];
+  npcs: Npc[];
   waiting: number[];
   held: Command[];
   penalties: { code: PenaltyCode; tick: number }[];

@@ -5,6 +5,7 @@ import { loadLevel } from "@/game/levels";
 import { overlapping } from "./collision";
 import { initialState, type RunState } from "./run-state";
 import { step } from "./step";
+import { strays } from "./testing-npc-lanes";
 import { BRAKE_MAX } from "./tuning";
 import { seconds } from "./units";
 
@@ -39,6 +40,7 @@ const END = 2 * town.parTicks;
 
 describe("the traffic of the test town, left alone for twice the par time", () => {
   const overlaps: string[] = [];
+  const offRoute: string[] = [];
   const stuck = new Set<string>();
   const seen = new Set<number>();
   const moved = new Map<number, { pos: number; tick: number }>();
@@ -51,6 +53,7 @@ describe("the traffic of the test town, left alone for twice the par time", () =
     while (state.tick < END) {
       state = step(town, state, []);
       most = Math.max(most, state.npcs.length);
+      offRoute.push(...strays(town, state));
       if (state.tick >= BUSY_FROM) fewest = Math.min(fewest, state.npcs.length);
       state.npcs.forEach((npc, n) => {
         seen.add(npc.spawn);
@@ -123,6 +126,10 @@ describe("the traffic of the test town, left alone for twice the par time", () =
 
   it("never has two vehicles overlap", () => {
     expect(overlaps).toEqual([]);
+  });
+
+  it("never has a vehicle leave its planned route", () => {
+    expect(offRoute).toEqual([]);
   });
 
   it("never has a vehicle stand for longer than one cycle of the slowest light", () => {

@@ -178,6 +178,8 @@ export function withNpcs(
         spawn,
         exitIndex: 0,
         couldStopOnYellow: null,
+        laneChange: null,
+        laneIntent: null,
       })),
     },
   };

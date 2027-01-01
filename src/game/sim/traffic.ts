@@ -1,12 +1,13 @@
-import { frontOn, type Body } from "./collision";
+import type { Body } from "./collision";
 import { walkersAhead } from "./crossings";
 import { connectorAhead } from "./exits";
 import type { Others } from "./gates";
 import { segmentOf, type Level } from "./level";
 import { watchYellow } from "./lights";
+import { gapAhead, steerNpc } from "./npc-lanes";
 import { paceBefore, slowsBeforeRed } from "./pace";
 import { FAR, roomAhead, travel, type Driver, type Hazards } from "./path";
-import type { Place, RunState } from "./run-state";
+import type { Npc, Place, RunState } from "./run-state";
 import { spotFree } from "./spawns";
 import { capBeforeObstacle, stopDistance } from "./speed";
 import { shut } from "./traffic-gate";
@@ -14,14 +15,11 @@ import { ACCEL, BRAKE_MAX, CAR_LENGTH, FOLLOW_GAP } from "./tuning";
 
 export { mustYield } from "./gates";
 
-type Npc = RunState["npcs"][number];
-
 const FULL_GRIP = 1000;
 
 const IDLE = {
   signal: "off",
   signalTicks: 0,
-  laneChange: null,
   laneWish: null,
   brakeTicks: 0,
   speedingTicks: 0,
@@ -29,18 +27,6 @@ const IDLE = {
   barredTicks: 0,
   couldStopForCrossing: null,
 } as const;
-
-function gapAhead(level: Level, at: Place, others: Others, self: number) {
-  let nearest = FAR;
-  others.forEach((other, n) => {
-    if (!other || n === self) return;
-    const front = frontOn(level, at, other);
-    if (front === null || front < at.pos) return;
-    if (front === at.pos && n > self) return;
-    nearest = Math.min(nearest, front - CAR_LENGTH - FOLLOW_GAP - at.pos);
-  });
-  return nearest;
-}
 
 function atRouteEnd(level: Level, { place, exit }: Driver): boolean {
   if (place.kind !== "segment") return false;
@@ -55,19 +41,21 @@ function fullBrakeTravel(speed: number, brake: number): number {
 
 function moved(
   level: Level,
-  npc: Npc,
+  was: Npc,
   others: Others,
   self: number,
   tick: number,
 ): Npc | null {
-  const spawn = level.traffic[npc.spawn];
+  const spawn = level.traffic[was.spawn];
   if (!spawn) return null;
+  const npc = steerNpc(level, was, others, self);
   const brake = Math.floor((BRAKE_MAX * level.grip) / FULL_GRIP);
   const wanted = Math.min(spawn.mkmh, npc.speed + ACCEL);
   const driver: Driver = watchYellow(
     level,
     {
       ...IDLE,
+      laneChange: npc.laneChange,
       place: npc.place,
       speed: npc.speed,
       via: npc.via,
@@ -88,7 +76,7 @@ function moved(
       pace = Math.min(pace, slows ? before : Math.max(npc.speed, before));
       const walkers = walkersAhead(level, place, tick);
       if (walkers !== null) gate = Math.min(gate, gone + walkers);
-      return gapAhead(level, place, others, self);
+      return gapAhead(level, npc, place, others, self);
     },
     closed(ahead, toLine) {
       if (
@@ -117,6 +105,7 @@ function moved(
   const { car } = travel(level, { ...driver, speed }, distance);
   if (atRouteEnd(level, car)) return null;
   const same =
+    npc === was &&
     speed === npc.speed &&
     car.place === npc.place &&
     car.couldStopOnYellow === npc.couldStopOnYellow;
@@ -128,6 +117,8 @@ function moved(
     spawn: npc.spawn,
     exitIndex: car.route?.used ?? npc.exitIndex,
     couldStopOnYellow: car.couldStopOnYellow,
+    laneChange: car.laneChange,
+    laneIntent: car.laneChange === npc.laneChange ? npc.laneIntent : null,
   };
 }
 
@@ -177,6 +168,8 @@ export function moveTraffic(
       spawn: index,
       exitIndex: 0,
       couldStopOnYellow: null,
+      laneChange: null,
+      laneIntent: null,
     };
     next.push(npc);
     present.push(npc);
