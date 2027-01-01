@@ -1,4 +1,4 @@
-import type { Turn } from "@/game/sim/level";
+import type { Turn, VehicleKind } from "@/game/sim/level";
 
 export type Direction = "forward" | "backward";
 
@@ -54,6 +54,7 @@ export type LevelSource = {
     crossS: number;
   }[];
   traffic: {
+    kind?: VehicleKind;
     atSecond: number;
     road: string;
     direction: Direction;

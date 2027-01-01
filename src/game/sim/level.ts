@@ -59,7 +59,10 @@ export type Crossing = Range & {
   cross: number;
 };
 
+export type VehicleKind = "car" | "lorry" | "bus";
+
 export type TrafficSpawn = {
+  kind?: VehicleKind;
   tick: number;
   segmentId: number;
   lane: number;

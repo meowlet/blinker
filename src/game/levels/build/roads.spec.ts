@@ -176,6 +176,7 @@ describe("road details", () => {
     ]);
     expect(level.traffic).toEqual([
       {
+        kind: "car",
         tick: 150,
         segmentId: 1,
         lane: 1,

@@ -1,8 +1,11 @@
+import type { VehicleKind } from "@/game/sim/level";
+
 import type { Direction, LevelSource } from "../build/source";
 
 export type Spawn = LevelSource["traffic"][number];
 
 export type Flow = {
+  kind?: VehicleKind;
   road: string;
   direction: Direction;
   lane: number;
@@ -43,6 +46,7 @@ export function flowSpawns(flow: Flow): Spawn[] {
     const shift = ((state >>> 8) % span) - (span - 1) / 2;
     const route = exits[n % exits.length] ?? [];
     return {
+      ...(flow.kind ? { kind: flow.kind } : {}),
       atSecond: fromS + n * everyS + shift / STEPS_PER_SECOND,
       road: flow.road,
       direction: flow.direction,

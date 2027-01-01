@@ -155,6 +155,7 @@ export function withNpcs(
     level: {
       ...level,
       traffic: seeds.map((seed) => ({
+        kind: "car",
         tick: -1,
         segmentId: seed.segmentId,
         lane: seed.lane ?? 0,

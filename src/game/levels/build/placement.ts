@@ -123,6 +123,7 @@ export function place(
       if (!onLane)
         throw new Error(`road ${spawn.road} has no lane ${spawn.lane}`);
       return {
+        kind: spawn.kind ?? "car",
         tick: seconds(spawn.atSecond),
         segmentId: segment.id,
         lane: spawn.lane,

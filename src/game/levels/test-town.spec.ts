@@ -9,7 +9,7 @@ import { POS_PER_METRE } from "@/game/sim/units";
 import { buildLevel } from "./build/build";
 import type { Direction } from "./build/source";
 import { loadLevel } from "./index";
-import { validateLevel } from "./schema";
+import { levelSchema, validateLevel } from "./schema";
 import { testTownSource } from "./src/test-town";
 
 const town = loadLevel("test-town");
@@ -122,6 +122,31 @@ describe("the test town", () => {
     const exits = exitsOf(town, segmentIdOf("major-w", "forward"));
     expect(exits).toHaveLength(4);
     expect(exits[0]).toBe(segmentIdOf("major-w", "backward"));
+  });
+
+  it("names every vehicle a car, but the slow one a bus and the 45 km/h ones lorries", () => {
+    const kinds = (mkmh: number) =>
+      new Set(
+        town.traffic
+          .filter((spawn) => spawn.mkmh === mkmh)
+          .map((spawn) => spawn.kind),
+      );
+    expect(kinds(25_000)).toEqual(new Set(["bus"]));
+    expect(kinds(45_000)).toEqual(new Set(["lorry"]));
+    expect(town.traffic.every((spawn) => spawn.kind !== undefined)).toBe(true);
+    const others = town.traffic.filter(
+      (spawn) => spawn.mkmh !== 25_000 && spawn.mkmh !== 45_000,
+    );
+    expect(new Set(others.map((spawn) => spawn.kind))).toEqual(
+      new Set(["car"]),
+    );
+  });
+
+  it("refuses a vehicle of an unknown kind", () => {
+    const [first, ...rest] = town.traffic;
+    const odd = { ...town, traffic: [{ ...first, kind: "tram" }, ...rest] };
+    expect(levelSchema.safeParse(town).success).toBe(true);
+    expect(levelSchema.safeParse(odd).success).toBe(false);
   });
 
   it("has a four-arm roundabout", () => {

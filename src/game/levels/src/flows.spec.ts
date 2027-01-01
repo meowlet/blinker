@@ -24,6 +24,13 @@ describe("a flow of traffic", () => {
     expect(flowSpawns({ ...FLOW })).toEqual(spawns);
   });
 
+  it("sends cars unless it names another kind of vehicle", () => {
+    expect(spawns.every((spawn) => spawn.kind === undefined)).toBe(true);
+    const lorries = flowSpawns({ ...FLOW, kind: "lorry" });
+    expect(lorries).toHaveLength(spawns.length);
+    expect(lorries.every((spawn) => spawn.kind === "lorry")).toBe(true);
+  });
+
   it("gives other times for another seed", () => {
     const other = flowSpawns({ ...FLOW, seed: 8 });
     expect(other.map((spawn) => spawn.atSecond)).not.toEqual(times);

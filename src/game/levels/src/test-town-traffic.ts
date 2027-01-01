@@ -52,7 +52,7 @@ function placed(source: Source, atM: number, kmh: number, exits: number[]) {
 export const TOWN_PLACED: Spawn[] = [
   ...placed(AVENUE_BACK, 150, 50, [1]),
   ...placed({ ...AVENUE_BACK, lane: 1 }, 110, 50, [1]),
-  ...placed(DEPOT, 130, BUS_KMH, [2, 2]),
+  ...placed({ ...DEPOT, kind: "bus" }, 130, BUS_KMH, [2, 2]),
 ];
 
 export const TOWN_FLOWS: Flow[] = [
@@ -71,7 +71,7 @@ export const TOWN_FLOWS: Flow[] = [
     [0, 0, 0, 1, 2],
     [0, 1],
   ]),
-  flow({ ...EAST_6, kmh: LORRY_KMH }, 8, 10, 31, [
+  flow({ ...EAST_6, kind: "lorry", kmh: LORRY_KMH }, 8, 10, 31, [
     [0, 0, 1, 1, 2, 3],
     [0, 0, 1, 1, 2, 3],
     [0, 0, 1, 1, 2, 2],
