@@ -26,7 +26,7 @@ function leadsIn(
     if (connector.fromLane !== lane && connector.fromLane !== otherLane)
       continue;
     if (ahead.id === junction.id) {
-      if (yieldTo.includes(connector.id)) return true;
+      if (connector.legal && yieldTo.includes(connector.id)) return true;
       continue;
     }
     const onward = level.segments[connector.to];
