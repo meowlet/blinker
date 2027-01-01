@@ -113,6 +113,7 @@ Tạt đầu (2027-01-01, `SIM_VERSION` 19, chờ duyệt): xe khác phanh tối
 - Biển lối rẽ kế tiếp cho biết hướng rẽ và lối ra thứ mấy; khi xe đã lệch tuyến thì ghi "Về tuyến". Dòng "Chọn" bên dưới vẽ phím cần bấm để chọn đúng lối ra đó.
 - Mũi tên làn bên trái và bên phải (cạnh đồng hồ tốc độ) bị **gạch chéo đỏ** khi có xe đi ngang hoặc bám sát phía sau ở làn đó, kể cả xe còn trong nút giao: lúc đó đừng chuyển làn. Nó không báo xe chậm hơn ở phía trước, cũng không báo xe ngược chiều. Mũi tên làn gạch chéo đã tính cả trường hợp bạn phanh thường (S) ngay khi chuyển làn; phanh gấp (Space) sau khi chuyển làn thì không được tính, va chạm khi đó là rủi ro của người chơi. Mốc bật cảnh báo: xe sau 40 và mình 20 km/h thì 13,9 m; 60 / 30 thì 25,6 m; 80 / 40 thì 41,2 m.
 - Tốc độ hiện trên biển vàng ở giữa đáy màn hình.
+- Xe, người đi bộ, biển báo, cột đèn, cây và nhà vẽ từ file SVG trong `assets/` (`bun run assets:build`). File nào không nạp được thì chỗ đó vẽ hình tạm đơn giản, game vẫn chạy.
 
 ## 7. Màn chơi
 

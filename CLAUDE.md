@@ -39,7 +39,7 @@ bun run db:reset                  # rebuild the local database from the migratio
 bun run db:types                  # regenerate src/lib/supabase/database.types.ts from the local database
 ```
 
-CI: `.github/workflows/ci.yml` (typecheck, lint, prettier check, unit tests, built levels and generated types in sync, end-to-end).
+CI: `.github/workflows/ci.yml` (typecheck, lint, prettier check, unit tests, built levels, replays, assets and generated types in sync, end-to-end).
 
 Env: see `.env.example` (copy to `.env.local`; the local keys come from `bun run db:status`).
 Never edit real env files (`.env`, `.env.local`, …) or `bun.lock` (blocked in `.claude/settings.json`); `.env.example` is editable.
@@ -163,7 +163,7 @@ In `.claude/skills/`, pinned in `skills-lock.json` (`bunx skills update` to refr
 - a gameplay task with no obvious skill → `router` (only the skills listed here are installed; no genre skill covers a driving-rules game)
 - a mechanic that feels flat → `game-feel` · camera → `camera-systems` · keyboard, pointer, gamepad, rebinding → `input-systems`
 - save data, its versioning and migration → `save-systems` · HUD, menus, readability → `game-ui-ux` · look and art direction → `game-visuals` · sound design →
-  `audio-design`
+  `audio-design` · new or edited art in `assets/` → `create-game-assets`
 - low FPS, stutter, memory → `performance-optimization` (measure first), then `pixijs` performance
 - a quick throwaway test of one idea → `prototype-fast` · rounds of build-play-polish → `game-loop` · a change to `docs/game-design.md` → `game-docs`
 - anything a player can see is done → `web-game-playtest`; writing or fixing `e2e/` → `playwright-best-practices`
