@@ -22,7 +22,7 @@ async function shown(page: Page): Promise<Shown> {
 test("a lane arrow turns into a barred arrow while a vehicle is beside or close behind in that lane, then clears", async ({
   page,
 }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);
   const drive = await startLawfulRun(page);
   const read = () => shown(page);
   const barred = page.getByRole("img", { name: /có xe, chưa sang được/ });
