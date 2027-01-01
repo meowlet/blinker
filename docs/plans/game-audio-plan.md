@@ -335,3 +335,5 @@ Nhạc; còi; tiếng xe khác và âm thanh theo vị trí (trái/phải); than
 | 4 Nối vào game, nút tiếng, lưu lựa chọn | chưa làm | — |
 | 5 Bộ tiếng đầy đủ | chưa làm | — |
 | 6 Tài liệu, soát cuối | chưa làm | — |
+
+Quyết định (2027-01-01): người điều phối chốt D1–D9 theo đề xuất trong plan (Web Audio thuần, âm tổng hợp bằng code, không tiếng máy, không nhạc, tắt tiếng bằng `M`) để làm tiếp khi chủ dự án vắng; chủ dự án duyệt lại sau. Hai điểm dừng nghe thử (Task 3, Task 5) vẫn giữ: làm tới đó thì để sẵn trang nghe thử.

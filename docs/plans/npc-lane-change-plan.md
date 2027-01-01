@@ -344,3 +344,5 @@ Hiện trạng: xe `MAJOR_E` rẽ trái vào đường giao hàng (khoảng 9 s 
 Q1–Q10: chờ chủ dự án duyệt.
 
 Skill đã dùng khi viết plan: `writing-plans`, `router` (không có skill thể loại nào khớp; `game-ai` không được cài), `game-feel`.
+
+Quyết định (2027-01-01): người điều phối chốt Q1–Q10 theo đề xuất trong plan để làm tiếp khi chủ dự án vắng; chủ dự án duyệt lại sau. Bắt đầu từ Task 1.
