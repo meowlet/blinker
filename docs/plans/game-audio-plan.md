@@ -337,3 +337,13 @@ Nhạc; còi; tiếng xe khác và âm thanh theo vị trí (trái/phải); than
 | 6 Tài liệu, soát cuối | chưa làm | — |
 
 Quyết định (2027-01-01): người điều phối chốt D1–D9 theo đề xuất trong plan (Web Audio thuần, âm tổng hợp bằng code, không tiếng máy, không nhạc, tắt tiếng bằng `M`) để làm tiếp khi chủ dự án vắng; chủ dự án duyệt lại sau. Hai điểm dừng nghe thử (Task 3, Task 5) vẫn giữ: làm tới đó thì để sẵn trang nghe thử.
+
+### Tiến độ sau Task 1–3 (2027-01-01)
+
+- Task 1 xong (`983b5c4`, `c48d462`): 22 mã tiếng, `tickCues` / `turnCues` / `endCues` / `bedLevels`, luật oxlint cấm `sim/` import `audio/`. Lượt chạy mẫu sạch phát 313 tiếng (trần đặt 400), 300 trong đó là tiếng xi nhan.
+- Task 2 xong (`ec1cea2`): đạo diễn, 15 test; lần `hud()` đầu sau khi tạo hoặc chơi lại chỉ là mốc, không kêu.
+- Task 3 xong (`fefcd10`), chờ chủ dự án nghe: cổng audio, lớp phát Web Audio, tiếng thật cho xi nhan (tick, tock), ba mức phạt và nền mặt đường; 17 tiếng còn lại dùng chung một tiếng bíp 660 Hz. Trang nghe thử `/dev/sounds`. Chưa nối vào game.
+- Đã xác minh: Chrome và Firefox không giao diện đều tới `running` sau một phím, và cả khi không có thao tác nào; test e2e "Escape không mở khoá tiếng" của Task 4 vì thế không chạy được ở đây và phải thay. Tiếng xi nhan thứ tư rơi đúng lúc `signalTicks === 60`.
+- Đo (48 kHz, trước hệ số 0,8): mọi tiếng đỉnh từ −20 đến −15 dBFS; nền mặt đường ở tốc độ tối đa RMS −43 dBFS, có thể không nghe thấy trên loa laptop.
+- Người điều phối tự chạy lại: 7 file, 77 test của `src/game/audio` qua. Chưa tự chạy lại toàn bộ vì cây code đang có file dở của agent khác; agent báo xanh trong worktree sạch (180 file, 1736 qua).
+- Chưa kiểm: `/dev/sounds` trả 404 khi build không có `NEXT_PUBLIC_DEV_PAGES`; WebKit; đường lỗi `failed` trong trình duyệt thật. Một phím làn bấm và nhả trong cùng một bước không kích được tiếng "làn bị chặn".
