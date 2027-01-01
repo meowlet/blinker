@@ -129,23 +129,35 @@ export function buildRoundabout(
     const staying = lanesOf(previous).map((lane) =>
       slow(connect(previous, lane, next, { turn: "straight", toLane: lane })),
     );
-    const leaving = branch.departure
-      ? [
+    const out = branch.departure;
+    const leavingFrom = !out
+      ? []
+      : out.segment.lanes >= RING_LANES
+        ? lanesOf(previous).toReversed()
+        : [RING_LANES - 1];
+    const leaving = out
+      ? leavingFrom.map((lane) =>
           slow(
-            connect(previous, RING_LANES - 1, branch.departure, {
+            connect(previous, lane, out, {
               turn: "right",
-              toLane: branch.departure.segment.lanes - 1,
+              toLane: out.segment.lanes - (RING_LANES - lane),
             }),
           ),
-        ]
+        )
       : [];
+    const crossesOuter = (self: Draft, other: Draft): boolean =>
+      leaving.includes(self) &&
+      staying.includes(other) &&
+      other.connector.fromLane > self.connector.fromLane;
     const ringExits = [next, ...(branch.departure ? [branch.departure] : [])];
     return {
       id: firstJunctionId + index,
       roundabout: true,
       connectors: finish(
         [...entries, ...staying, ...leaving],
-        (self, other) => entries.includes(self) && staying.includes(other),
+        (self, other, conflicting) =>
+          (entries.includes(self) && staying.includes(other)) ||
+          (conflicting && crossesOuter(self, other)),
       ),
       exits: [
         ...(approach

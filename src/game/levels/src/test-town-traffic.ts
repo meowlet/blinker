@@ -31,7 +31,7 @@ function flow(
 const DEPOT: Source = { road: "depot", direction: "forward" };
 const NO_ENTRY: Source = { road: "no-entry", direction: "backward" };
 const SOUTH_4: Source = { road: "south4", direction: "backward" };
-const EAST_6: Source = { road: "east6", direction: "backward" };
+const EAST_6: Source = { road: "east6", direction: "backward", lane: 1 };
 const NORTH_6: Source = { road: "north6", direction: "backward" };
 const MAJOR_E: Source = { road: "major-e", direction: "backward" };
 const X10A: Source = { road: "x10a", direction: "backward" };

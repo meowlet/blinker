@@ -78,7 +78,7 @@ const ROADS: RoadSource[] = [
     lanes: [2, 1],
     laneEnd: { direction: "forward", lane: 1, atM: 60 },
   }),
-  road("east6", "N6", "E6", 50),
+  road("east6", "N6", "E6", 50, { lanes: [1, 2] }),
   road("north6", "N6", "N6x", 50),
   road("highway", "N6", "C8", 80, {
     lanes: [2, 1],

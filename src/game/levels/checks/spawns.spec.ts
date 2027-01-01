@@ -4,6 +4,7 @@ import type { Level, TrafficSpawn } from "@/game/sim/level";
 import { CAR_LENGTH } from "@/game/sim/tuning";
 
 import { buildLevel } from "../build/build";
+import { withRoad } from "../build/testing";
 import { loadLevel } from "../index";
 import { roundabout } from "../src/fixtures";
 import { validateLevel } from "../schema";
@@ -95,7 +96,9 @@ describe("validateLevel traffic", () => {
   });
 
   it("reports a route that takes an exit its lane has no connector for", () => {
-    const ring = structuredClone(buildLevel(roundabout()));
+    const ring = structuredClone(
+      buildLevel(withRoad(roundabout(), "east", { lanes: [1, 1] })),
+    );
     ring.traffic.push(
       { ...spawn, lane: 1, exits: [0, 1] },
       { ...spawn, tick: 90, lane: 0, exits: [0, 1] },

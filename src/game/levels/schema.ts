@@ -20,7 +20,7 @@ import {
 } from "./checks/routes";
 import { fractions, shapeErrors } from "./checks/shapes";
 import { spawnErrors } from "./checks/spawns";
-import { turnErrors } from "./checks/turns";
+import { ringExitErrors, turnErrors } from "./checks/turns";
 
 const int = z.number().int();
 const range = { from: int, to: int };
@@ -140,5 +140,6 @@ export function validateLevel(level: Level): string[] {
     ...lightErrors(level),
     ...crossingErrors(level),
     ...turnErrors(level),
+    ...ringExitErrors(level),
   ];
 }

@@ -5,9 +5,9 @@ import { CAR_CLEARANCE_MM } from "@/game/sim/tuning";
 
 import { loadLevel } from "../index";
 import { buildLevel } from "../build/build";
-import { crossroads } from "../src/fixtures";
+import { crossroads, roundabout } from "../src/fixtures";
 import { broken } from "./testing";
-import { turnErrors } from "./turns";
+import { ringExitErrors, turnErrors } from "./turns";
 
 function pairOf(level: Level): { junction: number; pair: Connector[] } {
   for (const junction of level.junctions)
@@ -90,5 +90,27 @@ describe("two lanes that make the same turn side by side", () => {
       expect(Math.min(...gaps)).toBeGreaterThan(3_400);
     }
     expect(pairs).toBeGreaterThan(2);
+  });
+});
+
+describe("leaving a ring from its inner lane", () => {
+  it("gives way to the outer lane that stays, in the fixture and in the test town", () => {
+    expect(ringExitErrors(buildLevel(roundabout()))).toEqual([]);
+    expect(ringExitErrors(loadLevel("test-town"))).toEqual([]);
+    expect(ringExitErrors(buildLevel(crossroads()))).toEqual([]);
+  });
+
+  it("is refused when the way out no longer gives way to the lane it crosses", () => {
+    const level = structuredClone(buildLevel(roundabout()));
+    const junction = level.junctions.find((one) => one.roundabout);
+    const out = junction?.connectors.find(
+      (one) => one.turn === "right" && one.fromLane === 0,
+    );
+    if (!junction || !out) throw new Error("no way out of the inner lane");
+    const [crossed] = out.yieldTo;
+    out.yieldTo = [];
+    expect(ringExitErrors(level)).toEqual([
+      `junction ${junction.id}: connector ${out.id} leaves the ring across ${crossed} without giving way`,
+    ]);
   });
 });

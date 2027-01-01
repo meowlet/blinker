@@ -24,7 +24,7 @@ export function lanesToTake(level: Level, segmentId: number): number[] {
   const leading = legal.filter((connector) =>
     onward.includes(connector.toLane),
   );
-  return (leading.length > 0 ? leading : legal).map(
+  return (leading.length > 0 && !road.ring ? leading : legal).map(
     (connector) => connector.fromLane,
   );
 }

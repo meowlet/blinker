@@ -11,8 +11,10 @@ import {
   codesOf,
   drive,
   driveUntil,
+  coming,
   nearEndOf,
   onSegment,
+  withNpcs,
 } from "./testing";
 import { kmh } from "./units";
 
@@ -103,8 +105,45 @@ describe("leaving a roundabout", () => {
     }
   });
 
-  it("is missed from the inner lane: the car stays on the ring", () => {
+  it("is made from the inner lane into the left lane of a road with two lanes", () => {
     const state = leaveRingFrom({ lane: 0, signal: "right" });
+    expect(state.car.place).toMatchObject({
+      kind: "segment",
+      id: WAY_OUT,
+      lane: 0,
+    });
+    expect(bonusesOf(state)).toEqual(["ROUNDABOUT_SIGNAL"]);
+    expect(state.penalties).toEqual([]);
+  });
+
+  it("is NO_YIELD from the inner lane across a vehicle that stays in the outer lane", () => {
+    const from = nearEndOf(ring, ARC, {
+      lane: 0,
+      speed: kmh(20),
+      exit: LEAVE,
+      signal: "right",
+      signalTicks: 60,
+    });
+    const cut = (exits: number[], lane: number) => {
+      const beside = coming(ring, ARC, 60, 20, { lane, exits });
+      const { level, state } = withNpcs(ring, from, [beside]);
+      return codesOf(drive(level, [], 1, state));
+    };
+    expect(cut([STAY], 1)).toEqual(["NO_YIELD"]);
+    expect(cut([LEAVE], 1)).toEqual([]);
+    expect(cut([STAY], 0)).toEqual([]);
+  });
+
+  it("is missed from the inner lane when the road out has one lane: the car stays on the ring", () => {
+    const narrow = buildLevel(
+      withRoad(roundabout(), "east", { lanes: [1, 1] }),
+    );
+    const state = cross(ARC, {
+      lane: 0,
+      exit: LEAVE,
+      signal: "right",
+      on: narrow,
+    });
     expect(state.car.place).toMatchObject({
       kind: "segment",
       id: NEXT_ARC,
@@ -112,6 +151,13 @@ describe("leaving a roundabout", () => {
     });
     expect(state.bonuses).toEqual([]);
     expect(state.penalties).toEqual([]);
+    const outer = cross(ARC, {
+      lane: 1,
+      exit: LEAVE,
+      signal: "right",
+      on: narrow,
+    });
+    expect(outer.car.place).toMatchObject({ id: WAY_OUT, lane: 0 });
   });
 });
 

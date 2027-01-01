@@ -62,7 +62,7 @@ Chi tiết:
 1. Q trước khi vào, S để nhường xe đang trong vòng (không nhường: +30 giây).
 2. Vào rồi thì xe tự chạy vòng, lỡ lối thì chạy thêm vòng nữa.
 3. Qua lối ngay trước lối cần ra thì bấm E.
-4. Nhiều làn: D để sang làn ngoài. ← → để chọn lối ra.
+4. Nhiều làn: ← → để chọn lối ra. Đường ra có từ hai làn thì ra được từ cả hai làn của vòng: làn ngoài vào làn phải, làn trong vào làn trái và phải nhường xe đi tiếp ở làn ngoài (không nhường: `NO_YIELD`, +30 giây). Đường ra một làn thì chỉ ra được từ làn ngoài: bấm D để sang làn ngoài trước, ở làn trong thì lỡ lối và chạy thêm vòng. (2027-01-01, chờ chủ dự án duyệt lại; luật về ra vòng xuyến từ làn trong chưa đối chiếu, xem mục 9.)
 
 ### Trường hợp khác (đã làm, trừ còi)
 

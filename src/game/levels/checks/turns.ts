@@ -45,3 +45,28 @@ export function turnErrors(level: Level): string[] {
     ),
   );
 }
+
+export function ringExitErrors(level: Level): string[] {
+  const onRing = (id: number) => level.segments[id]?.ring === true;
+  return level.junctions
+    .filter((junction) => junction.roundabout)
+    .flatMap((junction) =>
+      junction.connectors
+        .filter((out) => onRing(out.from) && !onRing(out.to))
+        .flatMap((out) =>
+          junction.connectors
+            .filter(
+              (stay) =>
+                stay.from === out.from &&
+                onRing(stay.to) &&
+                stay.fromLane > out.fromLane &&
+                out.conflicts.includes(stay.id) &&
+                !out.yieldTo.includes(stay.id),
+            )
+            .map(
+              (stay) =>
+                `junction ${junction.id}: connector ${out.id} leaves the ring across ${stay.id} without giving way`,
+            ),
+        ),
+    );
+}

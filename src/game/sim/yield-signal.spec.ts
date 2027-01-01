@@ -56,7 +56,7 @@ describe("a car that enters a roundabout in front of a vehicle in the outer lane
     expect(entering(far)).toEqual(["NO_YIELD"]);
   });
 
-  it("gets NO_YIELD for a vehicle in the inner lane, which has no way out here", () => {
+  it("gets NO_YIELD for a vehicle in the inner lane that stays on the ring", () => {
     const inner = coming(ring, LAST_ARC, 60, 10, { lane: 0, exits: [STAYS] });
     expect(entering(inner)).toEqual(["NO_YIELD"]);
   });

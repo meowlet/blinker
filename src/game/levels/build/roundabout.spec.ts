@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { kmh } from "@/game/sim/units";
 
+import { loadLevel } from "../index";
 import { validateLevel } from "../schema";
 import { crossroads, roundabout, straightRoad } from "../src/fixtures";
 import { buildLevel } from "./build";
@@ -21,8 +22,10 @@ describe("roundabouts", () => {
     expect(validateLevel(ring)).toEqual([]);
     expect(everyNumberIsInteger(ring)).toBe(true);
     expect(ring.junctions.filter((j) => j.roundabout)).toHaveLength(4);
-    expect(leaveRingConnectors(ring)).toHaveLength(4);
-    expect(leaveRingConnectors(ring).every((c) => c.fromLane === 1)).toBe(true);
+    expect(leaveRingConnectors(ring)).toHaveLength(8);
+    expect(leaveRingConnectors(ring).map((c) => c.fromLane)).toEqual([
+      1, 0, 1, 0, 1, 0, 1, 0,
+    ]);
     expect(leaveRingConnectors(ring).every((c) => c.turn === "right")).toBe(
       true,
     );
@@ -40,6 +43,7 @@ describe("roundabouts", () => {
       expect(connectorsFrom(ring, arc.id).map((c) => c.turn)).toEqual([
         "straight",
         "straight",
+        "right",
         "right",
       ]);
       expect(junctionAhead(ring, arc.id).lights).toBeNull();
@@ -73,7 +77,7 @@ describe("roundabouts", () => {
     const connectors = ring.junctions
       .filter((j) => j.roundabout)
       .flatMap((j) => j.connectors);
-    expect(connectors).toHaveLength(20);
+    expect(connectors).toHaveLength(24);
     expect(connectors.every((c) => c.safeMkmh === kmh(30))).toBe(true);
   });
 
@@ -94,6 +98,63 @@ describe("roundabouts", () => {
     expect(
       connectorsFrom(ring, 0).map((c) => [c.fromLane, c.toLane, c.turn]),
     ).toEqual([[0, 1, "straight"]]);
+  });
+
+  it("lets the inner ring lane leave into the left lane of a road with two lanes", () => {
+    const ring = buildLevel(roundabout());
+    const out = leaveRingConnectors(ring).filter((c) => c.from === 11);
+    expect(out.map((c) => [c.fromLane, c.to, c.toLane, c.legal])).toEqual([
+      [1, 1, 1, true],
+      [0, 1, 0, true],
+    ]);
+    const town = loadLevel("test-town");
+    const highway = town.guide.find(
+      (id, n) =>
+        n > 0 &&
+        !isRingSegment(town, id) &&
+        isRingSegment(town, town.guide[n - 1] ?? id),
+    );
+    expect(
+      leaveRingConnectors(town)
+        .filter((c) => c.to === highway)
+        .map((c) => [c.fromLane, c.toLane, c.legal]),
+    ).toEqual([
+      [1, 1, true],
+      [0, 0, true],
+    ]);
+  });
+
+  it("makes it give way to the outer lane that stays on the ring", () => {
+    const ring = buildLevel(roundabout());
+    for (const junction of ring.junctions.filter((j) => j.roundabout)) {
+      const stays = junction.connectors.filter(
+        (c) => isRingSegment(ring, c.from) && isRingSegment(ring, c.to),
+      );
+      const outer = stays.find((c) => c.fromLane === 1);
+      const [fromOuter, fromInner] = junction.connectors.filter(
+        (c) => isRingSegment(ring, c.from) && !isRingSegment(ring, c.to),
+      );
+      expect(fromInner?.fromLane).toBe(0);
+      expect(fromInner?.yieldTo).toEqual([outer?.id]);
+      expect(fromInner?.conflicts).toContain(outer?.id);
+      expect(fromOuter?.yieldTo).toEqual([]);
+      expect(outer?.yieldTo).toEqual([]);
+    }
+  });
+
+  it("keeps a single exit connector for a road with one lane", () => {
+    const ring = buildLevel(withRoad(roundabout(), "east", { lanes: [1, 1] }));
+    expect(validateLevel(ring)).toEqual([]);
+    const byRoad = new Map<number, number[]>();
+    for (const c of leaveRingConnectors(ring))
+      byRoad.set(c.to, [...(byRoad.get(c.to) ?? []), c.fromLane]);
+    expect(
+      [...byRoad.values()].toSorted((a, b) => a.length - b.length),
+    ).toEqual([[1], [1, 0], [1, 0], [1, 0]]);
+    const single = leaveRingConnectors(ring).find(
+      (c) => byRoad.get(c.to)?.length === 1,
+    );
+    expect(single).toMatchObject({ fromLane: 1, toLane: 0 });
   });
 
   it("flags the arcs of a roundabout as ring segments", () => {
