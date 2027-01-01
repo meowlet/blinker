@@ -22,15 +22,26 @@
   left: 50%;
   display: flex;
   align-items: center;
-  gap: 0.55em;
+  gap: 0.45em;
+  isolation: isolate;
   translate: -50% 0;
+}
+
+.hud-drive::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0.3em -3.95em 0.3em -0.4em;
+  border: 2px solid var(--dark-line);
+  border-radius: 0.38em;
+  background: rgb(from var(--plate-dark) r g b / 86%);
 }
 
 .hud-speed {
   display: flex;
   align-items: baseline;
   gap: 0.3em;
-  padding: 0.3em 0.75em 0.34em;
+  padding: 0.3em 0.6em 0.34em;
 }
 
 .hud-speed .num {
@@ -106,7 +117,7 @@
 .hud-limit {
   position: absolute;
   top: 50%;
-  left: calc(100% + 0.8em);
+  left: calc(100% + 0.7em);
   width: 2.8em;
   height: 2.8em;
   translate: 0 -50%;
@@ -173,6 +184,20 @@
 
   .hud-speed .num {
     font-size: 2.1em;
+  }
+
+  .hud-limit {
+    width: 2.4em;
+    height: 2.4em;
+  }
+
+  .hud-limit-plain {
+    font-size: 1.07em;
+  }
+
+  .hud-drive::before {
+    inset-block: 0.15em;
+    right: -3.55em;
   }
 }
 
