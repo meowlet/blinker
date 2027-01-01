@@ -2,10 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import type { Level } from "@/game/sim/level";
 
+import { metres } from "@/game/sim/units";
+
 import { validateLevel } from "../schema";
 import { broken, pick } from "./testing";
 
 const curves = (level: Level, id: number) => pick(level.segments, id).curves;
+const AFTER = metres(60);
 
 describe("validateLevel curves", () => {
   const cases: [string, (level: Level) => void, string[]][] = [
@@ -59,6 +62,18 @@ describe("validateLevel curves", () => {
       ["segment 0: a curve has a safe speed below the speed limit shown there"],
     ],
     [
+      "a curve that starts in a slow part and ends in a faster one",
+      (level) => {
+        const road = pick(level.segments, 0);
+        road.limits = [
+          { from: 0, mkmh: 30_000 },
+          { from: 2000, mkmh: 50_000 },
+        ];
+        road.curves.push({ from: 1000, to: 3000, safeMkmh: 30_000 });
+      },
+      ["segment 0: a curve has a safe speed below the speed limit shown there"],
+    ],
+    [
       "a connector with no safe speed",
       (level) => {
         pick(pick(level.junctions, 0).connectors, 3).safeMkmh = 0;
@@ -88,9 +103,9 @@ describe("validateLevel curves", () => {
       road.limits = [
         { from: 0, mkmh: 50_000 },
         { from: 1000, mkmh: 30_000 },
-        { from: 3001, mkmh: 50_000 },
+        { from: AFTER + 2001, mkmh: 50_000 },
       ];
-      road.curves.push({ from: 1000, to: 3000, safeMkmh: 30_000 });
+      road.curves.push({ from: AFTER, to: AFTER + 2000, safeMkmh: 30_000 });
     });
     expect(validateLevel(level)).toEqual([]);
   });
