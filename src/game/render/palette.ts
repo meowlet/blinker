@@ -31,4 +31,7 @@ export const COLOR = {
   lampRed: 0xff3b30,
   lampYellow: 0xffcc00,
   lampGreen: 0x34d058,
+  plateDark: 0x1b2430,
+  plateLine: 0x46505f,
+  mapRoad: 0x7b8594,
 } as const;

@@ -9,6 +9,7 @@ import { createCamera } from "./camera";
 import { blendPoses, carPose } from "./geometry";
 import { createGuideView } from "./guide-view";
 import { installLabelFont } from "./label-font";
+import { createMinimapView } from "./minimap-view";
 import { createVehiclesView } from "./vehicles-view";
 import { createWalkersView } from "./walkers-view";
 import { createWorldView } from "./world-view";
@@ -48,7 +49,8 @@ export function createStageView(
     vehicles.root,
     world.signs,
   );
-  stage.addChild(scene);
+  const minimap = createMinimapView(level);
+  stage.addChild(scene, minimap.root);
 
   const topLimit = Math.max(
     ...level.segments.flatMap((segment) => segment.limits.map((l) => l.mkmh)),
@@ -59,6 +61,7 @@ export function createStageView(
   return {
     resize(width, height) {
       camera.resize(width, height);
+      minimap.resize(width, height);
     },
     draw({ previous, state, blend, deltaMs, cut }) {
       const pose = blendPoses(
@@ -75,6 +78,7 @@ export function createStageView(
       world.drawLights(state.tick);
       walkers.draw(state.tick);
       guide.draw(state.car, camera.rotation, camera.pixelsPerMetre);
+      minimap.draw(pose);
       vehicles.draw({
         previous,
         state,
