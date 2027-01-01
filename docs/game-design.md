@@ -63,7 +63,7 @@ Chi tiết:
 2. Vào rồi thì xe tự chạy vòng, lỡ lối thì chạy thêm vòng nữa.
 3. Qua lối ngay trước lối cần ra thì bấm E.
 4. Nhiều làn: ← → để chọn lối ra. Đường ra có từ hai làn thì ra được từ cả hai làn của vòng: làn ngoài vào làn phải, làn trong vào làn trái và phải nhường xe đi tiếp ở làn ngoài (không nhường: `NO_YIELD`, +30 giây). Đường ra một làn thì chỉ ra được từ làn ngoài: bấm D để sang làn ngoài trước, ở làn trong thì lỡ lối và chạy thêm vòng. (2027-01-01, chờ chủ dự án duyệt lại; luật về ra vòng xuyến từ làn trong chưa đối chiếu, xem mục 9.)
-   Xe khác trong vòng xuyến đông (2027-01-02, `SIM_VERSION` 21, chờ duyệt): chỉ vào một cung khi làn của cung đó còn chỗ cho cả thân xe, nên không xe nào đứng chắn nút; xe từ nhánh chỉ vào khi cả làn vòng còn trống ít nhất hai chỗ; xe đi tiếp ở làn ngoài dừng cho xe làn trong đang đứng chờ ở vạch để ra (kể cả khi xe đứng chờ là người chơi đã chọn lối ra). Luật phạt người chơi không đổi.
+   Xe khác trong vòng xuyến đông (2027-01-02, `SIM_VERSION` 22, chờ duyệt): chỉ vào một cung khi làn của cung đó còn chỗ cho cả thân xe, nên không xe nào đứng chắn nút; khi cả làn vòng đã kín chỗ thì xe trên vòng vẫn nhích tiếp để cả làn cùng xoay; xe từ nhánh chỉ vào khi cả làn vòng còn trống ít nhất hai chỗ và không có xe trên vòng đang đứng ở vạch chờ vào cùng cung đó; xe khác đi tiếp ở làn ngoài dừng cho **xe khác** ở làn trong đang đứng chờ ở vạch để ra. Người chơi không được nhường kiểu này: đứng ở làn trong chờ ra thì xe làn ngoài vẫn đi qua, và luật phạt người chơi không đổi.
 
 ### Trường hợp khác (đã làm, trừ còi)
 
