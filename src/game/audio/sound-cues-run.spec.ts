@@ -120,4 +120,10 @@ describe("bedLevels", () => {
       bedLevels(later(half, { brakeTicks: BRAKE_RAMP_TICKS + 30 })).brake,
     ).toBe(1);
   });
+
+  it("the road level never passes one", () => {
+    const fast = later(base, { speed: MAX_SPEED * 1.5 });
+    expect(bedLevels(fast)).toEqual({ road: 1, brake: 0 });
+    expect(bedLevels(later(base, { speed: MAX_SPEED })).road).toBe(1);
+  });
 });

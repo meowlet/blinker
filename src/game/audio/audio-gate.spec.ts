@@ -171,6 +171,26 @@ describe("the audio gate", () => {
     expect(port.calls).toEqual(["resume", "close"]);
   });
 
+  it("a resume that fails after destroy is not reported", async () => {
+    const port = fake("reject");
+    const { gate, statuses } = rig([port]);
+    gate.gesture();
+    gate.destroy();
+    await settled();
+    expect(statuses).toEqual([]);
+  });
+
+  it("a resume that lands while the context is still closing is not reported", async () => {
+    const port = fake();
+    port.close = () => Promise.resolve();
+    const { gate, statuses } = rig([port]);
+    gate.gesture();
+    gate.destroy();
+    await settled();
+    expect(port.state).toBe("running");
+    expect(statuses).toEqual([]);
+  });
+
   it("mount, destroy, mount leaves one open context after a gesture", async () => {
     const ports = [fake(), fake()];
     const first = rig(() => ports[0] ?? fake());

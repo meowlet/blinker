@@ -197,6 +197,22 @@ describe("tickCues", () => {
     const running: RunState = { ...end, status: "running" };
     expect(tickCues(view(running), view(initialState(level)))).toEqual([]);
   });
+
+  it("nothing is heard from a run that has ended", () => {
+    const rest: Partial<RunState> = {
+      penalties: [{ code: "RED_LIGHT", tick: base.tick }],
+      bonuses: [{ code: "ROUNDABOUT_SIGNAL", tick: base.tick }],
+    };
+    const car: Partial<Car> = { speedingTicks: 1 };
+    expect(heard(car, rest)).toEqual(["overLimit", "fineLarge", "bonus"]);
+    for (const status of [
+      "crashed",
+      "delivered",
+      "voided",
+      "timedOut",
+    ] as const)
+      expect(heard(car, rest, undefined, { ...base, status })).toEqual([]);
+  });
 });
 
 describe("the cue table", () => {
