@@ -15,7 +15,7 @@
 | Mã | Context | Đề xuất | Note |
 |---|---|---|---|
 | Q1 | Đi lên trước xe khác bằng làn phải trên đường có từ hai làn cùng chiều | **Không phạt.** Luật không coi đó là vượt xe (Điều 14 khoản 1, đoạn 2; xem "Luật đã đối chiếu") | Duyệt "không phạt"? Vẫn phạt như cũ: không xi nhan, đè vạch liền, tạt đầu quá sát thì đâm |
-| Q2 | Xe gì chạy ở làn trái đường nhanh | Xe con muốn 65 km/h, tự sang trái để vượt xe tải rồi về phải (Task 5–6). Dòng xe tải 45 km/h ở làn trái mỗi 14 s chỉ là bước tạm ở Task 3, gỡ ở Task 8 nếu đích vẫn đạt | Xe tải chạy đều ở làn trái trái Điều 13 khoản 1 (xe chậm đi bên phải). Chấp nhận tạm? |
+| Q2 | Xe gì chạy ở làn trái đường nhanh | Xe con muốn 65 km/h, tự sang trái để vượt xe tải rồi về phải (Task 5–6). Dòng xe tải 45 km/h ở làn trái mỗi 14 s chỉ là bước tạm ở Task 3, gỡ ở Task 6 (nơi đo lại sau khi xe khác biết về phải) nếu đích vẫn đạt; Task 8 chỉ xác nhận lại | Xe tải chạy đều ở làn trái trái Điều 13 khoản 1 (xe chậm đi bên phải). Chấp nhận tạm? |
 | Q3 | Ra khỏi vòng xuyến từ làn trong | Đường ra có hai làn thì làn trong của vòng ra thẳng làn trái, phải nhường xe đang đi tiếp ở làn ngoài (không nhường: `NO_YIELD`) | Đổi mục 4 bản thiết kế ("D để sang làn ngoài" thành tùy chọn). Duyệt? |
 | Q4 | Đường `east6` thêm một làn chiều vào vòng xuyến | `lanes: [1, 2]` | Cần để có xe vào làn trong của vòng. Đường này ngoài tuyến của người chơi |
 | Q5 | Xe khác báo trước khi đổi làn | Xi nhan đủ 60 tick (`SIGNAL_MIN_TICKS`) rồi mới bắt đầu, giống luật áp cho người chơi | — |
@@ -317,6 +317,7 @@ Hiện trạng: xe `MAJOR_E` rẽ trái vào đường giao hàng (khoảng 9 s 
 | Người lái mẫu mới thành chỗ giấu lỗi | Task 4 | `LAWFUL` cũ giữ nguyên hành vi; mọi khẳng định chạy trên cả hai |
 | Hai agent khác đang sửa `render/`, `next-turn*.ts`, `hud.ts`, và `TrafficSpawn.kind` đang thành bắt buộc trong cây làm việc | xung đột ở `schema.ts`, `npc-signal.ts`, `vehicles-view.ts`, `testing.ts` | bắt đầu Task 3 và 5 sau khi các thay đổi đó đã commit |
 | O(n²) của `leaderIn` + `spotFree` khi nhiều xe bị giữ chân | test 1 ms | chỉ xét làn bên sau khi điều kiện rẻ (tốc độ) đã đúng |
+| Từ bản 19 tạt đầu quá sát là đâm, và HUD đang được thêm mũi tên làn màu đỏ cảnh báo làn bên có xe phía sau không an toàn; xe khác đổi làn mà HUD không biết thì người chơi bị đâm không báo trước | Task 5: xe khác vừa vào hoặc đang vào làn bên mà mũi tên vẫn không đỏ | cảnh báo phải tính xe khác đang đổi làn ở **cả hai làn** (`laneChange.to`, như `inLane`) giống mọi xe khác; Task 5 thêm test: xe khác đang sang làn bên, trong khoảng không an toàn phía sau người chơi, thì cảnh báo bật; ngoài khoảng đó thì tắt |
 
 ## Ngoài phạm vi
 
