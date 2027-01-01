@@ -46,7 +46,7 @@ Chi tiết:
 - Giữ W tăng 12 km/h mỗi giây: từ 0 lên 50 km/h mất 4,2 giây (trước 2027-01-01: 7,2 km/h mỗi giây, 6,9 giây).
 - Giữ S: phanh bắt đầu ở 10,8 km/h mỗi giây và mạnh dần tới 21,6 km/h mỗi giây sau 2/3 giây. Quãng dừng: 12,0 m ở 40 km/h, 18,2 m ở 50 km/h, 25,7 m ở 60 km/h (trước: 13,6 m, 20,3 m, 28,3 m). Phanh khẩn cấp giữ nguyên.
 - Khi thả W hoặc S: tốc độ lệch không quá **4 km/h** so với bội số của 10 thì xe về số đó (2027-01-01, trước là 2,5 km/h; chờ chủ dự án duyệt). Nhờ vậy thả ga ở bất kỳ đâu tới giới hạn + 4 km/h là xe về đúng giới hạn, không còn tốc độ lơ lửng 52,5–54 km/h. Lệch hơn 4 km/h (ví dụ 54,1–55,9 trên đường 50) thì xe giữ nguyên tốc độ đó và bị tính quá tốc độ.
-- Xe về số đó **từ từ, mỗi tick tối đa 0,1 km/h** (2027-01-01, chờ duyệt; trước đó nhảy ngay trong một tick, nên nhấp nhả ga tăng tốc nhanh gấp rưỡi giữ ga). Xe **không bao giờ tự tăng tốc vượt mức được phép tại chỗ xe đang đứng** (giới hạn của đoạn đường và tốc độ an toàn của cua, của nhánh rẽ): trong vòng xuyến an toàn 25 km/h, thả ga ở 26–29 km/h thì xe về 25 chứ không lên 30; ở chỗ quay đầu an toàn 15 km/h, 16–19 km/h về 15. Dưới 10 km/h xe không tự tăng tốc: nhả phanh ở 6–9,9 km/h thì xe giữ nguyên tốc độ đó. Dưới 5 km/h xe dừng hẳn như cũ.
+- Xe về số đó **từ từ, mỗi tick tối đa 0,1 km/h** (2027-01-01, chờ duyệt; trước đó nhảy ngay trong một tick, nên nhấp nhả ga tăng tốc nhanh gấp rưỡi giữ ga). Xe **không bao giờ tự tăng tốc vượt mức được phép tại chỗ xe đang đứng** (giới hạn của đoạn đường và tốc độ an toàn của cua, của nhánh rẽ): trong vòng xuyến an toàn 30 km/h, thả ga ở 26–34 km/h thì xe về 30; ở chỗ quay đầu an toàn 15 km/h, 16–19 km/h về 15 chứ không lên 20. Dưới 10 km/h xe không tự tăng tốc: nhả phanh ở 6–9,9 km/h thì xe giữ nguyên tốc độ đó. Dưới 5 km/h xe dừng hẳn như cũ.
 - Khi đèn vừa vàng, "còn kịp dừng" được tính theo tốc độ xe sẽ tự về nếu cao hơn tốc độ hiện tại (27 km/h tính như 30), để xe đang trôi không bị từ "kịp dừng" thành "không kịp".
 - Hàng xô trong cua (2027-01-01, chờ chủ dự án duyệt): chỉ tính lỗi khi xe vượt tốc độ an toàn của cua **24 tick liên tục** (0,4 giây). Lỡ ga sớm một nhịp khi ra khỏi cua không còn bị +5 giây ngay. Vượt liên tục thì cứ **120 tick** (2 giây) tính thêm một lỗi (2027-01-01, chờ duyệt; trước đó cả đoạn chỉ tính một lỗi, nên một lần +5 giây mua được cả vòng xuyến ở 54 km/h, lợi 9,8 giây).
 - Dưới 5 km/h thì dừng hẳn.
@@ -82,14 +82,20 @@ Số đang dùng trong bản thử, đều là số tạm:
 | Xi nhan một bên, đi bên kia | +3 giây |
 | Bật xi nhan nhưng đi thẳng | +3 giây |
 | Đi sai làn khi vào giao lộ | +3 giây |
+| Phanh khẩn cấp khi chở hàng | +3 giây |
 | Đè vạch liền | +5 giây |
-| Quá tốc độ (hơn 4 km/h, kéo dài hơn 1,2 giây) | +5 giây |
-| Vào cua quá nhanh (trên 38 km/h) | +5 giây, đây là luật của game |
-| Vượt đèn vàng khi còn kịp dừng | +30 giây (2027-01-01, trước là +10; chờ chủ dự án duyệt): bằng mức vượt đèn đỏ, vì +10 giây rẻ hơn thời gian chờ đỏ 19,5 giây ở trạm 10 |
+| Quá tốc độ (hơn 4 km/h, kéo dài hơn 1,2 giây) | +5 giây; còn vượt thì cứ 2 giây thêm +5 giây (2027-01-01, trước là 5 giây một lần; chờ duyệt) |
+| Vào cua, lối rẽ quá tốc độ an toàn của nó (liên tục 0,4 giây) | +5 giây, còn vượt thì cứ 2 giây thêm +5 giây; đây là luật của game |
+| Đi vào đường cấm | +10 giây |
+| Đứng ở chỗ cấm dừng đỗ | +10 giây, **một lần cho mỗi lần vào vùng cấm**, và chỉ khi xe đã đứng yên đủ 1 giây (cộng dồn trong lần đó); ra khỏi vùng rồi vào lại mới tính lần nữa. Xe xuất phát trong vùng cấm thì chưa tính cho tới khi ra khỏi vùng một lần (2027-01-01, chờ duyệt; trước đó mỗi lần dừng là một lỗi) |
+| Không nhường đường (xe có quyền đi trước, người đi bộ ở vạch) | +30 giây (2027-01-01, trước là +10; chờ duyệt): với +10 giây, chạy hơn giới hạn 4 km/h và không nhường ai vẫn lợi hơn chạy đúng luật |
+| Vượt đèn vàng khi còn kịp dừng | +30 giây (2027-01-01, trước là +10; chờ duyệt): bằng mức vượt đèn đỏ |
 | Vượt đèn đỏ | +30 giây |
 | Va chạm | Hủy lượt |
 
-Dự kiến thêm: đi vào đường cấm và dừng đỗ sai (+10 giây), ngược chiều (hủy lượt), không nhường đường.
+Chỉ phải nhường xe ở làn được phép đi cắt đường mình (2027-01-01, `SIM_VERSION` 18, chờ duyệt): xe ở làn chỉ được rẽ phải thì không tính, với người chơi lẫn xe khác. Trước đó mọi xe trên đường ưu tiên đều chặn lối, kể cả xe không thể cắt ngang.
+
+Dự kiến thêm: ngược chiều (hủy lượt).
 
 **Quy tắc cân bằng:** mức phạt phải lớn hơn thời gian lợi được. Mỗi màn cần một test cho lối chơi cố tình phạm luật, đảm bảo điểm tệ hơn chạy đúng luật.
 
@@ -173,9 +179,22 @@ Ghi sau khi rút ngắn thị trấn thử (2027-01-01, kết quả chạy máy,
 - Quốc lộ là vạch liền suốt tuyến: không còn tình huống vượt xe tải bằng làn ngược chiều (xe ngược chiều tới liên tục, đoạn đường chỉ 156 m). Tình huống vượt xe chậm nằm ở đại lộ, với xe buýt 25 km/h.
 - Lượt đúng luật gặp: người đi bộ ở trạm 1, xe buýt ở đại lộ (đổi làn để vượt), xe đi trước trên đoạn nhập làn, nhường xe trong vòng xuyến khoảng 2,5 giây, xe ngược chiều trên quốc lộ, nhường xe trên đường ưu tiên ở trạm 9 khoảng 2 giây, đèn đỏ ở trạm 10 khoảng 2,4 giây. Không nhường ở vòng xuyến thì bị `NO_YIELD`.
 
+Ghi sau khi làm lại thị trấn thử cho nhịp chơi (2027-01-01, `SIM_VERSION` 18, kết quả chạy máy, chờ chủ dự án duyệt). Các số 151,55 / 128,87 / 190 giây và mô tả đèn ở trạm 10 phía trên là của bản trước.
+
+- Tuyến dài khoảng **1,57 km**. Quốc lộ dài 386 m, **hai làn chiều đi**, 80 km/h trên 326 m đầu rồi 50 km/h; khúc cua bán kính 120 m, giới hạn và tốc độ an toàn 50 km/h (trước: bán kính 50 m, 30 km/h). Vòng xuyến vẫn 30 km/h.
+- Lượt đúng luật do máy lái: có xe khác **137,0 giây** (điểm 133,0), đường vắng **132,1 giây**; tốc độ trung bình 38,8 km/h (trước 28), giữ 80 km/h khoảng 13 giây.
+- Hạn giao **180 giây** = 137,0 + chu kỳ đèn 29 + 10, làm tròn lên bội số của 10.
+- Chỉ còn **một đèn**, ở trạm 4: đại lộ xanh 18 giây, hướng còn lại xanh 4 giây, vàng 3,5 giây, chu kỳ 29 giây (phải ngắn hơn mức phạt 30 giây). Người chơi gặp đỏ nhiều nhất 7,5 giây.
+- Trạm 9: đường của người chơi (khúc cua → đường lớn) là đường ưu tiên, xe từ nhánh bên phải chờ. Trạm 10 không còn đèn: đường lớn là đường ưu tiên, người chơi **rẽ trái qua dòng xe ngược chiều** để vào đường giao hàng; nút còn bốn nhánh.
+- Xe tải 45 km/h, 7 giây một xe, chạy làn phải từ vòng xuyến qua quốc lộ, khúc cua, đường lớn. Xe khác không đổi làn, nên làn trái luôn trống: vượt đúng luật không mất giây nào, bám sau xe tải và xe buýt thì chậm hơn 9,4 giây (146,4 so với 137,0).
+- Xe buýt 25 km/h xuất phát ngay trước xe người chơi (mét 78), dừng cho người đi bộ ở vạch; người chơi nhích theo sau nó rồi vượt ở đại lộ. Người đi bộ 30 giây một lượt (trước 20).
+- Dòng xe: 8 nguồn, 263 xe tới giây 380, cùng lúc nhiều nhất 54 xe (test chặn ở 55), sau phút đầu không dưới 25 xe. Một bước mô phỏng trung bình 0,16 ms (Node).
+- Khi cả dòng xe lệch ±10 giây và xe chạy chậm hơn tới 6 km/h: 132,7 tới 151,0 giây, độ lệch chuẩn 4,5 giây. Đứng yên 27 giây đầu thì về chậm 31,9 giây; đứng 5–10 giây không mất gì (đằng nào cũng chờ người đi bộ tới giây 13), đứng 15–20 giây mất 8,9 giây.
+- Có xe khác thì lượt vượt đèn không gặp đèn đỏ nào khi còn xe xếp hàng trước mặt: lượt ẩu mẫu (`test-town-reckless`) chỉ còn lỗi xi nhan và quá tốc độ. Lỗi đèn được kiểm bằng cách dời pha đèn qua cả chu kỳ, trên đường có xe và đường vắng.
+
 ### 13.3. Thị trấn thử
 
-Một bản đồ để dựng và kiểm core gameplay: vòng khép kín khoảng 1,2 km (trước 2027-01-01: 3,1 km), từ kho tới điểm giao qua 11 trạm.
+Một bản đồ để dựng và kiểm core gameplay: tuyến khoảng 1,57 km (bản đầu 3,1 km, bản trước 1,2 km), từ kho tới điểm giao qua 11 trạm.
 
 | Trạm | Đoạn đường | Tình huống | Lỗi kiểm được |
 |---|---|---|---|
@@ -184,11 +203,11 @@ Một bản đồ để dựng và kiểm core gameplay: vòng khép kín khoả
 | 3 | Đại lộ 2 làn mỗi chiều, 60 km/h, xe buýt chạy chậm | Xi nhan, chuyển làn, hủy chuyển làn | Không xi nhan, xi nhan trễ, xi nhan sai bên |
 | 4 | Ngã tư đèn, mũi tên làn, vạch liền; phải rẽ trái | Vào đúng làn sớm, dừng đèn | Sai làn, đè vạch liền, đèn vàng, đèn đỏ |
 | 5 | Hai làn nhập còn một | Nhập làn trước khi hết | Bị dừng cuối làn |
-| 6 | Vòng xuyến 2 làn, 4 lối; ra lối thứ ba | Nhường xe trong vòng, đổi làn, ra đúng lối | Lỡ lối, không nhường |
-| 7 | Quốc lộ 1 làn mỗi chiều, 80 km/h, vạch liền suốt tuyến, xe ngược chiều (2027-01-01: bỏ xe tải chậm và đoạn vạch đứt) | Giữ làn, giảm xuống 30 km/h trước khúc cua | Vượt ở vạch liền, va xe ngược chiều |
-| 8 | Khúc cua 30 km/h, vùng giới hạn bắt đầu 84 m trước cua | Giảm tốc trước cua | Quá tốc độ, hàng xô |
-| 9 | Ngã ba không đèn, biển nhường đường | Nhường xe trên đường ưu tiên | Không nhường |
-| 10 | Ngã năm có đèn | Chọn đúng một trong bốn lối ra | Xi nhan một bên, đi bên kia |
+| 6 | Vòng xuyến 2 làn, 4 lối, 30 km/h; ra lối thứ ba | Nhường xe trong vòng, đổi làn, ra đúng lối | Lỡ lối, không nhường |
+| 7 | Quốc lộ 386 m, 2 làn chiều đi, 80 km/h, vạch liền giữa hai chiều, xe tải 45 km/h ở làn phải, xe ngược chiều | Vượt xe tải bằng làn trái, giảm xuống 50 km/h trước khúc cua | Quá tốc độ, không xi nhan khi đổi làn, đè vạch liền |
+| 8 | Khúc cua 50 km/h bán kính 120 m, vùng 50 km/h bắt đầu 60 m trước cua | Giữ 50 km/h qua cua | Quá tốc độ, hàng xô |
+| 9 | Ngã ba không đèn, đường của người chơi là đường ưu tiên, 2 làn rẽ phải | Rẽ phải đúng làn, xe nhánh bên chờ | Không xi nhan |
+| 10 | Ngã tư không đèn, đường lớn là đường ưu tiên | Rẽ trái từ làn trái, nhường xe ngược chiều | Sai làn, không nhường |
 | 11 | Đường có dải phân cách, 60 km/h, điểm giao bên kia; đoạn đầu cấm dừng đỗ | Quay đầu, tấp lề đúng chỗ | Dừng đỗ sai |
 
 - **Chọn sai lối ra thì đi tiếp được** (đề xuất): mỗi lối sai là một đường cụt dài 150 m, cuối đường có chỗ quay đầu để trở lại đúng nút đó. Sai thì chỉ mất thời gian.
