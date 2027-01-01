@@ -871,3 +871,13 @@ await expect(page.getByTestId("final-state")).toHaveText(JSON.stringify(expected
 ## Sau plan này
 
 Các câu hỏi chơi thử ở mục 11 của thiết kế trả lời được sau Task 15. Bước 4 và 5 của `v1-plan.md` (chương 1, server và leaderboard) cần plan riêng.
+
+### Chạy thử các bước CI ở cỡ máy runner (2027-01-02)
+
+CI chưa từng chạy trên nhánh này (workflow chỉ chạy khi push lên `main` hoặc có PR). Một agent chạy lại từng bước ở 4 CPU (`taskset -c 0-3`):
+
+- Qua hết các bước chạy được: cài đặt, typecheck, lint, prettier; bộ test 202 file, 1958 qua, 5 trượt có chủ đích trong 329 s (2 CPU: 657 s, vẫn qua); `levels:build`, `replays:build`, `assets:build` không lệch; e2e 42 qua với 2 worker.
+- Sửa ba chỗ, không đụng điều kiện kiểm nào: `022bce7` thời hạn e2e đối chiếu lượt chạy mẫu (Firefox cần 16–17 s so với hạn 15 s khi máy bận), `ed40113` thời hạn e2e cảnh báo làn 180 s → 300 s, `932a27d` thời hạn job CI 20 → 40 phút.
+- Chưa kiểm được nếu không có một lượt CI thật: WebKit (21 test), bước `supabase db start` + `db:types`, bước cài trình duyệt Playwright, build khi không có `.env.local`, tổng thời gian job.
+- Để chủ dự án quyết: bộ test có thể mất 7–11 phút trên runner; các lựa chọn là tách workflow thành hai job song song, chia Vitest thành hai phần, hoặc đưa các họ test quét thị trấn sang job chạy đêm.
+- Người điều phối chạy lại ở `932a27d`: typecheck, lint, prettier sạch; e2e 42 qua (bộ test không đổi so với `13d48fe`).
