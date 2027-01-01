@@ -347,3 +347,16 @@ Quyết định (2027-01-01): người điều phối chốt D1–D9 theo đề 
 - Đo (48 kHz, trước hệ số 0,8): mọi tiếng đỉnh từ −20 đến −15 dBFS; nền mặt đường ở tốc độ tối đa RMS −43 dBFS, có thể không nghe thấy trên loa laptop.
 - Người điều phối tự chạy lại: 7 file, 77 test của `src/game/audio` qua. Chưa tự chạy lại toàn bộ vì cây code đang có file dở của agent khác; agent báo xanh trong worktree sạch (180 file, 1736 qua).
 - Chưa kiểm: `/dev/sounds` trả 404 khi build không có `NEXT_PUBLIC_DEV_PAGES`; WebKit; đường lỗi `failed` trong trình duyệt thật. Một phím làn bấm và nhả trong cùng một bước không kích được tiếng "làn bị chặn".
+
+### Soát Task 1–3 (2027-01-02, ở `1771d0b`, `SIM_VERSION` 25)
+
+Một agent khác soát chỉ đọc (skill `audio-design`, `web-security-review`). Không có gì chặn buổi nghe thử; bốn điểm cần xử lý trước hoặc trong Task 4.
+
+- Vừa: sau một ngoại lệ, đầu ra báo "failed" nhưng tiếng nền vẫn kêu và tắt tiếng, tạm dừng, `setBeds` hết tác dụng (`web-audio-output.ts:92-99`); chỉ xảy ra khi một công thức âm có tham số hỏng (`toHz: 0`), mà spec công thức chưa kiểm `toHz` và tính hữu hạn.
+- Vừa: phím đổi làn bấm rồi nhả giữa hai khung hình phát tiếng "đổi làn" thay vì tiếng cảnh báo (`sound-cues.ts:55-62`). Người bấm thật hiếm khi chạm; `page.keyboard.press` thì luôn chạm.
+- Vừa, plan ghi sai: trình duyệt không giao diện CÓ chặn âm thanh khi chưa có thao tác (Chrome 159, Firefox 162, 3/3 lần); chính lệnh đầu tiên của Playwright mở khoá. Test "Escape không mở tiếng" viết được: `goto`, bấm Escape, chờ, rồi mới kiểm.
+- Vừa, người nghe quyết: cả bản phối thấp hơn mốc thường dùng cho game 12–24 LU (lượt lái đúng luật −48,5 LUFS, lượt ẩu −36,5 LUFS; mốc tham chiếu −24 ±2 LUFS). Tiếng đường ở tốc độ trong thị trấn khoảng −50 đến −55 dBFS, gần như không nghe được. Đề xuất của người soát: `BEDS.road.gain` 0,05 → 0,15–0,2 và đỉnh các tiếng +6–10 dB.
+- Nhẹ: bộ nén cuối không giới hạn thật (20 tiếng phạt lớn cùng lúc ra +7,9 dBFS); tiếng phạt nhỏ và vừa có thể khó phân biệt (330 Hz so với 311 Hz, lệch 2,2 dB); đổi xi nhan trái sang phải cho ba tiếng tách trong 50 ms; 7 trên 79 đột biến sống sót; luật lint hở hai chỗ (`**/audio/*` chỉ một cấp; audio vẫn import được `render`).
+- Ổn: mọi tiếng phát đúng lúc, một lần, không dồn (đếm trên ba lượt chạy mẫu và 42 lượt bay); mọi mã phạt có tiếng; `laneBarred` không lải nhải dù cảnh báo làn rộng hơn (3–5 lần bật mỗi lượt, cách nhau ít nhất 387 bước); không tạo `AudioContext` trước thao tác; `destroy()` nhả hết; `/dev/sounds` 404 trong bản production; `/` không tải mã âm thanh; e2e 80/80 qua 10 lần lặp.
+- Chưa từng phát trong lượt chạy nào (chỉ có test dựng trạng thái): `screech`, `cargoShift`, `turnUnset`, `crash`, `runFailed`, ba tiếng `ui*`.
+- Máy rảnh: 199 file, 1911 test qua, 5 trượt có chủ đích. Kịch bản và mẫu âm của bản soát: `/tmp/claude-1000/s/210277610991/scratchpad/audio-rev/`.
