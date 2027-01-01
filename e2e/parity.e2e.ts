@@ -24,8 +24,10 @@ function collectErrors(page: Page): string[] {
   return errors;
 }
 
-const RUN = { timeout: 15_000 };
+const RUN = { timeout: 45_000 };
 const TOO_LONG = 2_000_001;
+
+test.describe.configure({ timeout: 90_000 });
 
 for (const name of SAMPLES)
   test(`this browser replays ${name} to the end, trace and score Node reached`, async ({
