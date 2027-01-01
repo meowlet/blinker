@@ -42,7 +42,6 @@ export function createStageView(
   scene.addChild(
     world.roads,
     world.scenery,
-    guide.route,
     world.markings,
     guide.root,
     walkers.root,

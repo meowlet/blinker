@@ -5,7 +5,6 @@ import type { Connector, Level, Segment } from "@/game/sim/level";
 import type { Car } from "@/game/sim/run-state";
 
 import { innerEdgeM, laneOffsetM, pointAt } from "./geometry";
-import { guideRoute } from "./guide-route";
 import { COLOR, WORLD_PER_M } from "./palette";
 import {
   edgePoint,
@@ -24,7 +23,6 @@ const HALT_LABEL_PX = 17;
 const ROUND = { cap: "round", join: "round" } as const;
 
 export type GuideView = {
-  readonly route: Graphics;
   readonly root: Container;
   draw(car: Car, rotation: number, pixelsPerMetre: number): void;
 };
@@ -60,12 +58,6 @@ function drawArrow(
 
 export function createGuideView(level: Level, fontFamily: string): GuideView {
   const root = new Container();
-  const route = new Graphics().poly(guideRoute(level), false).stroke({
-    width: 1.1 * WORLD_PER_M,
-    color: COLOR.guide,
-    alpha: 0.45,
-    ...ROUND,
-  });
   const exits = new Graphics();
   const halt = new BitmapText({
     text: "← chọn lối ra →",
@@ -83,18 +75,9 @@ export function createGuideView(level: Level, fontFamily: string): GuideView {
     if (place.kind !== "segment") return;
     const segment = level.segments[place.id];
     const junction = segment ? level.junctions[segment.to] : undefined;
-    const entry = junction?.exits.find((e) => e.from === place.id);
-    if (!segment || !junction || !entry) return;
+    if (!segment || !junction) return;
     const lane = laneOf(segment, car);
-    const leaving = junction.connectors.filter((c) => c.from === segment.id);
     const taken = connectorAhead(level, segment.id, lane, car.exit)?.connector;
-    for (const to of entry.to) {
-      const connector =
-        leaving.find((c) => c.to === to && c.fromLane === lane) ??
-        leaving.find((c) => c.to === to);
-      if (connector && connector !== taken)
-        drawArrow(exits, level, connector, COLOR.exitDim, 0.22, 0.6);
-    }
     if (taken) {
       drawArrow(exits, level, taken, COLOR.exit, 1, 0.9);
       return;
@@ -122,7 +105,6 @@ export function createGuideView(level: Level, fontFamily: string): GuideView {
   }
 
   return {
-    route,
     root,
     draw(car, rotation, pixelsPerMetre) {
       const { place } = car;

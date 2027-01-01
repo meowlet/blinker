@@ -14,7 +14,6 @@ export const COLOR = {
   goal: 0x3ddc84,
   guide: 0x38bdf8,
   exit: 0xffd34d,
-  exitDim: 0xf2f4f8,
   halt: 0xff5a4d,
   player: 0xffffff,
   npc: 0x7d8ca3,
