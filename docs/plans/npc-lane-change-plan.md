@@ -441,3 +441,24 @@ Quyết định (2027-01-01): người điều phối chốt Q1–Q10 theo đề
 - Nhấp nháy: cả "57 bước" lẫn "5 bước" đều không phải số nhỏ nhất. Đếm mọi bước kể cả trong nút giao: trước 159 đợt, ngắn nhất 10 bước, 7 đợt dưới 30 bước; nay 167 đợt, ngắn nhất 23 bước, 2 đợt dưới 30 bước. Số 5 là do phép đo bỏ qua các bước trong nút giao.
 - Vừa-nhẹ: luật "không sang làn sát tim đường" chỉ xét xe đi cùng chiều ở làn ngược; xe ở chiều đối diện vẫn sang làn sát tim khi người chơi đang lao tới trong làn đó (61/61, đâm trực diện 56/61 nếu người chơi giữ tốc độ). Thị trấn không có đường như vậy.
 - Nhẹ: ba nhánh của luật đó và hai hằng số thời gian (300, 600) chưa có test ghim; `docs/game-design.md:115` còn ghi mũi tên "không báo xe chậm hơn ở phía trước"; các test rẽ nhánh trên thị trấn chưa đếm đâm vào xe chậm phía trước; `lane-clear.spec.ts` dài 253 dòng.
+
+### Việc nhỏ sau bản soát cảnh báo (2027-01-02)
+
+- `e16bd22` (`SIM_VERSION` 24 → 25): xe không sang làn sát tim đường cả khi có xe đang lao tới trong làn đó từ chiều đối diện (khoảng cách dưới tổng hai quãng dừng + 9,5 m); ghim ba nhánh còn hở và hai hằng số 300, 600. Ba lượt chạy mẫu không đổi cả vết.
+- `c973122`: tài liệu thiết kế dòng 115 và §13.3 khớp với code. `1f6ed8c`, `af92702`: tách `lane-clear.spec.ts` (213 dòng) và thêm kiểu rẽ nhánh "đổi làn khi mũi tên trống thì không đâm vào bất kỳ xe nào trong 1 giây" cho cả tám file thị trấn (24 test; tắt cảnh báo xe chậm phía trước thì đỏ ở mọi file).
+- Người điều phối tự chạy lại ở `af92702`: typecheck, lint, prettier sạch; 199 file, 1911 test qua, 5 trượt có chủ đích; `replays:build` không lệch; e2e 40 qua.
+
+### Trạng thái plan (2027-01-02)
+
+| Task | Trạng thái |
+|---|---|
+| 1 bộ đo mật độ | xong, đã soát và sửa |
+| 2 dòng xe con trên tuyến | không làm được dưới trần 55 (sáu lần thử); chờ chủ dự án |
+| 3 lối ra vòng xuyến hai làn | xong, đã soát và sửa (kẹt vòng xuyến sửa hai lượt) |
+| 4 người lái mẫu biết vượt | xong; xe tải làn trái bỏ |
+| 5 xe khác sang làn trái | luật xong, đã soát và sửa; trên thị trấn đang phát hành chưa xe nào đủ điều kiện đổi làn |
+| 6 về làn phải | chưa làm: chưa có xe nào ở làn trái |
+| 7 dòng ngược chiều dày hơn ở N10 | chưa làm |
+| 8 chốt đích | chưa làm; đích N = 3 chưa đạt (1,2) |
+
+Việc kế tiếp phụ thuộc quyết định của chủ dự án trong `docs/plans/keep-right-plan.md` (KR-1 đến KR-9) và về trần 55 xe.
