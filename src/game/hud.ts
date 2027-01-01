@@ -65,7 +65,7 @@ export function hudOf(level: Level, state: RunState): Hud {
     lastBonus: state.bonuses.at(-1)?.code ?? null,
     signal: state.car.signal,
     signalLit: lampLit(state.car),
-    turn: turnHint(nextTurn(level, level.guide, state.car.place)),
+    turn: turnHint(nextTurn(level, level.guide, state.car)),
   };
 }
 

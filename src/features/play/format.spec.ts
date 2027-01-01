@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import type { TurnHint } from "@/game/next-turn";
 import { BONUS_SECONDS, PENALTY_SECONDS } from "@/game/sim/tuning";
 
 import {
@@ -83,24 +84,49 @@ describe("bonusLines", () => {
 });
 
 describe("turnText", () => {
+  const hint = (more: Partial<TurnHint>): TurnHint => ({
+    turn: "left",
+    exit: null,
+    ordinal: null,
+    metres: 120,
+    onRoute: true,
+    press: null,
+    rejoin: false,
+    ...more,
+  });
+
   it("says the turn and how far it is, in steps the plate shows", () => {
-    expect(turnText({ turn: "left", exit: null, metres: 120 })).toBe(
-      "Rẽ trái, sau 120 m",
-    );
-    expect(turnText({ turn: "right", exit: null, metres: 0 })).toBe(
-      "Rẽ phải, ngay",
-    );
-    expect(turnText({ turn: "uturn", exit: null, metres: 20 })).toBe(
+    expect(turnText(hint({}))).toBe("Rẽ trái, sau 120 m");
+    expect(turnText(hint({ turn: "right", metres: 0 }))).toBe("Rẽ phải, ngay");
+    expect(turnText(hint({ turn: "uturn", metres: 20 }))).toBe(
       "Quay đầu, sau 20 m",
     );
   });
 
   it("names the exit to take at a roundabout", () => {
-    expect(turnText({ turn: "roundabout", exit: 3, metres: 140 })).toBe(
+    expect(turnText(hint({ turn: "roundabout", exit: 3, metres: 140 }))).toBe(
       "Vòng xuyến, lối ra thứ 3, sau 140 m",
     );
-    expect(turnText({ turn: "roundabout", exit: 1, metres: 0 })).toBe(
+    expect(turnText(hint({ turn: "roundabout", exit: 1, metres: 0 }))).toBe(
       "Vòng xuyến, lối ra thứ 1, ngay",
+    );
+  });
+
+  it("tells two exits of one kind apart and says which key picks the right one", () => {
+    expect(turnText(hint({ ordinal: 2, metres: 50 }))).toBe(
+      "Rẽ trái, lối thứ 2 từ trái sang, sau 50 m",
+    );
+    expect(turnText(hint({ metres: 50, onRoute: false, press: "right" }))).toBe(
+      "Rẽ trái, sau 50 m, bấm mũi tên phải để chọn lối ra này",
+    );
+    expect(
+      turnText(hint({ turn: "straight", metres: 30, press: "either" })),
+    ).toBe("Đi thẳng, sau 30 m, bấm mũi tên trái hoặc phải để chọn lối ra này");
+  });
+
+  it("says when the turn leads back to the route", () => {
+    expect(turnText(hint({ turn: "uturn", metres: 300, rejoin: true }))).toBe(
+      "Về tuyến, quay đầu, sau 300 m",
     );
   });
 });

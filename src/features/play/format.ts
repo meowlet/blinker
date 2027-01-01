@@ -1,4 +1,4 @@
-import type { TurnHint, TurnKind } from "@/game/next-turn";
+import type { Press, TurnHint, TurnKind } from "@/game/next-turn";
 import {
   BONUS_SECONDS,
   PENALTY_SECONDS,
@@ -63,10 +63,21 @@ const TURN_TEXT: Record<TurnKind, string> = {
   right: "Rẽ phải",
   uturn: "Quay đầu",
   roundabout: "Vòng xuyến",
+  straight: "Đi thẳng",
 };
 
-export function turnText({ turn, exit, metres }: TurnHint): string {
-  const where = exit === null ? "" : `, lối ra thứ ${exit}`;
-  const when = metres === 0 ? "ngay" : `sau ${metres} m`;
-  return `${TURN_TEXT[turn]}${where}, ${when}`;
+const PRESS_TEXT: Record<Press, string> = {
+  left: "bấm mũi tên trái để chọn lối ra này",
+  right: "bấm mũi tên phải để chọn lối ra này",
+  either: "bấm mũi tên trái hoặc phải để chọn lối ra này",
+};
+
+export function turnText(hint: TurnHint): string {
+  const parts = [hint.rejoin ? "Về tuyến" : "", TURN_TEXT[hint.turn]];
+  if (hint.ordinal !== null) parts.push(`lối thứ ${hint.ordinal} từ trái sang`);
+  if (hint.exit !== null) parts.push(`lối ra thứ ${hint.exit}`);
+  parts.push(hint.metres === 0 ? "ngay" : `sau ${hint.metres} m`);
+  if (hint.press !== null) parts.push(PRESS_TEXT[hint.press]);
+  const [first = "", ...rest] = parts.filter((part) => part !== "");
+  return [first, ...rest.map((part) => part.toLowerCase())].join(", ");
 }

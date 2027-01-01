@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
 
 import { loadLevel } from "@/game/levels";
+import { buildLevel } from "@/game/levels/build/build";
+import { crossroads } from "@/game/levels/src/fixtures";
 import type { Level } from "@/game/sim/level";
 import { initialState, type RunState } from "@/game/sim/run-state";
 import { BONUS_SECONDS, PENALTY_SECONDS } from "@/game/sim/tuning";
 import { metres } from "@/game/sim/units";
 
 import { hudOf, sameHud, secondsOf } from "./hud";
-import { nextTurn, sameTurnHint, turnHint } from "./next-turn";
+import { exitIndex, lengthOf, turning } from "./testing-turns";
 import { BLINK_TICKS } from "./signal-blink";
 
 describe("secondsOf", () => {
@@ -68,39 +70,44 @@ describe("hudOf", () => {
     expect(hudOf(level, state).signalLit).toBe(false);
   });
 
-  it("carries the turn hint and changes only when its shown step does", () => {
-    const { level, state } = start();
-    const { place } = state.car;
-    if (place.kind !== "segment") throw new Error("the car starts on a road");
-    const road = level.segments[place.id];
-    if (!road) throw new Error("the start road is missing");
-    const at = (fromEndM: number) =>
+  it("carries the turn hint and changes only when something it shows does", () => {
+    const built = buildLevel(crossroads());
+    const from = built.start.segmentId;
+    const left = turning(built, from, "left").to;
+    const right = turning(built, from, "right").to;
+    const level = { ...built, guide: [from, left] };
+    const state = initialState(level);
+    const road = lengthOf(level, from);
+    const at = (fromEndM: number, exit = state.car.exit, id = from) =>
       hudOf(level, {
         ...state,
         car: {
           ...state.car,
-          place: { ...place, pos: road.length - metres(fromEndM) },
+          exit,
+          place: { kind: "segment", id, lane: 0, pos: road - metres(fromEndM) },
         },
       });
-    const expected = (fromEndM: number) =>
-      turnHint(
-        nextTurn(level, level.guide, {
-          ...place,
-          pos: road.length - metres(fromEndM),
-        }),
-      );
 
-    expect(at(48).turn).toEqual(expected(48));
-    expect(sameHud(at(48), at(46))).toBe(true);
-    expect(sameHud(at(46), at(44))).toBe(
-      sameTurnHint(expected(46), expected(44)),
-    );
-    const stray = level.segments.find((s) => !level.guide.includes(s.id));
-    if (!stray) throw new Error("every road is on the route");
-    const off = hudOf(level, {
-      ...state,
-      car: { ...state.car, place: { ...place, id: stray.id, lane: 0, pos: 0 } },
+    expect(at(48).turn).toEqual({
+      turn: "left",
+      exit: null,
+      ordinal: null,
+      metres: 50,
+      onRoute: false,
+      press: "left",
+      rejoin: false,
     });
-    expect(off.turn).toBeNull();
+    expect(sameHud(at(48), at(46))).toBe(true);
+    expect(sameHud(at(46), at(44))).toBe(false);
+    const chosen = at(48, exitIndex(level, from, left));
+    expect(chosen.turn?.onRoute).toBe(true);
+    expect(sameHud(at(48), chosen)).toBe(false);
+    expect(at(48, 0, right).turn).toMatchObject({
+      turn: "uturn",
+      rejoin: true,
+    });
+    expect(at(150).turn?.metres).toBe(150);
+    expect(at(151).turn).toBeNull();
+    expect(hudOf({ ...level, guide: [from] }, state).turn).toBeNull();
   });
 });

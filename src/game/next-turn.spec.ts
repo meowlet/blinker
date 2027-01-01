@@ -1,226 +1,183 @@
 import { describe, expect, it } from "vitest";
 
 import { buildLevel } from "@/game/levels/build/build";
-import { connectorsFrom } from "@/game/levels/build/testing";
-import { crossroads, roundabout } from "@/game/levels/src/fixtures";
-import type { Connector, Level, Turn } from "@/game/sim/level";
-import type { Place } from "@/game/sim/run-state";
-import { POS_PER_METRE, metres } from "@/game/sim/units";
+import { connectorsFrom, fiveWay } from "@/game/levels/build/testing";
+import { crossroads } from "@/game/levels/src/fixtures";
+import { metres } from "@/game/sim/units";
 
+import { nextTurn } from "./next-turn";
 import {
-  HINT_FROM_M,
-  nextTurn,
-  sameTurnHint,
-  turnHint,
-  type NextTurn,
-} from "./next-turn";
-
-function onStart(level: Level, pos = level.start.pos): Place {
-  return { kind: "segment", id: level.start.segmentId, lane: 0, pos };
-}
-
-function turning(level: Level, turn: Turn): Connector {
-  const connector = connectorsFrom(level, level.start.segmentId).find(
-    (c) => c.turn === turn && c.legal,
-  );
-  if (!connector) throw new Error(`the start road has no ${turn} turn`);
-  return connector;
-}
-
-function lengthOf(level: Level, segmentId: number): number {
-  const segment = level.segments[segmentId];
-  if (!segment) throw new Error(`no segment ${segmentId}`);
-  return segment.length;
-}
-
-function ringRoute(level: Level, exits: number): number[] {
-  const guide = [level.start.segmentId];
-  let passed = 0;
-  for (let hops = 0; hops < 20; hops++) {
-    const at = guide.at(-1) ?? -1;
-    const leaving = connectorsFrom(level, at);
-    const off = leaving.find((c) => level.segments[c.to]?.ring === false);
-    const stay = leaving.find((c) => level.segments[c.to]?.ring === true);
-    if (off) passed += 1;
-    if (off && passed === exits) return [...guide, off.to];
-    if (!stay) break;
-    guide.push(stay.to);
-  }
-  throw new Error(`the ring has no exit ${exits}`);
-}
+  atStart,
+  exitIndex,
+  lengthOf,
+  metresOf,
+  onLink,
+  onRoad,
+  turning,
+  twoRoadsInLine,
+  withJunction,
+} from "./testing-turns";
 
 describe("nextTurn at a plain junction", () => {
   const level = buildLevel(crossroads());
   const start = level.start.segmentId;
+  const toJunction = metresOf(lengthOf(level, start) - level.start.pos);
 
   it.each(["left", "right", "uturn"] as const)(
     "names a %s turn and the metres left to the junction",
     (turn) => {
-      const guide = [start, turning(level, turn).to];
-      const from = nextTurn(level, guide, onStart(level));
-      expect(from).toEqual({
+      const onto = turning(level, start, turn).to;
+      const guide = [start, onto];
+      const chosen = exitIndex(level, start, onto);
+      expect(nextTurn(level, guide, atStart(level, chosen))).toEqual({
         turn,
         exit: null,
-        distanceM: (lengthOf(level, start) - level.start.pos) / POS_PER_METRE,
+        ordinal: null,
+        distanceM: toJunction,
+        reachM: toJunction,
+        last: true,
+        press: null,
+        rejoin: false,
       });
-
       const later = nextTurn(
         level,
         guide,
-        onStart(level, level.start.pos + metres(40)),
+        onRoad(level, start, { pos: level.start.pos + metres(40) }),
       );
-      expect(later?.distanceM).toBeCloseTo((from?.distanceM ?? 0) - 40, 6);
+      expect(later?.distanceM).toBeCloseTo(toJunction - 40, 6);
     },
   );
 
-  it("is silent when the route goes straight on, and once the turn has begun", () => {
-    const ahead = turning(level, "straight");
-    expect(nextTurn(level, [start, ahead.to], onStart(level))).toBeNull();
+  it("says which way to press until the exit of the route is the chosen one", () => {
+    const left = turning(level, start, "left").to;
+    const right = turning(level, start, "right").to;
+    const to = (onto: number, exit?: number | null) =>
+      nextTurn(level, [start, onto], atStart(level, exit))?.press;
+    expect(to(left)).toBe("left");
+    expect(to(right)).toBe("right");
+    expect(to(left, exitIndex(level, start, right))).toBe("left");
+    expect(to(right, exitIndex(level, start, left))).toBe("right");
+    expect(to(left, null)).toBe("either");
+    expect(to(left, exitIndex(level, start, left))).toBeNull();
+    expect(nextTurn(level, [start, left], atStart(level))?.turn).toBe("left");
+  });
 
-    const left = turning(level, "left");
-    const junctionId = level.segments[start]?.to ?? -1;
-    const inTurn: Place = {
-      kind: "connector",
-      id: left.id,
-      junctionId,
-      pos: 0,
-    };
-    expect(nextTurn(level, [start, left.to], inTurn)).toBeNull();
+  it("is silent when the route goes straight on, unless another exit is chosen", () => {
+    const ahead = turning(level, start, "straight").to;
+    const right = turning(level, start, "right").to;
+    const guide = [start, ahead];
+    expect(nextTurn(level, guide, atStart(level))).toBeNull();
     expect(
-      nextTurn(level, [start, left.to], {
-        kind: "segment",
-        id: left.to,
-        lane: 0,
-        pos: 0,
-      }),
+      nextTurn(level, guide, atStart(level, exitIndex(level, start, right))),
+    ).toEqual({
+      turn: "straight",
+      exit: null,
+      ordinal: null,
+      distanceM: toJunction,
+      reachM: toJunction,
+      last: true,
+      press: "left",
+      rejoin: false,
+    });
+  });
+
+  it("is silent once the last turn has begun", () => {
+    const left = turning(level, start, "left");
+    expect(nextTurn(level, [start, left.to], onLink(level, left))).toBeNull();
+    expect(
+      nextTurn(level, [start, left.to], onRoad(level, left.to)),
     ).toBeNull();
   });
 
-  it("is silent on a road that is not on the route", () => {
-    const left = turning(level, "left");
-    const right = turning(level, "right");
-    const offRoute: Place = { kind: "segment", id: right.to, lane: 0, pos: 0 };
-    expect(nextTurn(level, [start, left.to], offRoute)).toBeNull();
-    const wrongTurn: Place = {
-      kind: "connector",
-      id: right.id,
-      junctionId: level.segments[start]?.to ?? -1,
-      pos: 0,
-    };
-    expect(nextTurn(level, [start, left.to, right.to], wrongTurn)).toBeNull();
+  it("keeps the turn after a junction crossed straight until the car is in that junction", () => {
+    const ahead = turning(level, start, "straight");
+    const back = turning(level, ahead.to, "uturn");
+    const guide = [start, ahead.to, back.to];
+    expect(nextTurn(level, guide, atStart(level))).toBeNull();
+    const crossing = nextTurn(level, guide, onLink(level, ahead));
+    expect(crossing?.turn).toBe("uturn");
+    expect(crossing?.distanceM).toBeCloseTo(
+      metresOf(ahead.length + lengthOf(level, ahead.to)),
+      6,
+    );
+    expect(crossing?.press).toBeNull();
   });
 
-  it("measures through a junction crossed straight to the turn after it", () => {
-    const ahead = turning(level, "straight");
-    const back = connectorsFrom(level, ahead.to).find(
-      (c) => c.turn === "uturn",
+  it("takes the legal connector of a pair, whichever is listed first", () => {
+    const left = turning(level, start, "left");
+    const junctionId = level.segments[start]?.to ?? -1;
+    const decoy = withJunction(level, junctionId, (junction) => ({
+      ...junction,
+      connectors: junction.connectors.map((c, index) =>
+        index === 0
+          ? { ...left, id: c.id, legal: false, turn: "right" as const }
+          : c,
+      ),
+    }));
+    const first = decoy.junctions[junctionId]?.connectors[0];
+    expect(first?.to).toBe(left.to);
+    expect(first?.turn).toBe("right");
+    expect(nextTurn(decoy, [start, left.to], atStart(decoy))?.turn).toBe(
+      "left",
     );
-    if (!back) throw new Error("the far end has no way back");
-    const guide = [start, ahead.to, back.to];
-    const expected =
-      (lengthOf(level, start) -
-        level.start.pos +
-        ahead.length +
-        lengthOf(level, ahead.to)) /
-      POS_PER_METRE;
-    expect(nextTurn(level, guide, onStart(level))).toEqual({
-      turn: "uturn",
-      exit: null,
-      distanceM: expected,
-    });
-    const crossing: Place = {
-      kind: "connector",
-      id: ahead.id,
-      junctionId: level.segments[start]?.to ?? -1,
-      pos: 0,
-    };
-    expect(nextTurn(level, guide, crossing)?.distanceM).toBeCloseTo(
-      expected - (lengthOf(level, start) - level.start.pos) / POS_PER_METRE,
+  });
+});
+
+describe("nextTurn where the road only carries on", () => {
+  const level = twoRoadsInLine();
+  const [one, two] = level.guide;
+  if (one === undefined || two === undefined) throw new Error("no guide");
+
+  it("measures through a junction with no choice to the turn beyond it", () => {
+    const through = connectorsFrom(level, one).find((c) => c.to === two);
+    const back = turning(level, two, "uturn");
+    if (!through) throw new Error("the two roads do not meet");
+    const found = nextTurn(level, [one, two, back.to], atStart(level));
+    expect(found?.turn).toBe("uturn");
+    expect(found?.distanceM).toBeCloseTo(
+      metresOf(
+        lengthOf(level, one) -
+          level.start.pos +
+          through.length +
+          lengthOf(level, two),
+      ),
       6,
     );
   });
 });
 
-describe("nextTurn at a roundabout", () => {
-  const level = buildLevel(roundabout());
+describe("nextTurn where two exits turn the same way", () => {
+  const level = buildLevel(fiveWay());
   const start = level.start.segmentId;
-
-  it.each([1, 2, 3])("counts exit %i from the approach", (exits) => {
-    const guide = ringRoute(level, exits);
-    expect(nextTurn(level, guide, onStart(level))).toEqual({
-      turn: "roundabout",
-      exit: exits,
-      distanceM: (lengthOf(level, start) - level.start.pos) / POS_PER_METRE,
-    });
-  });
-
-  it("counts down the exits left while on the ring, measured to the way off", () => {
-    const guide = ringRoute(level, 2);
-    const first = guide[1] ?? -1;
-    const last = guide.at(-2) ?? -1;
-    expect(first).not.toBe(last);
-
-    const entered = nextTurn(level, guide, {
-      kind: "segment",
-      id: first,
-      lane: 0,
-      pos: 0,
-    });
-    expect(entered?.turn).toBe("roundabout");
-    expect(entered?.exit).toBe(2);
-    expect(entered?.distanceM).toBeGreaterThan(
-      lengthOf(level, first) / POS_PER_METRE,
+  const lefts = connectorsFrom(level, start)
+    .filter((c) => c.turn === "left" && c.fromLane === 0)
+    .map((c) => c.to)
+    .toSorted(
+      (a, b) => exitIndex(level, start, a) - exitIndex(level, start, b),
     );
 
-    expect(
-      nextTurn(level, guide, { kind: "segment", id: last, lane: 0, pos: 0 }),
-    ).toEqual({
-      turn: "roundabout",
-      exit: 1,
-      distanceM: lengthOf(level, last) / POS_PER_METRE,
+  it("numbers them from the left, in the order the arrow keys step", () => {
+    expect(lefts).toHaveLength(2);
+    lefts.forEach((onto, index) => {
+      const found = nextTurn(level, [start, onto], atStart(level));
+      expect(found?.turn).toBe("left");
+      expect(found?.ordinal).toBe(index + 1);
     });
+    const right = turning(level, start, "right").to;
+    expect(nextTurn(level, [start, right], atStart(level))?.ordinal).toBeNull();
   });
 
-  it("is silent once the car is on the road it left by", () => {
-    const guide = ringRoute(level, 1);
-    const off = guide.at(-1) ?? -1;
-    expect(
-      nextTurn(level, guide, { kind: "segment", id: off, lane: 0, pos: 0 }),
-    ).toBeNull();
-  });
-});
-
-describe("turnHint", () => {
-  const at = (distanceM: number): NextTurn => ({
-    turn: "left",
-    exit: null,
-    distanceM,
-  });
-
-  it("stays hidden until the turn is within reach and with no turn ahead", () => {
-    expect(turnHint(null)).toBeNull();
-    expect(turnHint(at(HINT_FROM_M + 0.1))).toBeNull();
-    expect(turnHint(at(HINT_FROM_M))?.metres).toBe(150);
-  });
-
-  it("shows the distance in steps of 10 m and says now under 15 m", () => {
-    expect(turnHint(at(124.9))?.metres).toBe(120);
-    expect(turnHint(at(125))?.metres).toBe(130);
-    expect(turnHint(at(15))?.metres).toBe(20);
-    expect(turnHint(at(14.9))?.metres).toBe(0);
-    expect(turnHint(at(0))?.metres).toBe(0);
-  });
-
-  it("changes only when the shown step changes", () => {
-    expect(sameTurnHint(turnHint(at(118)), turnHint(at(115.1)))).toBe(true);
-    expect(sameTurnHint(turnHint(at(115.1)), turnHint(at(114.9)))).toBe(false);
-    expect(sameTurnHint(turnHint(at(200)), turnHint(null))).toBe(true);
-    expect(sameTurnHint(turnHint(at(100)), null)).toBe(false);
-    expect(
-      sameTurnHint(
-        { turn: "roundabout", exit: 2, metres: 30 },
-        { turn: "roundabout", exit: 1, metres: 30 },
-      ),
-    ).toBe(false);
+  it("tells the two apart by the chosen exit", () => {
+    const [sharp, gentle] = lefts;
+    if (sharp === undefined || gentle === undefined) throw new Error("lefts");
+    const wants = (onto: number, chosen: number) =>
+      nextTurn(
+        level,
+        [start, onto],
+        atStart(level, exitIndex(level, start, chosen)),
+      )?.press;
+    expect(wants(gentle, sharp)).toBe("right");
+    expect(wants(sharp, gentle)).toBe("left");
+    expect(wants(gentle, gentle)).toBeNull();
   });
 });
