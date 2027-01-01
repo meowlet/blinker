@@ -30,8 +30,10 @@ export const ASSET_IDS = [
   "icon-penalty-wrong-signal",
   "icon-penalty-yellow-light",
   "icon-signal-left",
+  "icon-signal-left-blocked",
   "icon-signal-left-on",
   "icon-signal-right",
+  "icon-signal-right-blocked",
   "icon-signal-right-on",
   "icon-star-empty",
   "icon-star-full",
@@ -385,6 +387,13 @@ export const ASSETS: Record<AssetId, AssetInfo> = {
     anchor: [0.5, 0.5],
     status: "draft",
   },
+  "icon-signal-left-blocked": {
+    file: "ui/signal-left-blocked.svg",
+    widthM: 0.32,
+    lengthM: 0.32,
+    anchor: [0.5, 0.5],
+    status: "draft",
+  },
   "icon-signal-left-on": {
     file: "ui/signal-left-on.svg",
     widthM: 0.32,
@@ -394,6 +403,13 @@ export const ASSETS: Record<AssetId, AssetInfo> = {
   },
   "icon-signal-right": {
     file: "ui/signal-right.svg",
+    widthM: 0.32,
+    lengthM: 0.32,
+    anchor: [0.5, 0.5],
+    status: "draft",
+  },
+  "icon-signal-right-blocked": {
+    file: "ui/signal-right-blocked.svg",
     widthM: 0.32,
     lengthM: 0.32,
     anchor: [0.5, 0.5],
