@@ -432,3 +432,12 @@ Quyết định (2027-01-01): người điều phối chốt Q1–Q10 theo đề
 - `test-town-pace-queue.spec.ts` có thời hạn 240 s (`b820081`); tài liệu thiết kế §13.3 (`2db7897`).
 - Người điều phối tự chạy lại ở `2db7897` trên máy rảnh: typecheck, lint, prettier sạch; 198 file, 1878 test qua, 5 trượt có chủ đích; `replays:build` không lệch; e2e 40 qua.
 - Chưa kiểm: 1945 ca đâm của bản soát chưa được chạy lại với cảnh báo mới (kịch bản thử đã mất cùng worktree).
+
+### Soát cảnh báo làn bên và các bản sửa SIM 24 (2027-01-02, ở `ba77a4c`)
+
+- Cả hai commit đứng vững; thị trấn đang phát hành không đổi (8 kiểu người lái × 21 ca lệch trùng khớp 168/168 với `0a6ac05`; bảng người chơi đến muộn trùng mốc trước khi có đổi làn). Máy rảnh: 198 file, 1878 test qua, 5 trượt có chủ đích.
+- Cảnh báo phủ được ca đâm nó nhắm tới: dựng lại cảnh (10675 lượt), số lần đâm mà cảnh báo tắt lúc bấm giảm từ 1294–1509 xuống 18–39; phần còn lại đều là người chơi 90 km/h cách 55–60 m không hề phanh, đâm sau 8,7–12 s. Người chơi phanh ngay thì từ 546 xuống 0.
+- Cảnh báo không thừa: tỉ lệ cảnh báo đúng (đổi làn lúc đó sẽ đâm trong 3 s hoặc cần phanh hơn 3 m/s²) tăng ở mọi chặng (đại lộ 82% → 90%, cao tốc 65% → 77%, khúc cua 70% → 78%, major-w 60% → 68%); riêng phần thời gian bật mới thêm đúng 81–95%. 4180 tình huống trước đây mũi tên báo trống mà đâm trong 1 s, giờ còn 0.
+- Nhấp nháy: cả "57 bước" lẫn "5 bước" đều không phải số nhỏ nhất. Đếm mọi bước kể cả trong nút giao: trước 159 đợt, ngắn nhất 10 bước, 7 đợt dưới 30 bước; nay 167 đợt, ngắn nhất 23 bước, 2 đợt dưới 30 bước. Số 5 là do phép đo bỏ qua các bước trong nút giao.
+- Vừa-nhẹ: luật "không sang làn sát tim đường" chỉ xét xe đi cùng chiều ở làn ngược; xe ở chiều đối diện vẫn sang làn sát tim khi người chơi đang lao tới trong làn đó (61/61, đâm trực diện 56/61 nếu người chơi giữ tốc độ). Thị trấn không có đường như vậy.
+- Nhẹ: ba nhánh của luật đó và hai hằng số thời gian (300, 600) chưa có test ghim; `docs/game-design.md:115` còn ghi mũi tên "không báo xe chậm hơn ở phía trước"; các test rẽ nhánh trên thị trấn chưa đếm đâm vào xe chậm phía trước; `lane-clear.spec.ts` dài 253 dòng.
