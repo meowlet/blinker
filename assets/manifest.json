@@ -101,6 +101,26 @@
       }
     },
     {
+      "id": "bus",
+      "file": "vehicles/bus.svg",
+      "widthM": 2.74,
+      "lengthM": 11,
+      "anchor": [0.5, 0],
+      "status": "draft",
+      "lamps": {
+        "indicators": {
+          "frontLeft": [32, 26],
+          "frontRight": [242, 26],
+          "rearLeft": [30, 1076],
+          "rearRight": [244, 1076]
+        },
+        "brakes": [
+          [64, 1084],
+          [210, 1084]
+        ]
+      }
+    },
+    {
       "id": "bus-short",
       "file": "vehicles/bus-short.svg",
       "widthM": 2.54,
@@ -117,6 +137,26 @@
         "brakes": [
           [60, 434],
           [194, 434]
+        ]
+      }
+    },
+    {
+      "id": "truck",
+      "file": "vehicles/truck.svg",
+      "widthM": 2.64,
+      "lengthM": 7.5,
+      "anchor": [0.5, 0],
+      "status": "draft",
+      "lamps": {
+        "indicators": {
+          "frontLeft": [42, 28],
+          "frontRight": [222, 28],
+          "rearLeft": [30, 726],
+          "rearRight": [234, 726]
+        },
+        "brakes": [
+          [62, 734],
+          [202, 734]
         ]
       }
     },
@@ -138,6 +178,23 @@
           [58, 434],
           [166, 434]
         ]
+      }
+    },
+    {
+      "id": "motorbike",
+      "file": "vehicles/motorbike.svg",
+      "widthM": 0.8,
+      "lengthM": 2,
+      "anchor": [0.5, 0],
+      "status": "draft",
+      "lamps": {
+        "indicators": {
+          "frontLeft": [26, 44],
+          "frontRight": [54, 44],
+          "rearLeft": [28, 164],
+          "rearRight": [52, 164]
+        },
+        "brakes": [[40, 176]]
       }
     },
     {
@@ -241,6 +298,22 @@
       "file": "props/goal-marker.svg",
       "widthM": 2.8,
       "lengthM": 2.8,
+      "anchor": [0.5, 0.5],
+      "status": "draft"
+    },
+    {
+      "id": "bollard",
+      "file": "props/bollard.svg",
+      "widthM": 0.3,
+      "lengthM": 0.3,
+      "anchor": [0.5, 0.5],
+      "status": "draft"
+    },
+    {
+      "id": "sign-post",
+      "file": "props/sign-post.svg",
+      "widthM": 0.4,
+      "lengthM": 0.4,
       "anchor": [0.5, 0.5],
       "status": "draft"
     },
