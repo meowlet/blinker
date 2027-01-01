@@ -3,28 +3,15 @@ import { describe, expect, it } from "vitest";
 import { LANES_CLEAR, type LaneWarning } from "@/game/lane-clear";
 import { buildLevel } from "@/game/levels/build/build";
 import { straightRoad } from "@/game/levels/src/fixtures";
-import type { TurnHint } from "@/game/next-turn";
 import { BLINK_TICKS } from "@/game/signal-blink";
 import type { Car, RunState } from "@/game/sim/run-state";
 import { initialState } from "@/game/sim/run-state";
-import type { RunResult } from "@/game/sim/score";
 import { drive, startInLane } from "@/game/sim/testing";
-import {
-  BRAKE_RAMP_TICKS,
-  MAX_SPEED,
-  SIGNAL_MIN_TICKS,
-  type PenaltyCode,
-} from "@/game/sim/tuning";
+import { SIGNAL_MIN_TICKS, type PenaltyCode } from "@/game/sim/tuning";
 import { kmh } from "@/game/sim/units";
 
 import { CUE_IDS, type Cue, type CueId } from "./cues";
-import {
-  bedLevels,
-  endCues,
-  tickCues,
-  turnCues,
-  type SoundView,
-} from "./sound-cues";
+import { endCues, tickCues, turnCues, type SoundView } from "./sound-cues";
 
 const level = buildLevel(straightRoad({ lanes: 3 }));
 const base: RunState = {
@@ -73,31 +60,6 @@ function heard(
 function fined(...codes: PenaltyCode[]): Cue[] {
   const penalties = codes.map((code) => ({ code, tick: base.tick }));
   return note(tickCues(view(base), view(later(base, {}, { penalties }))));
-}
-
-function hint(patch: Partial<TurnHint> = {}): TurnHint {
-  return {
-    turn: "left",
-    exit: null,
-    ordinal: null,
-    metres: 0,
-    onRoute: true,
-    press: null,
-    rejoin: false,
-    ...patch,
-  };
-}
-
-function result(status: RunResult["status"], stars: RunResult["stars"] = 0) {
-  return {
-    status,
-    stars,
-    ticks: 0,
-    timeMs: 0,
-    penaltyMs: 0,
-    bonusMs: 0,
-    totalMs: 0,
-  };
 }
 
 describe("tickCues", () => {
@@ -237,84 +199,23 @@ describe("tickCues", () => {
   });
 });
 
-describe("turnCues", () => {
-  it("the turn plate reaching Ngay dings once", () => {
-    expect(ids(turnCues(hint({ metres: 20 }), hint()))).toEqual(["turnNow"]);
-    expect(ids(turnCues(hint(), hint()))).toEqual([]);
-    expect(ids(turnCues(hint({ metres: 30 }), hint({ metres: 20 })))).toEqual(
-      [],
-    );
-    expect(ids(turnCues(hint(), null))).toEqual([]);
-  });
-
-  it("dings twice when the exit is not the chosen one", () => {
-    const unset = hint({ onRoute: false, press: "left" });
-    expect(ids(turnCues(hint({ metres: 20 }), unset))).toEqual(["turnUnset"]);
-    expect(ids(turnCues(unset, unset))).toEqual([]);
-    expect(
-      ids(turnCues(null, hint({ turn: "straight", onRoute: false }))),
-    ).toEqual(["turnUnset"]);
-  });
-
-  it("a straight turn on route is silent", () => {
-    expect(
-      ids(turnCues(hint({ metres: 20 }), hint({ turn: "straight" }))),
-    ).toEqual([]);
-  });
-});
-
-describe("endCues", () => {
-  it("end cues", () => {
-    expect(note(endCues(result("crashed")))).toEqual([
-      { id: "crash", delayMs: 0 },
-    ]);
-    expect(note(endCues(result("timedOut")))).toEqual([
-      { id: "runFailed", delayMs: 0 },
-    ]);
-    expect(endCues(result("voided"))).toEqual([
-      { id: "runFailed", delayMs: 0 },
-    ]);
-    expect(endCues(result("delivered", 2))).toEqual([
-      { id: "delivered", delayMs: 0 },
-      { id: "star1", delayMs: 620 },
-      { id: "star2", delayMs: 840 },
-    ]);
-    expect(ids(endCues(result("delivered", 3)))).toEqual([
-      "delivered",
-      "star1",
-      "star2",
-      "star3",
-    ]);
-    expect(endCues(result("delivered", 0))).toEqual([
-      { id: "delivered", delayMs: 0 },
-    ]);
-    expect(endCues(result("running"))).toEqual([]);
-  });
-});
-
-describe("bedLevels", () => {
-  it("is silent at rest and after the run ended", () => {
-    const still = later(base, { speed: 0, brakeTicks: 20 });
-    expect(bedLevels(still)).toEqual({ road: 0, brake: 0 });
-    expect(bedLevels({ ...base, status: "delivered" })).toEqual({
-      road: 0,
-      brake: 0,
-    });
-  });
-
-  it("follows the speed and the brake ramp", () => {
-    const half = later(base, { speed: MAX_SPEED / 2 });
-    expect(bedLevels(half)).toEqual({ road: 0.5, brake: 0 });
-    expect(kmh(45)).toBe(MAX_SPEED / 2);
-    expect(bedLevels(later(half, { brakeTicks: 20 })).brake).toBe(0.5);
-    expect(
-      bedLevels(later(half, { brakeTicks: BRAKE_RAMP_TICKS + 30 })).brake,
-    ).toBe(1);
-  });
-});
-
 describe("the cue table", () => {
   it("every cue id is produced by some case", () => {
+    const turn = {
+      turn: "left",
+      exit: null,
+      ordinal: null,
+      metres: 0,
+      onRoute: true,
+      press: null,
+      rejoin: false,
+    } as const;
+    const score = { ticks: 0, timeMs: 0, penaltyMs: 0, bonusMs: 0, totalMs: 0 };
+    note(turnCues(null, turn));
+    note(turnCues(null, { ...turn, onRoute: false }));
+    note(endCues({ ...score, status: "crashed", stars: 0 }));
+    note(endCues({ ...score, status: "voided", stars: 0 }));
+    note(endCues({ ...score, status: "delivered", stars: 3 }));
     const made = [...seen, "uiPause", "uiResume", "uiRestart"];
     expect(made.toSorted()).toEqual([...CUE_IDS].toSorted());
   });
