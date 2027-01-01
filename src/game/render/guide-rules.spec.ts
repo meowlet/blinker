@@ -50,7 +50,12 @@ describe("guideFor", () => {
       guideFor(town, carAt(CHEVRONS_WITHIN_M - 1, slow + 1))?.others,
     ).toEqual([]);
     const guide = guideFor(town, carAt(CHEVRONS_WITHIN_M - 1, slow));
-    expect(guide?.others.length).toBe(exits.to.length - 1);
+    expect(guide?.others.map(({ id }) => id)).toEqual(
+      exits.to.filter(
+        (id) => id !== guide?.taken?.to && id !== approach.oppositeId,
+      ),
+    );
+    expect(guide?.others.length).toBeGreaterThanOrEqual(2);
     expect(guide?.others.map(({ id }) => id)).not.toContain(guide?.taken?.to);
     expect(CHEVRONS_WITHIN_M).toBe(40);
     expect(CHEVRONS_UNDER_MKMH).toBe(20_000);
@@ -59,7 +64,10 @@ describe("guideFor", () => {
   it("marks every exit while none is chosen", () => {
     const guide = guideFor(town, carAt(10, 0, null));
     expect(guide?.taken).toBeNull();
-    expect(guide?.others.map(({ id }) => id)).toEqual(exits.to);
+    expect(guide?.others.map(({ id }) => id)).toEqual(
+      exits.to.filter((id) => id !== approach.oppositeId),
+    );
+    expect(exits.to).toContain(approach.oppositeId);
   });
 
   it("has nothing to show inside the junction", () => {

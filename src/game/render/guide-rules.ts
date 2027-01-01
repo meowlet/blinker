@@ -31,7 +31,7 @@ export function guideFor(level: Level, car: Car): Guide | null {
   const exits = junction.exits.find((entry) => entry.from === segment.id);
   const others = choosing
     ? (exits?.to ?? [])
-        .filter((id) => id !== taken?.to)
+        .filter((id) => id !== taken?.to && id !== segment.oppositeId)
         .flatMap((id) => level.segments[id] ?? [])
     : [];
   return { segment, taken, arrow: leftM <= ARROW_WITHIN_M, others };
