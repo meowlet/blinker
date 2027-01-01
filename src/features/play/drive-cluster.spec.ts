@@ -23,6 +23,7 @@ describe("the lane lamps beside the speed", () => {
   it("draw the plain arrows while both lanes are clear", () => {
     const markup = drawn({});
     expect(markup).not.toContain("blocked.svg");
+    expect(markup).not.toContain("lane-bar.svg");
     expect(lamp(markup, "left")).toContain('data-busy="false"');
     expect(lamp(markup, "right")).toContain('data-busy="false"');
   });
@@ -39,13 +40,14 @@ describe("the lane lamps beside the speed", () => {
       const busy = lamp(markup, side);
       expect(busy).toContain('data-busy="true"');
       expect(busy).toContain(`signal-${side}-blocked.svg`);
+      expect(busy).toContain("lane-bar.svg");
       expect(busy).toContain(`alt="${words}"`);
       expect(lamp(markup, other)).toContain('data-busy="false"');
       expect(lamp(markup, other)).not.toContain("blocked.svg");
     },
   );
 
-  it("keeps the barred arrow while that side's indicator blinks", () => {
+  it("draws the bar over the lit arrow while that side's indicator blinks", () => {
     const markup = drawn({
       signal: "right",
       signalLit: true,
@@ -53,9 +55,13 @@ describe("the lane lamps beside the speed", () => {
     });
     const right = lamp(markup, "right");
     expect(right).toContain('data-lit="true"');
-    expect(right).toContain("signal-right-blocked.svg");
-    expect(right.indexOf("signal-right-on.svg")).toBeLessThan(
-      right.indexOf("signal-right-blocked.svg"),
-    );
+    const order = [
+      "signal-right-blocked.svg",
+      "signal-right-on.svg",
+      "lane-bar.svg",
+    ].map((file) => right.indexOf(file));
+    expect(order.every((at) => at !== -1)).toBe(true);
+    expect(order).toEqual(order.toSorted((a, b) => a - b));
+    expect(right).not.toContain("signal-right.svg");
   });
 });

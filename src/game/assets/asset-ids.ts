@@ -17,6 +17,7 @@ export const ASSET_IDS = [
   "icon-delivered",
   "icon-key-left",
   "icon-key-right",
+  "icon-lane-bar",
   "icon-penalty-cargo-curve",
   "icon-penalty-cargo-emergency",
   "icon-penalty-late-signal",
@@ -291,6 +292,13 @@ export const ASSETS: Record<AssetId, AssetInfo> = {
   },
   "icon-key-right": {
     file: "ui/key-right.svg",
+    widthM: 0.32,
+    lengthM: 0.32,
+    anchor: [0.5, 0.5],
+    status: "draft",
+  },
+  "icon-lane-bar": {
+    file: "ui/lane-bar.svg",
     widthM: 0.32,
     lengthM: 0.32,
     anchor: [0.5, 0.5],

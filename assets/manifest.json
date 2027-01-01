@@ -526,6 +526,14 @@
       "status": "draft"
     },
     {
+      "id": "icon-lane-bar",
+      "file": "ui/lane-bar.svg",
+      "widthM": 0.32,
+      "lengthM": 0.32,
+      "anchor": [0.5, 0.5],
+      "status": "draft"
+    },
+    {
       "id": "icon-signal-left-blocked",
       "file": "ui/signal-left-blocked.svg",
       "widthM": 0.32,

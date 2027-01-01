@@ -20,6 +20,8 @@ const LAMP_BLOCKED = {
   right: assetUrl("icon-signal-right-blocked"),
 };
 
+const LANE_BAR = assetUrl("icon-lane-bar");
+
 const BUSY_TEXT = {
   left: "Làn bên trái có xe, chưa sang được",
   right: "Làn bên phải có xe, chưa sang được",
@@ -45,17 +47,18 @@ function Lamp({
     <span
       className="hud-lamp"
       data-testid={`hud-lamp-${side}`}
+      data-side={side}
       data-on={on}
       data-lit={on && lit}
       data-busy={busy}
     >
-      <Picto src={LAMP_OFF[side]} alt="" />
+      <Picto src={busy ? LAMP_BLOCKED[side] : LAMP_OFF[side]} alt="" />
       <span className="hud-lamp-lit" aria-hidden>
         <Picto src={LAMP_ON[side]} alt="" />
       </span>
       {busy ? (
-        <span className="hud-lamp-busy">
-          <Picto src={LAMP_BLOCKED[side]} alt={BUSY_TEXT[side]} />
+        <span className="hud-lamp-bar">
+          <Picto src={LANE_BAR} alt={BUSY_TEXT[side]} />
         </span>
       ) : null}
     </span>

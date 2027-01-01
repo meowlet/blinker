@@ -90,9 +90,13 @@
   opacity: 1;
 }
 
-.hud-lamp-busy {
+.hud-lamp-bar {
   position: absolute;
-  inset: -12%;
+  inset: -8%;
+}
+
+.hud-lamp[data-side="right"] .hud-lamp-bar {
+  scale: -1 1;
 }
 
 .hud-lamp[data-lit="true"] .hud-lamp-lit::before {
