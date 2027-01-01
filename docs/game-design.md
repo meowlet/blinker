@@ -107,9 +107,11 @@ Tạt đầu (2027-01-01, `SIM_VERSION` 19, chờ duyệt): xe khác phanh tối
 
 - Xe ở khoảng 1/4 đến 1/5 tính từ đáy màn hình. Thấy trước khoảng 5 giây: 50 km/h cần 70 m, 80 km/h cần 110 m.
 - Camera xoay theo xe khi rẽ, khoảng nửa giây. Sau này có tùy chọn giữ cố định hướng bắc.
-- Biển vẽ phẳng cạnh đường, to hơn thật khoảng 3 lần, luôn thẳng đứng theo màn hình. Đến gần thì phóng to ở góc phải.
+- Biển vẽ phẳng cạnh đường, to hơn thật khoảng 3 lần, luôn thẳng đứng theo màn hình.
 - Chỉ hiện mặt biển dành cho hướng của người chơi.
-- Lối đang chọn hiện mũi tên vàng trên mặt đường, lối khác mờ.
+- Bản đồ nhỏ ở góc màn hình vẽ tuyến đường và vị trí xe.
+- Biển lối rẽ kế tiếp cho biết hướng rẽ và lối ra thứ mấy; khi xe đã lệch tuyến thì ghi "Về tuyến". Dòng "Chọn" bên dưới vẽ phím cần bấm để chọn đúng lối ra đó.
+- Mũi tên làn bên trái và bên phải (cạnh đồng hồ tốc độ) bị **gạch chéo đỏ** khi có xe đi ngang hoặc bám sát phía sau ở làn đó, kể cả xe còn trong nút giao: lúc đó đừng chuyển làn. Nó không báo xe chậm hơn ở phía trước, cũng không báo xe ngược chiều. Mũi tên làn gạch chéo đã tính cả trường hợp bạn phanh thường (S) ngay khi chuyển làn; phanh gấp (Space) sau khi chuyển làn thì không được tính, va chạm khi đó là rủi ro của người chơi. Mốc bật cảnh báo: xe sau 40 và mình 20 km/h thì 13,9 m; 60 / 30 thì 25,6 m; 80 / 40 thì 41,2 m.
 - Tốc độ hiện trên biển vàng ở giữa đáy màn hình.
 
 ## 7. Màn chơi
@@ -204,6 +206,17 @@ Ghi sau vòng soát thứ ba (2027-01-01, `SIM_VERSION` 19, kết quả chạy m
 - Dòng xe: 9 nguồn (thêm đường giao hàng, 20 giây một xe), 265 xe tới giây 380, cùng lúc nhiều nhất 55 xe. Mỗi xe có loại `car`, `lorry` hoặc `bus` trong dữ liệu màn.
 - Cuối quốc lộ, cả hai làn chỉ có mũi tên đi thẳng: quay đầu ở đó là đi sai làn (+3 giây).
 - 500 lượt đúng luật lái ẩu (xuất phát trễ, chạy chậm, phanh sớm): không lượt nào bị phạt hay va chạm.
+
+Ghi sau vòng soát thứ tư (2027-01-01, `SIM_VERSION` 19 không đổi, chỉ đổi dữ liệu màn và máy lái thử; kết quả chạy máy, chờ chủ dự án duyệt). Các số 127,3 giây, đèn bắt đầu ở giây 28, chu kỳ 29 giây, xe buýt ở mét 130, xe tải 45 km/h, 265 xe và bảng "đứng yên lúc đầu" ở đoạn trên là của vòng thứ ba.
+
+- Mở màn có xe ngay từ đầu: xe buýt xuất phát ở mét 104 của đường kho (trước mặt người chơi 42 m, trong khung hình), hai xe đi ngược chiều trên đường kho, một xe 20 km/h ở làn phải đại lộ, ba xe 30 km/h đi ngược chiều từ quốc lộ về vòng xuyến. Người đi bộ qua vạch từ giây −4 tới giây 2 rồi 30 giây một lượt.
+- Đèn trạm 4: đại lộ xanh 18 giây, hướng còn lại xanh **3 giây** (trước 4), vàng 3,5 giây, chu kỳ **28 giây**; đại lộ đỏ 6,5 giây. Dời pha đèn mỗi 0,5 giây qua cả chu kỳ (56 pha): lượt đúng luật về trong 125,0 tới 132,2 giây (chênh 7,2 giây, độ lệch chuẩn 2,3), thời điểm qua trạm 4 chênh nhiều nhất 7,8 giây. Người vượt đèn bị phạt ở 12 pha khi có xe và 13 pha khi đường vắng, không pha nào có lợi.
+- Lượt đúng luật do máy lái: **126,3 giây** (điểm 122,3). Hạn giao vẫn **170 giây** = 126,3 + 28 + 10, làm tròn lên bội số của 10. Dòng xe lệch từ −10 tới +10 giây: 126 tới 133 giây, không lượt nào bị phạt, lượt nào cũng vượt ít nhất một xe tải.
+- Ba replay mẫu: `test-town-clean` (điểm 122,3), `test-town-reckless` (20 lỗi, điểm 229,7) và `test-town-red` (chỉ vượt đèn đỏ: về sớm hơn 1,0 giây, điểm 151,3).
+- Đứng yên lúc đầu: 5 giây mất 4,2; 10 giây mất 9,3; 15 tới 30 giây đều mất 33,3. Bám sau xe chậm ở đại lộ thay vì vượt: chậm hơn 17,0 giây.
+- Xe tải nay chạy **40 km/h** (trước 45), 8 giây một xe. Thêm nguồn xe đi ngược chiều trên quốc lộ (24 giây một xe, từ giây 44). Dòng xe: 10 nguồn, 268 xe tới giây 380; cùng lúc nhiều nhất 51 xe, và không quá 54 xe khi cả dòng xe lệch từ −10 tới +10 giây (test chặn ở 55).
+- Lượt đúng luật không đi quá 15 giây mà không có xe nào trong 40 m để quan sát (khi dòng xe lệch ±10 giây: không quá 24 giây).
+- 500 lượt đúng luật lái ẩu: không lượt nào bị phạt hay va chạm, đều ba sao, 134,2 tới 154,6 giây (trung vị 142,3).
 
 ### 13.3. Thị trấn thử
 
