@@ -1,0 +1,337 @@
+# Plan: âm thanh của game
+
+> **Cho agent thực hiện:** làm theo mục Workflow của `CLAUDE.md`, kiểu subagent như `core-gameplay-plan.md`: mỗi task một agent làm, một agent khác soát (chỉ đọc), sửa xong mới sang task kế. Các bước dùng ô `- [ ]`. **Chưa task nào bắt đầu trước khi chủ dự án duyệt bảng quyết định bên dưới.** Plan này chỉ là tài liệu: chưa có dòng code nào, chưa cài package nào.
+
+**Mục tiêu:** mỗi tiếng trong game nhắc lại một bài học luật đang hiện trên màn hình (xi nhan còn bật, vừa bị phạt nặng hay nhẹ, sắp quá tốc độ, làn bên có xe). Tắt tiếng thì game vẫn đọc được đầy đủ.
+
+**Cách làm:** một hàm thuần đổi hai `RunState` liền nhau thành danh sách tiếng cần phát (`Cue[]`), một "đạo diễn" lo ưu tiên và chống lặp, và một lớp mỏng phát bằng Web Audio. Hai phần đầu test được trong Node, không cần loa. `AudioContext` chỉ được tạo ở lần bấm phím đầu tiên.
+
+**Công nghệ (đề xuất, chờ D1–D2):** Web Audio API có sẵn trong trình duyệt, tiếng tổng hợp bằng code. **Không thêm package.** Phương án thay thế đã tra: `@pixi/sound` 6.2.0.
+
+**Spec:** `docs/game-design.md` mục 4 (điều khiển), 5 (lỗi và mức phạt), 6 (hiển thị); `docs/plans/hud-plates-plan.md` (xi nhan, thông báo phạt, bảng phím).
+
+**Skill đã chạy khi viết plan (2027-01-01):** `writing-plans`, `audio-design`, `pixijs-sound`, `game-feel`. Chưa chạy `save-systems` (Task 4 chạy).
+
+## Quyết định cần duyệt trước khi làm
+
+| Mã | Context | Đề xuất | Note |
+|---|---|---|---|
+| D1 | Thư viện phát tiếng | **Web Audio thuần**, không package. Lý do ở bảng "Thư viện đã so" | Duyệt? Nếu D2 chọn file thì `@pixi/sound` 6.2.0 (MIT) là lựa chọn hợp lý, và đó là dependency mới cần duyệt riêng |
+| D2 | Tiếng lấy từ đâu | **Tổng hợp bằng code** (dao động + nhiễu lọc), khoảng 20 công thức trong một file dữ liệu | Hệ quả từng nguồn ở bảng "Nguồn tiếng". Chưa ai nghe các công thức này: Task 3 dừng chờ nghe duyệt ba tiếng mẫu |
+| D3 | Định dạng và ngân sách | Tổng hợp: 0 byte file. Nếu dùng file: mono, `.ogg` kèm `.mp3`, mỗi tiếng ≤ 15 kB, cả bộ ≤ 150 kB | `public/assets/` hiện 268 kB cho toàn bộ hình. File tiếng phải nằm ở `public/sounds/`: `scripts/build-assets.ts` xoá sạch `public/assets/` mỗi lần dựng |
+| D4 | Âm lượng và tắt tiếng | Mặc định **bật**, một mức cố định (`MASTER_GAIN = 0.8`, có bộ nén chặn đỉnh). Tắt/bật bằng phím **M** và một nút biển tối trên HUD, cạnh bảng phím. Chưa có thanh âm lượng | M chưa ai dùng (đã grep); H để dành cho còi. Thanh âm lượng làm cùng màn cài đặt sau này |
+| D5 | Tiếng động cơ | **Không có tiếng động cơ.** Thay bằng nền gió/mặt đường rất nhỏ, to và sáng dần theo tốc độ, im khi xe đứng | Xe chạy đều suốt 130 giây: một nốt động cơ giữ nguyên thì mỏi tai và che tiếng xi nhan. Chọn khác: (a) im hẳn, (c) động cơ có cao độ |
+| D6 | Nhạc | **Không có nhạc** ở bản này | Lượt ngắn, chơi lại liên tục, tiếng xi nhan cần nền yên. Nhạc kéo theo giấy phép và một hệ thống riêng |
+| D7 | Tiếng báo trước đèn vàng, đèn đỏ | **Im lặng.** Đèn là thứ phải nhìn; tiếng phạt +30 giây là bài học | Chọn khác: một tiếng ngắn lúc đèn phía trước vừa vàng trong tầm 80 m. Nên quyết sau khi có người chơi thử |
+| D8 | Tiếng trợ lái: chuông quá tốc độ, tiếng "làn bên có xe" | **Có cả hai**, vì mỗi tiếng có hình đi kèm (nhãn "QUÁ n", mũi tên gạch chéo) và báo trước khi bị phạt hay bị đâm | Chuông quá tốc độ kêu một lần lúc vượt giới hạn + 4 km/h, tức 1,2 giây trước khi bị phạt. Bỏ được từng tiếng |
+| D9 | Phím K (bảng phím) | **Im lặng** | Không dạy luật; thêm tiếng cần một đường gọi riêng từ React cho đúng một chỗ dùng |
+
+### Thư viện đã so (tra 2027-01-01 bằng `npm view` và tarball tải vào scratchpad, không cài vào dự án)
+
+| | Web Audio thuần | `@pixi/sound` 6.2.0 | `howler` 2.2.4 |
+|---|---|---|---|
+| Giấy phép | chuẩn trình duyệt | MIT | MIT |
+| Kích thước | 0 kB thư viện | `dist/pixi-sound.js` 46,9 kB, gzip 12,5 kB | `howler.min.js` 36,2 kB, gzip 9,7 kB |
+| Bảo trì | — | npm ghi sửa lần cuối 2026-12-11; peer `pixi.js ^8.0.0` | npm ghi sửa lần cuối 2023-09-19 |
+| Mở khoá tiếng | tự viết | chỉ nghe `mousedown`, `touchstart`, `touchend`; **bấm phím không mở khoá** (skill `pixijs-sound`, `references/autoplay-and-ios.md`) | chưa tra |
+| Vòng đời | mình tạo, mình đóng | singleton `sound`, tạo `AudioContext` ngay lúc import | singleton toàn cục |
+| Tổng hợp tiếng | có sẵn | không; chỉ nhận file hoặc `AudioBuffer` | không |
+
+Vì sao đề xuất Web Audio thuần: game chỉ điều khiển bằng phím nên với `@pixi/sound` vẫn phải tự viết phần mở khoá; singleton tạo context lúc import đi ngược quy tắc "thứ gì `createGame` tạo thì `destroy()` giải phóng"; và tiếng tổng hợp thì thư viện không giúp gì. Kích thước sau tree-shaking trong bundle của Next **chưa đo**.
+
+### Nguồn tiếng: mỗi lựa chọn kéo theo gì
+
+| Nguồn | Kéo theo |
+|---|---|
+| Tổng hợp bằng code (đề xuất) | Không file, không giấy phép, không có bước nạp để hỏng. Tiếng sẽ "điện tử", hợp với hình phẳng; va chạm và phanh rít khó giống thật. Agent không nghe được: phải có người nghe duyệt |
+| File ghi âm hoặc CC0 | Tiếng thật hơn. Mỗi file thêm một dòng nguồn và giấy phép vào danh sách "Trước khi release"; cần nạp, giải mã, hết giờ 5 giây; cần mở rộng pipeline hoặc thư mục `public/sounds/` |
+| Sinh bằng AI | Như file, cộng điều khoản của dịch vụ và không lặp lại được. Plan hình đã chọn không dùng công cụ sinh; nên giữ nhất quán |
+
+Đổi nguồn sau này chỉ đụng `sound-recipes.ts`, `voice.ts` và `web-audio-output.ts`; bảng tiếng, hàm ánh xạ và test của chúng giữ nguyên.
+
+## Ràng buộc chung
+
+- **`sim` thuần và tái lập từng bit.** Âm thanh chỉ *đọc* `RunState`; không ghi, không thêm trường, không có logic tiếng trong `src/game/sim/`. `SIM_VERSION` (20) không đổi, replay không dựng lại. `.oxlintrc.json` thêm `**/audio/*` vào nhóm cấm import của `sim`, `loop`, `input`.
+- **Render chỉ vẽ, không quyết định**; âm thanh cũng vậy: nó không đổi điều gì trong game.
+- **PixiJS sau một dynamic import duy nhất.** `src/game/audio/` không import `pixi.js`, React, Next hay Supabase (thêm override oxlint); nó được nạp qua `create-game.ts`, tức cùng chunk động.
+- **`destroy()` giải phóng hết**: listener, node, `AudioContext.close()`. StrictMode mount hai lần thì còn đúng một context; lần mount đầu không tạo context nào vì chưa có phím bấm.
+- **Mất tiếng không bao giờ làm hỏng game**: không `await` nào của game chờ âm thanh; mọi lỗi của lớp phát bị nuốt và hiện thành trạng thái `failed` trên nút.
+- Tiếng trễ hẹn bằng đồng hồ của `AudioContext` (`currentTime + delayMs / 1000`), không dùng `setTimeout`.
+- `Math.random` chỉ được dùng trong `voice.ts` (biến tấu cao độ). Nhiễu sinh bằng LCG hạt giống cố định để số đo lặp lại được.
+- Không `any`, không `as unknown as`, không comment, file dưới khoảng 250 dòng (`create-game.ts` đang 200 dòng: chỉ nhận các dòng gọi), commit một dòng Conventional Commits theo đường dẫn, test viết trước và thấy đỏ.
+- Không bịa số: mọi tần số, độ dài, mức trong plan là **giá trị khởi điểm chưa ai nghe**; số đo thật ghi vào "Tiến độ".
+
+## Bảng tiếng
+
+Cột "Khi nào" là điều kiện trên hai trạng thái liền nhau (`prev` → `next`). Ưu tiên: 1 cao nhất. Mọi tiếng là một phát (one-shot) trừ hai nền ở cuối.
+
+| `CueId` | Tiếng | Khi nào | Ưu tiên, ép nền | Biến tấu | Giúp người chơi đọc gì |
+|---|---|---|---|---|---|
+| `signalTick` / `signalTock` | tách cao / tách thấp, 12 ms | `lampLit(car)` đổi từ tắt sang sáng / sáng sang tắt (`src/game/signal-blink.ts`, cùng nguồn với đèn trên xe và trên HUD) | 12, không ép | không | Xi nhan còn bật (lỗi "bật xi nhan nhưng đi thẳng", "chuyển làn xong phải tự tắt"). Tiếng tách thứ tư rơi vào lúc `signalTicks` chạm 60 = `SIGNAL_MIN_TICKS` (60 = 3 × `BLINK_TICKS`): nghe đủ bốn tiếng là đã xi nhan đủ 1 giây. Lệch một bước so với lúc luật xét thì chưa kiểm |
+| `laneStart` | xoẹt ngắn 180 ms | `car.laneChange` từ `null` sang khác `null` | 10 | cao độ ±4% | Xe *thật sự* bắt đầu sang làn; lỗi xi nhan xét ở đúng lúc này, không phải lúc bấm (lệnh được nhớ 0,5 giây) |
+| `laneBarred` | hai tiếng trầm 60 ms | bên S: `laneBusy[S]` vừa bật khi `car.signal === S`, hoặc vừa bấm `laneLeft`/`laneRight` về bên đang bị gạch | 7; thắng `laneStart` cùng khung | không | Mũi tên làn đang gạch chéo: đừng sang. Chỉ kêu khi người chơi đã tỏ ý sang bên đó |
+| `overLimit` | chuông đôi 880 Hz | `car.speedingTicks` từ 0 lên > 0 | 8; cách nhau ≥ 180 bước | không | Đã quá giới hạn + 4 km/h, còn 1,2 giây (`SPEEDING_TICKS` 72) trước khi bị phạt |
+| `screech` | rít 450 ms | lỗi mới có mã `CARGO_EMERGENCY` | 6 | cao độ ±4% | Phanh gấp khi chở hàng |
+| `cargoShift` | thịch trầm 160 ms | lỗi mới có mã `CARGO_CURVE` | 6 | cao độ ±4% | Hàng xô vì vào cua quá nhanh |
+| `fineSmall` / `fineMedium` / `fineLarge` | 2 / 2 / 3 nốt đi xuống, dài dần | `penalties` dài thêm; bậc theo `PENALTY_SECONDS` lớn nhất trong các lỗi mới: ≤ 3 / ≤ 10 / > 10 giây. Trễ 150 ms nếu cùng bước có `screech` hoặc `cargoShift` | 4 / 3 / 2; `fineLarge` ép nền 600 ms. Một bước chỉ phát bậc cao nhất | **không** (phải nhận ra ngay) | Vừa bị phạt và nặng cỡ nào, không cần rời mắt khỏi đường. Quá tốc độ lặp mỗi 2 giây thì tiếng cũng lặp |
+| `bonus` | 2 nốt đi lên | `bonuses` dài thêm | 5 | không | Được thưởng (xi nhan đủ ở vòng xuyến) |
+| `turnNow` / `turnUnset` | một / hai tiếng "đinh" | `TurnHint.metres` vừa về 0 (biển ghi "Ngay"); `turnUnset` khi `onRoute === false`. Bỏ qua khi `turn === "straight"` và `onRoute` | 9; cách nhau ≥ 120 bước | không | Lối rẽ ở ngay đây; hai tiếng = chưa chọn đúng lối ra. Ở vòng xuyến đây là lúc bấm E |
+| `crash` | ầm 500 ms | `endCues`: `status === "crashed"` | 1; dừng mọi tiếng khác | không | Lượt bị hủy |
+| `runFailed` | 2 nốt trầm | `endCues`: `voided`, `timedOut` | 1; dừng mọi tiếng khác | không | Lượt không tính điểm |
+| `delivered`, `star1`–`star3` | hợp âm rải, rồi mỗi sao một nốt cao dần | `endCues`: `delivered`; sao thứ k trễ 400 + 220·k ms, đủ `result.stars` nốt | 1 | không | Giao xong và được mấy sao |
+| `uiPause` / `uiResume` | 2 nốt xuống / lên, 60 ms | người chơi bấm Esc (không kêu khi tự tạm dừng vì mất focus); `uiResume` cũng kêu khi bật tiếng lại | 11 | không | Game đã dừng / chạy tiếp |
+| `uiRestart` | một nốt 80 ms | R hoặc nút "Chơi lại" | 11 | không | Lượt mới bắt đầu, tiếng lượt cũ đã tắt |
+| nền `road` | nhiễu lọc thấp, lặp | mỗi khung: mức = `car.speed / MAX_SPEED`, 0 khi lượt đã kết thúc | dưới mọi tiếng; bị ép | — | Nhanh hay chậm, và im lặng khi đứng chờ đèn |
+| nền `brake` | nhiễu lọc dải 700 Hz, lặp | mỗi khung: `min(car.brakeTicks, BRAKE_RAMP_TICKS) / BRAKE_RAMP_TICKS` khi `speed > 0`, ngược lại 0 | dưới mọi tiếng | — | "Giữ S càng lâu phanh càng mạnh": tiếng lớn dần trong 2/3 giây |
+
+**Phải im lặng:** ga (W) và lúc xe tự về số tròn; chọn lối ra ← →; chuyển làn xong; đèn đổi màu (D7); xe khác, xi nhan và phanh của xe khác; người đi bộ; còi (chưa có phím, chưa có luật); đồng hồ và hạn giao; sao không đạt; bảng phím (D9); trang `/dev/parity`.
+
+## Kiến trúc
+
+```
+step() ─► RunState ─┬─► render.draw                       (như cũ)
+   (sim không biết  │
+    gì về tiếng)    └─► tickCues(prev, next) ─┐
+hudOf() ─► Hud đổi ───► turnCues(prev, next) ─┤              src/game/audio/
+scoreRun() lúc hết ───► endCues(result) ──────┼─► SoundDirector ──► SoundOutput (interface)
+mỗi khung ────────────► bedLevels(state) ─────┘   ưu tiên, chống lặp,      │
+Esc / R / M ──────────► setPaused / restarted / setMuted   tắt tiếng        ▼
+                                                              createWebAudioOutput
+phím hoặc chuột đầu tiên ─► AudioGate ─► new AudioContext ─► resume()       │
+                                                                            ▼
+ tiếng ─► sfx ─┐                                                            
+ nền ─► bedDuck ┴► world (tạm dừng: 0) ─┐
+ ui ────────────────────────────────────┴► master (tắt tiếng: 0) ─► nén chặn đỉnh ─► loa
+```
+
+| File (mới, trong `src/game/audio/`) | Việc | Test trong Node |
+|---|---|---|
+| `cues.ts` | `CUE_IDS`, `CueId`, `Cue`, `BedLevels`, `SoundStatus`, `SoundOutput`, `CUE_PRIORITY`, `CUE_GAP_TICKS` | qua các spec khác |
+| `sound-cues.ts` | bốn hàm thuần ở dưới | `sound-cues.spec.ts`, `sound-cues-town.spec.ts` |
+| `sound-director.ts` | gom tiếng theo bước, xả theo khung, ưu tiên, khoảng cách tối thiểu, tạm dừng, chơi lại, tắt tiếng | `sound-director.spec.ts` (đầu ra giả ghi lại lời gọi) |
+| `audio-gate.ts` | tạo context ở cử chỉ đầu, `resume`, ẩn tab thì `suspend`, `close` | `audio-gate.spec.ts` (context giả) |
+| `sound-recipes.ts` | `RECIPES: Record<CueId, Recipe>`, `BEDS` (dữ liệu) | `sound-recipes.spec.ts` |
+| `voice.ts` | `playRecipe` dựng node từ một công thức trên `BaseAudioContext` | không (chạy trong trình duyệt, đo ở `/dev/sounds`) |
+| `web-audio-output.ts` | `SoundOutput` thật: các bus, bộ nén, nền, listener | không (e2e) |
+
+```ts
+export type Cue = { id: CueId; delayMs: number };
+export type BedLevels = { road: number; brake: number };
+export type SoundStatus = "locked" | "on" | "failed";
+export type SoundOutput = {
+  play(cue: Cue): void;
+  setBeds(levels: BedLevels): void;
+  duck(ms: number): void;
+  setWorldHeld(held: boolean): void;
+  setMuted(muted: boolean): void;
+  stopAll(): void;
+  destroy(): void;
+};
+
+export type SoundView = { state: RunState; laneBusy: LaneWarning };
+export function tickCues(prev: SoundView, next: SoundView): Cue[];
+export function turnCues(prev: TurnHint | null, next: TurnHint | null): Cue[];
+export function endCues(result: RunResult): Cue[];
+export function bedLevels(state: RunState): BedLevels;
+
+export type SoundDirector = {
+  tick(prev: SoundView, next: SoundView): void;
+  hud(prev: Hud | null, next: Hud): void;
+  frame(state: RunState): void;
+  ended(result: RunResult): void;
+  setPaused(paused: boolean, byPlayer: boolean): void;
+  restarted(): void;
+  setMuted(muted: boolean): void;
+  destroy(): void;
+};
+export function createSoundDirector(output: SoundOutput): SoundDirector;
+
+export type GatePort = {
+  readonly state: AudioContextState;
+  resume(): Promise<void>;
+  suspend(): Promise<void>;
+  close(): Promise<void>;
+};
+export type AudioGate<C extends GatePort> = {
+  context(): C | null;
+  gesture(): void;
+  setHidden(hidden: boolean): void;
+  destroy(): void;
+};
+export function createAudioGate<C extends GatePort>(
+  make: () => C,
+  onStatus: (status: SoundStatus) => void,
+): AudioGate<C>;
+
+export type Tone = {
+  wave: OscillatorType | "noise";
+  fromHz: number;
+  toHz: number;
+  startMs: number;
+  lengthMs: number;
+  peak: number;
+  filter: { type: "lowpass" | "bandpass"; hz: number; q: number } | null;
+};
+export type Recipe = { tones: readonly Tone[]; detune: number };
+export function playRecipe(
+  context: BaseAudioContext,
+  to: AudioNode,
+  recipe: Recipe,
+  at: number,
+): AudioScheduledSourceNode[];
+
+export function createWebAudioOutput(
+  onStatus: (status: SoundStatus) => void,
+): SoundOutput & { level(): number };
+```
+
+Hành vi đã chốt trong thiết kế:
+
+| Tình huống | Hành vi |
+|---|---|
+| Chính sách autoplay | Không tạo `AudioContext` lúc mount. `keydown` hoặc `pointerdown` đầu tiên trên `window` gọi `gate.gesture()`: tạo context, `resume()`. Listener giữ tới khi `state === "running"` vì Esc và phím tắt của trình duyệt không tính là cử chỉ (MDN "User activation", đọc 2027-01-01) |
+| Tiếng của chính phím mở khoá | Đạo diễn vẫn tính tiếng, đầu ra bỏ qua khi chưa có context; không dồn lại để phát bù |
+| Tạm dừng (Esc, mất focus) | `setWorldHeld(true)`: bus `world` về 0 trong 50 ms; bus `ui` vẫn kêu. Chạy tiếp thì về 1 |
+| Tab ẩn | `gate.setHidden(true)` → `suspend()`; hiện lại → `resume()`. Game vốn đã tự tạm dừng khi ẩn |
+| Chơi lại | `restarted()`: `stopAll()`, xoá hàng chờ và mốc chống lặp, phát `uiRestart`. Không bao giờ so trạng thái cuối lượt cũ với trạng thái đầu lượt mới |
+| Bắt kịp nhiều bước trong một khung (tối đa 5) | Tiếng gom theo bước, xả một lần mỗi khung: mỗi `CueId` nhiều nhất một lần, nhiều nhất 3 tiếng (không tính `signalTick`/`signalTock`), theo ưu tiên |
+| Tắt tiếng | Đạo diễn không gọi `play`; `master` về 0. Nền vẫn được cập nhật để bật lại là có ngay |
+| Trang `/dev/parity`, server chạy lại replay | Im lặng theo cấu trúc: chỉ `create-game.ts` dựng âm thanh, `sim` bị lint cấm import `audio` |
+| Không có Web Audio, `new AudioContext()` ném lỗi, `resume()` bị từ chối | Trạng thái `failed`, nút ghi "Không có tiếng", game chạy bình thường |
+| Nạp trước | Tổng hợp: không có gì để nạp. Nếu D2 chọn file: `fetch` + `decodeAudioData` sau khi có context, bọc trong hàm hết giờ 5 giây như `orNull` của `render/asset-book.ts` (`LOAD_TIMEOUT_MS`); tiếng nào hỏng thì im, các tiếng khác vẫn kêu |
+
+Mức: tổng `peak` của một công thức ≤ 0,5; nền `road` ≤ 0,05, `brake` ≤ 0,06; bộ nén ở cuối (`threshold` −6 dB, `ratio` 12, `attack` 3 ms, `release` 250 ms) chỉ là lưới an toàn. Ép nền: `bedDuck` về 0,3 rồi trả lại, không đụng `master` (theo skill `audio-design`).
+
+## Trợ năng
+
+- **Không điều gì chỉ báo bằng tiếng.** Hình đi kèm từng tiếng: đèn xi nhan HUD và trên xe; thân xe nghiêng khi sang làn; mũi tên gạch chéo; nhãn "QUÁ n"; thông báo phạt và thưởng (vùng `<output>` đã có); biển lối rẽ ghi "Ngay"; bảng kết quả và hàng sao; biển "Tạm dừng". Hai nền `road` và `brake` lặp lại con số trên biển tốc độ.
+- Nút tiếng: `<button aria-pressed>` có nhãn chữ, `aria-keyshortcuts="M"`, `tabIndex={-1}` như nút bảng phím (Tab và Space là của xe). Ba trạng thái đọc được bằng chữ: "Tiếng: bấm phím bất kỳ để bật", "Tiếng bật", "Tiếng tắt"; hỏng thì "Không có tiếng".
+- **Lưu lựa chọn:** `localStorage`, khoá `blinker:sound`, giá trị `{"v":1,"muted":boolean}`, đọc bằng zod; hỏng, sai phiên bản hoặc trình duyệt chặn lưu trữ thì dùng mặc định (bật) và không báo lỗi. Đây là lựa chọn của thiết bị, không lên Supabase.
+- `prefers-reduced-motion` **không liên quan**: nó nói về chuyển động. Âm thanh không đọc nó, và bật nó không tắt tiếng nào.
+- Tiếng phạt không biến tấu và không to dần khi lặp: người nhạy tiếng ồn tắt bằng M mà không mất thông tin.
+
+## Trọng tâm soát
+
+- Tab ẩn giữa lượt rồi quay lại: không có loạt tiếng dồn phát cùng lúc.
+- Giữ R hoặc chơi lại giữa tiếng `fineLarge`: tiếng lượt cũ tắt hẳn, lượt mới không kêu gì ngoài `uiRestart`.
+- Khung hình giật (5 bước một khung): không tiếng nào chồng 5 lần.
+- Bấm M trước mọi phím khác: không có tiếng nào lọt ra trước khi `master` về 0.
+- Chạy quá tốc độ suốt 30 giây: tiếng phạt lặp đều, không cộng dồn âm lượng, không rò node (số nguồn đang sống trở về 0).
+
+---
+
+### Task 1: Bảng tiếng và hàm ánh xạ thuần (cỡ M: ~200 dòng code, ~300 dòng test)
+
+**Files:** tạo `src/game/audio/cues.ts`, `sound-cues.ts`, `sound-cues.spec.ts`, `sound-cues-town.spec.ts`; sửa `.oxlintrc.json`.
+
+- [ ] Test đỏ, `sound-cues.spec.ts`, mỗi `CueId` một ca phát và một ca không phát. Tên và khẳng định chính:
+  - `"ticks when the lamp lights and tocks when it goes dark"`: lái bằng `step` với `signalLeft`; số tiếng sau 70 bước là 4, xen kẽ `signalTick`, `signalTock`; ở bước phát tiếng thứ tư `car.signalTicks === SIGNAL_MIN_TICKS`.
+  - `"the fourth click is the legal moment"`: `SIGNAL_MIN_TICKS === 3 * BLINK_TICKS`.
+  - `"a new fine plays the tier of its seconds"`: `NO_SIGNAL` → `fineSmall`; `SPEEDING`, `NO_ENTRY` → `fineMedium`; `RED_LIGHT` → `fineLarge`; hai lỗi cùng bước → một tiếng, bậc cao hơn.
+  - `"cargo fines play their cause first"`: `CARGO_EMERGENCY` → `[screech {0}, fineSmall {150}]`; `CARGO_CURVE` → `[cargoShift {0}, fineMedium {150}]`.
+  - `"warns once when the speed passes the margin"`, `"says nothing while a lane is barred and the player shows no intent"`, `"a lane key toward a barred lane warns"`, `"the turn plate reaching Ngay dings once"`, `"a straight turn on route is silent"`.
+  - `"end cues"`: `crashed` → `[crash]`; `timedOut`, `voided` → `[runFailed]`; `delivered` 2 sao → `delivered`, `star1` (620 ms), `star2` (840 ms).
+  - `"a shorter penalty list plays nothing"`: `tickCues(cuối lượt, initialState(level))` là `[]`.
+  - `"every cue id is produced by some case"`: hợp các id sinh ra trong file, cộng ba id `ui*`, bằng `CUE_IDS`.
+  - `bedLevels`: đứng yên `{0, 0}`; 45 km/h `road === 0.5`; `brakeTicks` 20 khi đang chạy `brake === 0.5`; lượt đã kết thúc `{0, 0}`.
+- [ ] Test đỏ, `sound-cues-town.spec.ts`: chạy `SAMPLES` bằng `runReplay(level, replay, watch)`. `test-town-clean`: không tiếng `fine*`; không `CueId` nào phát ở hai bước liền nhau; tổng số tiếng dưới một trần đặt sau khi đo lần đầu (ước lượng: dưới 600). `test-town-reckless`: số bước có tiếng `fine*` bằng số bước khác nhau trong `end.penalties`.
+- [ ] Viết `cues.ts`, `sound-cues.ts`; thêm luật lint. `bun run test`, `typecheck`, `lint`.
+- [ ] Commit `feat(audio): map run state changes to sound cues`. **Cổng soát:** agent khác đối chiếu bảng tiếng với code và với mục 5 của thiết kế.
+
+### Task 2: Đạo diễn (cỡ S–M: ~150 dòng code, ~200 dòng test)
+
+**Files:** tạo `src/game/audio/sound-director.ts`, `sound-director.spec.ts`.
+
+- [ ] Test đỏ với đầu ra giả: `"flushes each cue id once per frame"` (5 lần `tick` cùng tiếng rồi `frame` → 1 lần `play`); `"keeps the three highest priorities"`; `"never drops the indicator click"`; `"drops a cue inside its gap"` (`overLimit` hai lần cách 100 bước → 1 lần); `"a barred lane beats the lane start"`; `"a large fine ducks the beds"` (`duck(600)`); `"plays nothing while muted and updates the beds"`; `"restart stops everything and plays only the restart cue"`; `"a pause by blur is silent, a pause by the player is not"`; `"an ended run stops the beds and plays the end cues"`; `"destroy destroys the output once"`; `"beds are sent only when they change by 0.02 or more"`.
+- [ ] Viết `sound-director.ts`. Commit `feat(audio): add the sound director`. **Cổng soát.**
+
+### Task 3: Cổng audio, lớp phát, ba tiếng mẫu, bảng nghe thử (cỡ L: ~400 dòng)
+
+**Skill:** `prototype-fast` cho bước đầu, `playwright-best-practices`.
+
+**Files:** tạo `src/game/audio/audio-gate.ts`, `audio-gate.spec.ts`, `sound-recipes.ts`, `sound-recipes.spec.ts`, `voice.ts`, `web-audio-output.ts`, `src/features/dev/sound-board.tsx`, `src/app/dev/sounds/page.tsx` (mở theo cùng điều kiện với `/dev/parity`), `e2e/sound-board.e2e.ts`; dùng lại lớp CSS của `src/styles/parity.css`.
+
+- [ ] **Kiểm trước (chưa xác minh):** trong Chromium và Firefox của Playwright, `new AudioContext()` rồi `resume()` trong `keydown` có tới `running` không. Nếu Firefox không tới, ghi lại và báo trước khi viết tiếp.
+- [ ] Test đỏ, `audio-gate.spec.ts`: `"makes no context before a gesture"`; `"one gesture makes one context and reports on once it runs"`; `"a gesture that leaves it suspended stays locked and the next one resumes"`; `"a throwing constructor reports failed and later gestures do nothing"`; `"a rejected resume reports failed"`; `"hidden suspends, shown resumes"`; `"destroy closes once and later gestures make nothing"`; `"mount, destroy, mount leaves one open context after a gesture"`.
+- [ ] Test đỏ, `sound-recipes.spec.ts`: mọi `CueId` có công thức; tổng `peak` ≤ 0,5; độ dài ≤ 1200 ms; `signalTick` ≤ 40 ms; `fineLarge` dài hơn `fineMedium` dài hơn `fineSmall`.
+- [ ] Viết ba công thức mẫu thật (`signalTick`/`signalTock`, `fineSmall`, `fineLarge`) và nền `road`; các id còn lại tạm dùng một tiếng "bíp" chung để test trên xanh.
+- [ ] `/dev/sounds`: mỗi `CueId` một dòng có nút "Nghe" và ba số đo bằng `OfflineAudioContext` (`data-peak`, `data-rms`, `data-ms`); một ô "Tín hiệu" đọc `level()` sau bus `master`; nút tắt tiếng.
+- [ ] `e2e/sound-board.e2e.ts`: `"every cue renders a signal under the ceiling"` (số dòng bằng `CUE_IDS.length`, mọi `data-peak` trong 0,02–0,5); `"muting silences the master"` (bấm "Nghe" → ô "Tín hiệu" ghi "có"; tắt tiếng, bấm lại → "không"; bật lại → "có").
+- [ ] Commit `feat(audio): add the web audio output and the sound board`. **Cổng soát, rồi dừng: chủ dự án mở `/dev/sounds`, nghe ba tiếng mẫu và nền, duyệt hướng tiếng (hoặc đổi D2).**
+
+### Task 4: Nối vào game, nút tiếng, lưu lựa chọn (cỡ M: ~200 dòng)
+
+**Skill:** `save-systems`, `game-ui-ux`, `vercel-react-best-practices`, `playwright-best-practices`, `next-dev-loop`.
+
+**Files:** sửa `src/game/create-game.ts` (`GameEvents` thêm `onSound(status: SoundStatus): void`; `Game` thêm `setMuted(muted: boolean): void`; gọi `tick` trong `advance`, `hud` và `frame` trong `draw`, `ended`, `setPaused`, `restarted`; `destroy` qua `release.beforeApp`), `src/features/play/game-stage.tsx`, `hud.tsx`, `src/styles/hud-panels.css`; tạo `src/features/play/sound-toggle.tsx`, `sound-prefs.ts`, `sound-prefs.spec.ts`, `e2e/sound.e2e.ts`; thêm dòng "M: tiếng" vào `KEYS` của `keys-legend.tsx` (test đang đếm 8 dòng: sửa thành 9).
+
+- [ ] Test đỏ, `sound-prefs.spec.ts`: `parseSoundPrefs(null)`, chuỗi rác, `{"v":2,…}` → `{ muted: false }`; `{"v":1,"muted":true}` → `{ muted: true }`.
+- [ ] Test đỏ, `e2e/sound.e2e.ts`:
+  - `"the sound control waits for a key, then says sound is on"`: trước: nút có `data-sound="locked"`; bấm `KeyQ`; sau: `data-sound="on"`, chữ "Tiếng bật".
+  - `"M mutes and unmutes and the choice survives a reload"`: `aria-pressed` false → bấm `KeyM` → true, chữ "Tiếng tắt" → tải lại → vẫn true → bấm `KeyM` → false.
+  - `"Escape alone does not unlock the sound"`: bấm `Escape` → vẫn `locked`.
+  - `"the game runs when audio cannot start"`: `addInitScript` thay `AudioContext` bằng hàm ném lỗi; bấm `KeyW`; tốc độ tăng, nút ghi "Không có tiếng", không có lỗi console.
+  - `"a run leaves no open audio context behind"`: `addInitScript` đếm context tạo và đóng; sau một lần bấm phím đếm là 1; chơi lại 3 lần vẫn 1.
+- [ ] Viết code. Trong `bun run dev` (StrictMode) dùng `next-devtools` đếm context đang mở: phải là 1.
+- [ ] `typecheck`, `lint`, `test`, `test:e2e`. Commit `feat(play): play sound cues and add the sound control`. **Cổng soát.**
+
+### Task 5: Bộ tiếng đầy đủ, nền, ép nền (cỡ M: ~150 dòng dữ liệu)
+
+**Skill:** `audio-design`, `game-feel`, `web-game-playtest`.
+
+- [ ] Viết các công thức còn lại và nền `brake` theo bảng tiếng; giá trị khởi điểm: `fineSmall` 392 → 330 Hz, `fineMedium` 392 → 311 Hz, `fineLarge` 392 → 311 → 233 Hz (200, 200, 400 ms); `bonus` 659 → 880 Hz; `turnNow` 1047 Hz 140 ms; `overLimit` 880 Hz 2 × 90 ms; `signalTick` 1200 Hz, `signalTock` 900 Hz.
+- [ ] `e2e/sound-board.e2e.ts` thêm: không hai `CueId` nào có cùng bộ ba (`data-peak`, `data-rms`, `data-ms`), tức không còn tiếng "bíp" chung.
+- [ ] Chơi một lượt đúng luật và một lượt ẩu bằng `web-game-playtest`; ghi số nguồn đang sống cuối lượt (phải 0) và thời gian khung p95 trước và sau (bản soát hình ghi 0,8 ms).
+- [ ] Commit `feat(audio): add the full sound set`. **Cổng soát, rồi chủ dự án nghe duyệt lần hai trong game.**
+
+### Task 6: Tài liệu và soát cuối (cỡ S)
+
+**Skill:** `game-docs`, `/code-review`.
+
+- [ ] `docs/game-design.md`: thêm đoạn "Âm thanh" vào mục 6 (bảng tiếng rút gọn, phím M) và dòng M vào bảng phím mục 4.
+- [ ] `CLAUDE.md`: bỏ "or sound yet", thêm `audio/` vào cấu trúc và quy tắc "âm thanh chỉ đọc `RunState`".
+- [ ] Cập nhật "Tiến độ" ở đây. Commit `docs: record the game's sound`. **Soát cuối cả nhánh.**
+
+## Rủi ro
+
+| Rủi ro | Xử lý |
+|---|---|
+| Tiếng tổng hợp nghe rẻ hoặc khó chịu; agent không nghe được | Hai cổng nghe duyệt (Task 3, Task 5); đổi nguồn chỉ đụng ba file |
+| Firefox hoặc WebKit không màn hình không đưa context sang `running` | Kiểm ở bước đầu Task 3; WebKit chỉ chạy trên CI |
+| Tiếng phạt lặp mỗi 2 giây gây bực | Đúng ý (đang phạm luật liên tục); nếu chơi thử thấy quá, giảm mức từ lần lặp thứ ba, không bỏ |
+| Tiếng "trợ lái" làm người chơi nghe thay vì nhìn | D7 im lặng; D8 chỉ báo điều đã hiện trên HUD |
+| `page.clock.install()` trong e2e ảnh hưởng đồng hồ của `AudioContext` | Chưa xác minh; các test tiếng không cài đồng hồ giả |
+| Tiếng lệch hình tới một khung (16 ms) | Chấp nhận; hình cũng cập nhật theo khung |
+
+## Ngoài phạm vi
+
+Nhạc; còi; tiếng xe khác và âm thanh theo vị trí (trái/phải); thanh âm lượng và màn cài đặt; rung màn hình, hit-stop (đụng thời gian của `sim`); điện thoại và chế độ im lặng của iOS; lồng tiếng đọc luật; đổi bất kỳ luật hay hằng số nào của `sim`.
+
+## Trước khi release
+
+- [ ] Thu một lượt đúng luật và một lượt ẩu, đo bằng `ffmpeg … -af ebur128=peak=true`: true peak ≤ −1 dBTP; ghi lại loudness tích hợp (game thưa tiếng, không nhạc, nên chưa đặt đích LUFS cứng).
+- [ ] Nghe trên loa laptop và tai nghe.
+- [ ] Nếu có bất kỳ file tiếng nào: ghi nguồn, tác giả, giấy phép, ngày tải vào `assets/sounds/SOURCES.md`, như danh sách của `game-assets-plan.md`.
+
+## Chưa xác minh
+
+- Chưa ai nghe bất kỳ công thức nào; mọi tần số, độ dài, mức là điểm khởi đầu.
+- `AudioContext` trong trình duyệt không màn hình của Playwright (Chromium, Firefox, WebKit) có tới `running` sau một phím bấm không.
+- Kích thước `@pixi/sound` và `howler` sau tree-shaking; số trong bảng là file dựng sẵn trong tarball.
+- `howler` mở khoá tiếng bằng sự kiện nào.
+- Safari có giải mã `.ogg` không (chỉ cần nếu D2 chọn file).
+- `hud-plates-plan.md` nhắc "mục 13.2 của thiết kế" cho phím H; `docs/game-design.md` hiện không có mục 13.2.
+- Luật xi nhan trễ xét `signalTicks` ở đúng bước nào so với tiếng tách thứ tư (lối rẽ dùng `signalTicks - 1` trong `sim/path.ts`): có thể lệch một bước.
+- Cỡ từng task là ước lượng.
+
+## Tiến độ (cập nhật 2027-01-01)
+
+| Task | Trạng thái | Commit |
+|---|---|---|
+| Duyệt D1–D9 | chưa làm | — |
+| 1 Bảng tiếng và hàm ánh xạ | chưa làm | — |
+| 2 Đạo diễn | chưa làm | — |
+| 3 Cổng audio, lớp phát, tiếng mẫu, bảng nghe thử | chưa làm | — |
+| 4 Nối vào game, nút tiếng, lưu lựa chọn | chưa làm | — |
+| 5 Bộ tiếng đầy đủ | chưa làm | — |
+| 6 Tài liệu, soát cuối | chưa làm | — |
