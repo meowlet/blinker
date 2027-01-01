@@ -124,7 +124,7 @@ describe("the test town", () => {
     expect(exits[0]).toBe(segmentIdOf("major-w", "backward"));
   });
 
-  it("names every vehicle a car, but the slow one a bus and the 45 km/h ones lorries", () => {
+  it("names every vehicle a car, but the slow one a bus and the 40 km/h ones lorries", () => {
     const kinds = (mkmh: number) =>
       new Set(
         town.traffic
@@ -132,10 +132,10 @@ describe("the test town", () => {
           .map((spawn) => spawn.kind),
       );
     expect(kinds(25_000)).toEqual(new Set(["bus"]));
-    expect(kinds(45_000)).toEqual(new Set(["lorry"]));
+    expect(kinds(40_000)).toEqual(new Set(["lorry"]));
     expect(town.traffic.every((spawn) => spawn.kind !== undefined)).toBe(true);
     const others = town.traffic.filter(
-      (spawn) => spawn.mkmh !== 25_000 && spawn.mkmh !== 45_000,
+      (spawn) => spawn.mkmh !== 25_000 && spawn.mkmh !== 40_000,
     );
     expect(new Set(others.map((spawn) => spawn.kind))).toEqual(
       new Set(["car"]),

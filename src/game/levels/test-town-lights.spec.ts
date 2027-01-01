@@ -36,6 +36,7 @@ function judged(level: Level, habits: Habits) {
   const flight = fly(level, (state) => pilot(level, state, habits));
   expect(flight.end.status).toBe("delivered");
   return {
+    ticks: flight.end.tick,
     ms: scoreRun(level, flight.end).totalMs,
     codes: [...new Set(flight.log.map((line) => line.split(" ")[1] ?? ""))],
   };
@@ -46,6 +47,7 @@ describe(
   { timeout: 240_000 },
   () => {
     const fined = { busy: 0, empty: 0 };
+    const lawful: number[] = [];
 
     it.each(PARTS)(
       "never lets a driver gain by running it, and never fines one who keeps the rules: part %i",
@@ -57,6 +59,7 @@ describe(
           for (const world of ["busy", "empty"] as const) {
             const kept = judged(worlds[world], LAWFUL);
             const run = judged(worlds[world], RUNNER);
+            if (world === "busy") lawful.push(kept.ticks);
             expect(kept.codes).toEqual([]);
             expect(
               run.codes.filter((code) => !LIGHT_FINES.includes(code)),
@@ -68,6 +71,13 @@ describe(
         }
       },
     );
+
+    it("changes the time of a driver who keeps the rules by less than 8 seconds", () => {
+      expect(lawful).toHaveLength(Math.ceil(CYCLE / seconds(STEP_S)));
+      expect(Math.max(...lawful) - Math.min(...lawful)).toBeLessThan(
+        seconds(8),
+      );
+    });
 
     it("fines the runner at 10 or more of those starts with traffic and 12 or more without", () => {
       expect(fined.busy).toBeGreaterThanOrEqual(10);

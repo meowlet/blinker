@@ -23,12 +23,15 @@ const FEWEST_AT_ONCE = 25;
 const BUSY_FROM = seconds(60);
 const PLANNED = {
   0: 32,
-  3: 37,
+  1: 2,
+  3: 34,
+  4: 1,
   5: 2,
   9: 13,
-  13: 70,
+  13: 66,
   15: 16,
-  21: 52,
+  17: 18,
+  21: 41,
   25: 24,
   29: 19,
 };
@@ -89,6 +92,28 @@ describe("the traffic of the test town, left alone for twice the par time", () =
       sent.set(spawn.segmentId, (sent.get(spawn.segmentId) ?? 0) + 1);
     expect(Object.fromEntries(sent)).toEqual(PLANNED);
   });
+
+  it("stays under the same 55 vehicles with its flows up to 10 seconds early or late", () => {
+    const peaks = Array.from({ length: 11 }, (_, n) => {
+      const ticks = seconds(2 * n - 10);
+      const shifted = {
+        ...town,
+        traffic: town.traffic.map((spawn) =>
+          spawn.tick === 0
+            ? spawn
+            : { ...spawn, tick: Math.max(1, spawn.tick + ticks) },
+        ),
+      };
+      let run = initialState(shifted);
+      let peak = 0;
+      while (run.tick < END) {
+        run = step(shifted, run, []);
+        peak = Math.max(peak, run.npcs.length);
+      }
+      return peak;
+    });
+    expect(Math.max(...peaks)).toBeLessThanOrEqual(MOST_AT_ONCE);
+  }, 180_000);
 
   it("never has a vehicle brake harder than a full brake", () => {
     expect(hardest).toBeLessThanOrEqual(BRAKE_MAX);

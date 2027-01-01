@@ -1,5 +1,11 @@
-import type { Ahead } from "./exits";
-import { boxTaken, crossedByCommitted, mustYield } from "./gates";
+import { connectorAhead, type Ahead } from "./exits";
+import {
+  boxTaken,
+  crossedByCommitted,
+  mustYield,
+  standsFirst,
+  type Others,
+} from "./gates";
 import { segmentOf, type Level } from "./level";
 import { lightAt } from "./lights";
 import type { Side } from "./rules";
@@ -92,6 +98,19 @@ export function onYellowTooClose(
   return { eta, stops: red && stopsWithin(level, car.speed, toLine - MARGIN) };
 }
 
+function headedAcross(level: Level, state: RunState, ahead: Ahead): Others {
+  const { junction, connector } = ahead;
+  return state.npcs.map((npc) => {
+    const { place } = npc;
+    if (place.kind !== "segment") return npc;
+    if (level.segments[place.id]?.to !== junction.id) return npc;
+    const exit = level.traffic[npc.spawn]?.exits[npc.exitIndex] ?? null;
+    const theirs = connectorAhead(level, place.id, place.lane, exit);
+    if (!theirs) return npc;
+    return connector.conflicts.includes(theirs.connector.id) ? npc : undefined;
+  });
+}
+
 export function shut(
   level: Level,
   state: RunState,
@@ -113,13 +132,28 @@ export function shut(
   if (habits.signals && side !== null && !shown) return true;
   const open = connector.yieldTo.filter((id) => {
     const from = junction.connectors[id]?.from;
-    return from !== undefined && lightAt(junction, from, tick) !== "red";
+    if (from === undefined) return false;
+    return [tick, tick + eta].some(
+      (at) => lightAt(junction, from, at) !== "red",
+    );
   });
   const giving = { ...connector, yieldTo: open };
   const gap = YIELD_GAP_TICKS + eta + GAP_SPARE_TICKS;
+  const across = headedAcross(level, state, ahead);
+  const launching =
+    !heeded && standsFirst(level, junction, connector, npcs, -1, tick + eta);
+  const inside = npcs.some(
+    ({ place }) =>
+      place.kind === "connector" &&
+      place.junctionId === junction.id &&
+      connector.yieldTo.includes(place.id),
+  );
   return (
     boxTaken(level, junction, connector, npcs, -1) ||
-    crossedByCommitted(level, junction, connector, npcs, -1, BRAKE_MAX) ||
-    (!habits.noYield && mustYield(level, junction, giving, npcs, -1, gap))
+    crossedByCommitted(level, junction, connector, across, -1, BRAKE_MAX) ||
+    (!habits.noYield &&
+      (inside ||
+        launching ||
+        mustYield(level, junction, giving, npcs, -1, gap)))
   );
 }
