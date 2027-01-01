@@ -1,7 +1,8 @@
-import type { Connector, Level, Segment } from "@/game/sim/level";
+import type { Level, Segment } from "@/game/sim/level";
 import type { Car } from "@/game/sim/run-state";
 import { POS_PER_METRE } from "@/game/sim/units";
 
+import { aroundRing, linkBetween, noteEntry } from "./next-turn-ring";
 import { routeBack } from "./route-back";
 
 export const HINT_FROM_M = 150;
@@ -41,18 +42,6 @@ type Spot = {
   choosing: boolean;
 };
 
-function linkBetween(
-  level: Level,
-  from: Segment,
-  toId: number,
-): Connector | null {
-  const links =
-    level.junctions[from.to]?.connectors.filter(
-      (c) => c.from === from.id && c.to === toId,
-    ) ?? [];
-  return links.find((c) => c.legal) ?? links[0] ?? null;
-}
-
 function exitsOf(level: Level, segment: Segment): readonly number[] {
   const entry = level.junctions[segment.to]?.exits.find(
     (e) => e.from === segment.id,
@@ -83,12 +72,6 @@ function pressFor(
   return chosen < want ? "right" : "left";
 }
 
-function opensExit(level: Level, ring: Segment): boolean {
-  return (level.junctions[ring.to]?.connectors ?? []).some(
-    (c) => c.from === ring.id && level.segments[c.to]?.ring === false,
-  );
-}
-
 function spotOf(
   level: Level,
   guide: readonly number[],
@@ -109,38 +92,12 @@ function spotOf(
   return path ? { path, at: 0, left, rejoin: true, choosing } : null;
 }
 
-function aroundRing(
-  level: Level,
-  path: readonly number[],
-  n: number,
-): { exit: number; around: number; last: boolean } | null {
-  const ringAt = (k: number) => level.segments[path[k] ?? -1]?.ring === true;
-  let first = ringAt(n) ? n : n + 1;
-  while (first > 0 && ringAt(first - 1)) first -= 1;
-  let leave = ringAt(n) ? n : n + 1;
-  while (ringAt(leave + 1)) leave += 1;
-  if (!ringAt(leave) || leave + 1 >= path.length) return null;
-  let exit = 0;
-  for (let k = first; k <= leave; k++) {
-    const ring = level.segments[path[k] ?? -1];
-    if (ring && opensExit(level, ring)) exit += 1;
-  }
-  let around = 0;
-  for (let k = n; k < leave; k++) {
-    const from = level.segments[path[k] ?? -1];
-    const onto = level.segments[path[k + 1] ?? -1];
-    const link = from && onto ? linkBetween(level, from, onto.id) : null;
-    if (!onto || !link) return null;
-    around += link.length + onto.length;
-  }
-  return { exit, around, last: leave === n };
-}
-
 export function nextTurn(
   level: Level,
   guide: readonly number[],
   driver: Driver,
 ): NextTurn | null {
+  noteEntry(level, driver.place);
   const spot = spotOf(level, guide, driver);
   if (!spot) return null;
   const { path, rejoin } = spot;
@@ -221,6 +178,7 @@ export function sameTurnHint(a: TurnHint | null, b: TurnHint | null): boolean {
     a.exit === b.exit &&
     a.ordinal === b.ordinal &&
     a.metres === b.metres &&
+    a.onRoute === b.onRoute &&
     a.press === b.press &&
     a.rejoin === b.rejoin
   );
