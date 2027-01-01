@@ -18,6 +18,7 @@ const town = loadLevel("test-town");
 const UNDER_KMH = [0, 12, 25];
 const SAMPLE_TICKS = 4;
 const WATCH_TICKS = seconds(5);
+const SOON_TICKS = seconds(1);
 const SIDES: Side[] = ["left", "right"];
 
 function shifted(bySeconds: number): Level {
@@ -86,9 +87,21 @@ function hitFromBehind(
   return faster ? `tick ${from.tick} to the ${side}, hit at ${now.tick}` : null;
 }
 
-function unwarnedHits(bySeconds: number, underKmh: number) {
+function crashSoon(level: Level, from: RunState, side: Side): string | null {
+  let now = changeLane(level, from, side);
+  if (now.car.laneChange === null) return null;
+  for (let n = 0; n < SOON_TICKS && now.status === "running"; n++)
+    now = step(level, now, []);
+  if (now.status !== "crashed") return null;
+  return `tick ${from.tick} to the ${side}, crashed at ${now.tick}`;
+}
+
+type Fork = (level: Level, from: RunState, side: Side) => string | null;
+
+function unwarnedHits(bySeconds: number, underKmh: number, anyCrash = false) {
   const level = shifted(bySeconds);
   const habits = { ...LAWFUL, overKmh: -underKmh };
+  const fork: Fork = anyCrash ? crashSoon : hitFromBehind;
   const hits: string[] = [];
   let tried = 0;
   let warned = LANES_CLEAR;
@@ -103,11 +116,14 @@ function unwarnedHits(bySeconds: number, underKmh: number) {
       car.speed > 0
     ) {
       const near = around(level, state);
-      if (near.some((npc) => npc.speed > car.speed))
+      const worth = anyCrash
+        ? near.length > 0
+        : near.some((npc) => npc.speed > car.speed);
+      if (worth)
         for (const side of SIDES) {
           if (warned[side] || !mayChange(level, state, side)) continue;
           tried += 1;
-          const hit = hitFromBehind(level, { ...state, npcs: near }, side);
+          const hit = fork(level, { ...state, npcs: near }, side);
           if (hit !== null) hits.push(hit);
         }
     }
@@ -122,6 +138,16 @@ export function describeLaneForks(bySeconds: number): void {
       "is never run into from behind at %i km/h under the limits",
       (underKmh) => {
         const { hits, tried } = unwarnedHits(bySeconds, underKmh);
+        expect(tried).toBeGreaterThan(0);
+        expect(hits).toEqual([]);
+      },
+      120_000,
+    );
+
+    it.each(UNDER_KMH)(
+      "does not crash into anything within a second at %i km/h under the limits",
+      (underKmh) => {
+        const { hits, tried } = unwarnedHits(bySeconds, underKmh, true);
         expect(tried).toBeGreaterThan(0);
         expect(hits).toEqual([]);
       },
