@@ -54,6 +54,30 @@ describe("off the route", () => {
     );
   });
 
+  it("keeps two levels apart when they share road ids and one route array", () => {
+    const shut = {
+      ...level,
+      junctions: level.junctions.map((junction) => ({
+        ...junction,
+        connectors: junction.connectors.map((c) =>
+          c.from === deadEnd.from && c.to === deadEnd.to
+            ? { ...c, legal: false }
+            : c,
+        ),
+      })),
+    };
+    const way = [right.to, deadEnd.to, left.to];
+    const shared = [...guide];
+    expect(routeBack(shut, shared, right.to)).toBeNull();
+    expect(routeBack(level, shared, right.to)).toEqual(way);
+    expect(routeBack(shut, shared, right.to)).toBeNull();
+
+    const again = [...guide];
+    expect(routeBack(level, again, right.to)).toEqual(way);
+    expect(routeBack(shut, again, right.to)).toBeNull();
+    expect(routeBack(level, again, right.to)).toEqual(way);
+  });
+
   it("has no way back from a road that leads nowhere", () => {
     const cut = {
       ...level,
