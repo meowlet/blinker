@@ -164,7 +164,8 @@ describe("sceneryPlaces", () => {
   it("keeps clear of signs, light posts and the goal marker", () => {
     const goal = goalSpot(town);
     const posts = [...signSpots(town), ...lightSpots(town)];
-    if (goal) posts.push({ ...goal, kind: "limit", mkmh: 0, segmentId: 0 });
+    if (goal)
+      posts.push({ ...goal, kind: "limit", mkmh: 0, segmentId: 0, atM: 0 });
     expect(posts.length).toBeGreaterThan(10);
     for (const place of places)
       for (const post of posts)
