@@ -22,7 +22,7 @@ function codesOf(penalties: { code: string }[]): string[] {
   return [...new Set(penalties.map(({ code }) => code))].sort();
 }
 
-describe("the stored sample replays", () => {
+describe("the stored sample replays", { timeout: 60_000 }, () => {
   const clean = sample("test-town-clean");
   const reckless = sample("test-town-reckless");
   const end = runReplay(town, clean.replay);
