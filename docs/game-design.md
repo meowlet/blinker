@@ -163,63 +163,15 @@ Ghi sau khi canh lại giờ xe của thị trấn thử (2026-12-31), **số c�
 Ghi sau khi rút ngắn thị trấn thử (2027-01-01, kết quả chạy máy, chờ chủ dự án duyệt). Các số 360 giây, 333,25 giây và "giây 12 tới 21" ở trên là của bản đồ cũ.
 
 - Tuyến còn khoảng **1,2 km** (trước 3,1 km). Giới hạn: đại lộ 60, quốc lộ 80, đường giao hàng 60 km/h; các đường khác giữ nguyên.
-- Đường vắng: lượt đúng luật do máy lái mất **126,7 giây**, không lỗi. Có xe khác: **152,5 giây**, không lỗi, ba sao (152,4 giây trước khi nới mức hút tốc độ lên 4 km/h).
-- Hạn giao **190 giây** = lượt đúng luật có xe (152,4) + chu kỳ đèn dài nhất (26) + 10, làm tròn lên bội số của 10.
-- Đèn ở trạm 4: xanh 6 giây, vàng 3,5 giây. Đèn ở trạm 10: xanh 3 giây, vàng 3,5 giây, chu kỳ 26 giây. Vàng dài 3,5 giây vì lối vào 60 km/h cần 186 tick để dừng kịp.
-- Vạch đi bộ ở trạm 1 cách đầu đường 75 m; lượt đúng luật đứng chờ người đi bộ ở đó khoảng 2,6 giây.
-- Ở trạm 10 mỗi pha xanh chỉ kịp cho một hoặc hai xe qua. Vì thế lịch xe hiện **không còn xe cắt ngang đúng lúc người chơi tới trạm 9**: nếu có, lượt đúng luật lỡ thêm một chu kỳ (178,4 giây). Tình huống nhường ở trạm 9 chờ lịch xe mới.
-
-## 12. Ghi chú về bản thử
-
-`prototype/index.html` là một file duy nhất, mở bằng trình duyệt là chạy. **File này chưa có trong repo** (2026-12-31): cần chép vào `prototype/` trước Bước 1. Có chế độ **Xem mẫu** và **Tự lái**.
-
-- Các số đang dùng: giới hạn 50 rồi 40 km/h, vạch dừng cách tâm giao lộ 12 m, vạch liền bắt đầu cách tâm 50 m, làn rộng 3,5 m.
-- Đèn hướng người chơi: xanh tới giây 8, vàng tới 11, đỏ tới 22, sau đó xanh. Chu kỳ 40 giây.
-- Lượt mẫu: 37,5 giây, không lỗi. Đã thử tự động trên Chrome.
-- Va chạm tính gần đúng bằng các hình tròn.
-- Còi chỉ phát tiếng, chưa ảnh hưởng tới xe khác.
-- Dùng để tham khảo hành vi và con số. Không chép nguyên vào repo.
-
-## 13. Cập nhật sau buổi brainstorm 2026-12-31
-
-Mục này **thay cho** các chỗ khác nhau ở mục 4, 5 và 12. Dòng ghi "đề xuất" là ý của Claude, chưa được duyệt riêng.
-
-### 13.1. Bối cảnh và điểm
-
-- Game là **giao hàng**: nhận hàng ở kho, lái tới điểm giao, tấp lề để giao.
-- Không dựng từ bản thử `prototype/index.html`. Các con số ở mục 12 chỉ còn là tham khảo.
-- Điểm leaderboard vẫn là một con số tính bằng giây, thấp hơn là tốt hơn (đề xuất):
-
-| Yếu tố | Tính |
-|---|---|
-| Thời gian giao | Số bước từ lúc xuất phát tới lúc dừng ở điểm giao, đổi ra giây |
-| Vi phạm luật | Cộng giây phạt theo bảng mục 5 |
-| Hàng bị xô | Cộng giây phạt khi vào cua nhanh hơn tốc độ an toàn (+5) hoặc dùng phanh khẩn cấp (+3). Thay cho lỗi "vào cua quá nhanh (trên 38 km/h)" |
-| Xi nhan đủ ở vòng xuyến | Trừ 2 giây mỗi lần (vào, ra) |
-| Va chạm, đi ngược chiều | Hủy đơn |
-
-- Nhường người đi bộ là luật, nên không nhường thì phạt (+10), không phải thưởng.
-- Sao (đề xuất): 1 sao là giao tới nơi; 2 sao là kịp hạn giao; 3 sao là kịp hạn và không có giây phạt nào.
-- Tiền không vào điểm. Màn kết quả có thể ghi mức phạt ngoài đời của từng lỗi, sau khi tra văn bản.
-
-### 13.2. Điều khiển (đề xuất)
-
-| Thay đổi | Lý do |
-|---|---|
-| Phanh khẩn cấp là phím **Space**, bỏ "nhấn nhanh S 2 lần" | Nhấp S hai lần để giảm nhẹ tốc độ sẽ bị hiểu nhầm thành phanh gấp |
-| Còi chuyển sang **H**, chưa làm trong core | Còi chưa ảnh hưởng gì tới xe khác |
-| Xi nhan **tự tắt sau khi chuyển làn xong**, giống sau khi rẽ | Quên tắt là việc vặt, không dạy điều luật nào |
-| Vòng xuyến không có phím riêng | Vòng xuyến là một vòng đường có các nút nhỏ; → là "ra ở nút kế tiếp", D là sang làn ngoài, như mọi nơi khác |
-
-Chỗ thiết kế cũ chưa nói, nay chốt (đề xuất):
-
-- Lối ra bên trái hướng đi thẳng và quay đầu cần xi nhan trái; bên phải cần xi nhan phải; đi thẳng không xi nhan.
-- Lối ra đổi được cho tới khi xe qua vạch dừng.
-- Xe **không tự phanh** khi gặp xe chậm phía trước. Giữ khoảng cách là việc của người chơi.
-- Không bắt đầu chuyển làn được nếu đoạn đường còn lại không đủ cho 1 giây (thời gian chuyển làn) ở tốc độ hiện tại.
-- Tay trái lái xe (W, S, A, D, Q, E, Space), tay phải chọn đường (←, →).
-
-Giữ nguyên, chờ chơi thử: A/D tách khỏi ← →, thả W thì chạy đều. Thời gian sang làn đã rút từ 1,5 còn 1 giây (2027-01-01).
+- Các dòng dưới đây là số đo sau khi thêm dòng xe liên tục (2027-01-01, `SIM_VERSION` 12, chờ chủ dự án duyệt); chúng thay các số 126,7 / 152,5 giây của bản trước.
+- Đường vắng: lượt đúng luật do máy lái mất **128,87 giây**, không lỗi. Có xe khác: **151,55 giây**, không lỗi, ba sao.
+- Hạn giao **190 giây** = lượt đúng luật có xe (151,55) + chu kỳ đèn dài nhất (26,5) + 10, làm tròn lên bội số của 10.
+- Đèn ở trạm 4: xanh 6 giây, vàng 3,5 giây, chu kỳ 19 giây. Đèn ở trạm 10: ba nhóm, đường ưu tiên xanh 10 giây, hai nhóm còn lại xanh 3 giây, vàng 3,5 giây, chu kỳ 26,5 giây. Vàng dài 3,5 giây vì lối vào 60 km/h cần 186 tick để dừng kịp.
+- Vạch đi bộ ở trạm 1 cách đầu đường 122 m; xe xuất phát ở mét 62. Lượt đúng luật đứng chờ người đi bộ ở đó khoảng 4 giây.
+- Dòng xe: bảy nguồn ở đầu các đường cụt, mỗi nguồn 10 tới 30 giây một xe (lệch ngẫu nhiên theo hạt giống ±2 giây), tới giây 380; cùng lúc không quá 30 xe (đo được 28). Xe khác chạy đúng giới hạn, đúng tốc độ an toàn của khúc cua và lối rẽ, và không nhường xe đang đứng chờ đèn đỏ.
+- Tốc độ an toàn của mọi khúc cua trên đường bằng giới hạn có biển: vòng xuyến 30 km/h, khúc cua ở trạm 8 là 30 km/h. Trên quốc lộ, vùng 30 km/h bắt đầu ở mét 72 (84 m trước trạm 8; cần ít nhất 83,5 m = 39 m phanh từ 80 xuống 30 + 2 giây chạy). Bản đồ nào có khúc cua an toàn thấp hơn giới hạn thì bị từ chối.
+- Quốc lộ là vạch liền suốt tuyến: không còn tình huống vượt xe tải bằng làn ngược chiều (xe ngược chiều tới liên tục, đoạn đường chỉ 156 m). Tình huống vượt xe chậm nằm ở đại lộ, với xe buýt 25 km/h.
+- Lượt đúng luật gặp: người đi bộ ở trạm 1, xe buýt ở đại lộ (đổi làn để vượt), xe đi trước trên đoạn nhập làn, nhường xe trong vòng xuyến khoảng 2,5 giây, xe ngược chiều trên quốc lộ, nhường xe trên đường ưu tiên ở trạm 9 khoảng 2 giây, đèn đỏ ở trạm 10 khoảng 2,4 giây. Không nhường ở vòng xuyến thì bị `NO_YIELD`.
 
 ### 13.3. Thị trấn thử
 
@@ -233,8 +185,8 @@ Một bản đồ để dựng và kiểm core gameplay: vòng khép kín khoả
 | 4 | Ngã tư đèn, mũi tên làn, vạch liền; phải rẽ trái | Vào đúng làn sớm, dừng đèn | Sai làn, đè vạch liền, đèn vàng, đèn đỏ |
 | 5 | Hai làn nhập còn một | Nhập làn trước khi hết | Bị dừng cuối làn |
 | 6 | Vòng xuyến 2 làn, 4 lối; ra lối thứ ba | Nhường xe trong vòng, đổi làn, ra đúng lối | Lỡ lối, không nhường |
-| 7 | Quốc lộ 1 làn mỗi chiều, 80 km/h, xe tải chậm, vạch đứt rồi vạch liền | Vượt bằng làn ngược chiều | Vượt ở vạch liền, va xe ngược chiều |
-| 8 | Khúc cua có biển giảm tốc | Giảm tốc trước cua | Hàng xô |
+| 7 | Quốc lộ 1 làn mỗi chiều, 80 km/h, vạch liền suốt tuyến, xe ngược chiều (2027-01-01: bỏ xe tải chậm và đoạn vạch đứt) | Giữ làn, giảm xuống 30 km/h trước khúc cua | Vượt ở vạch liền, va xe ngược chiều |
+| 8 | Khúc cua 30 km/h, vùng giới hạn bắt đầu 84 m trước cua | Giảm tốc trước cua | Quá tốc độ, hàng xô |
 | 9 | Ngã ba không đèn, biển nhường đường | Nhường xe trên đường ưu tiên | Không nhường |
 | 10 | Ngã năm có đèn | Chọn đúng một trong bốn lối ra | Xi nhan một bên, đi bên kia |
 | 11 | Đường có dải phân cách, 60 km/h, điểm giao bên kia; đoạn đầu cấm dừng đỗ | Quay đầu, tấp lề đúng chỗ | Dừng đỗ sai |

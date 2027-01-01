@@ -167,7 +167,7 @@ export function flowSpawns(flow: Flow): Spawn[];
 | 1 | xong, đã soát | `a368552` |
 | 2 | xong, đã soát và sửa | `d5b6fa4`, `7bd8cf5`, `b85275a`, `e788bd4`, `82c7049` |
 | 3 | xong, đang soát | `c63e6e5`, `3696571`, `4882214`, `2fb4ce2`, `a03e2a1` |
-| 4 | đang làm | |
+| 4 | xong, chờ soát | `5f5cae9`, `739c5c9`, `33b9190`, `b2cee7d`, `9d10855`, `fb86ec5`, `6194f67` |
 | 5–6 | chưa bắt đầu | |
 
 Q1–Q9 đã được duyệt như đề xuất (2027-01-01).
@@ -215,3 +215,46 @@ Tự quyết, chờ chủ dự án duyệt:
 - Khúc cua trên đường (không tính lối rẽ trong nút): con số bị phạt phải là giới hạn có biển, vùng giới hạn bắt đầu trước khúc cua; thêm kiểm tra bản đồ.
 
 Luật về tốc độ: Thông tư 38/2024/TT-BGTVT điều 6 đã đối chiếu trên hai nguồn (luatvietnam.vn, hoatieu.vn); TT 09/2025/TT-BXD chỉ sửa điều 10; văn bản hợp nhất 74/2026/VBHN-TT-BXD giữ nguyên con số. Chưa xác nhận: dự thảo sửa đổi lấy ý kiến tháng 11/2026 đã ban hành chưa; chưa đọc được bản PDF chính thức.
+
+### Sau Task 4 (2027-01-01, `SIM_VERSION` 12)
+
+Số đo, giây, thời gian chạy / tổng điểm:
+
+| Cách lái | Có xe | Đường trống |
+|---|---|---|
+| Đúng luật | 151,55 / 147,55 (3 sao) | 128,87 / 124,87 |
+| Phạm mọi luật | 134,42 / 211,42 | 117,68 / 224,68 |
+| Vượt đèn | 141,13 / 167,13 | 126,30 / 152,30 |
+| Không xi nhan | 151,55 / 178,55 | 128,87 / 155,87 |
+| Quá 10 km/h | 151,55 / 167,55 | 124,32 / 145,32 |
+| Quá 20 km/h | 151,55 / 167,55 | 122,43 / 138,43 |
+| Vượt đèn, quá 30 km/h | 134,40 / 180,40 | 116,60 / 192,60 |
+| Không nhường đường | 151,55 / 157,55 (`NO_YIELD`) | — |
+
+Nhiều nhất 28 xe cùng lúc (trần 30), 183 xe trong lịch; `step` trung bình 0,05 ms cho cả lượt đúng luật. 200 biến thể lượt đúng luật (xuất phát trễ 0–10 s, chạy chậm hơn 5–10 km/h, phanh sớm) đều giao hàng, không va chạm, không lỗi.
+
+| Nguồn xe | Chu kỳ | Tốc độ | Lộ trình |
+|---|---|---|---|
+| Kho (cùng chiều người chơi) | 12 s | 50 km/h | ra đại lộ, đi thẳng hoặc rẽ ở N4 |
+| Đường cấm (chiều ra) | 12 s | theo giới hạn | đại lộ, vào đoạn nhập làn hoặc rẽ ở N4 |
+| Nhánh nam N4 | 30 s | theo giới hạn | rẽ vào đoạn nhập làn, vòng xuyến |
+| Nhánh đông vòng xuyến | 14 s | theo giới hạn | vòng xuyến, quốc lộ, khúc cua, N9, N10 |
+| Nhánh bắc vòng xuyến | 18 s | theo giới hạn | vòng xuyến, ngược chiều trên đoạn nhập làn |
+| Đường ưu tiên phía đông N9 | 10 s | theo giới hạn | qua N9 tới N10, hoặc rẽ vào khúc cua rồi ngược chiều quốc lộ |
+| Nhánh tây N10 | 20 s | theo giới hạn | qua N10, đường giao hàng hoặc đường ưu tiên |
+
+Đặt sẵn lúc 0 s: hai xe chiều ngược trên đại lộ và xe buýt 25 km/h trên đường kho, mét 94 (trong tầm nhìn lúc xuất phát, không tính là hiện ra đột ngột).
+
+Tự quyết trong Task 4, chờ chủ dự án duyệt:
+
+- Xe khác chạy đúng giới hạn, đúng tốc độ an toàn của khúc cua và lối rẽ; không nhường lối vào đang đỏ đèn.
+- Tốc độ an toàn vòng xuyến = giới hạn = 30 km/h (trước: an toàn 25, không biển). Khúc cua 30 km/h, vùng 30 trên quốc lộ từ mét 72.
+- Quốc lộ vạch liền suốt tuyến; bỏ tình huống vượt xe tải.
+- Làn còn lại của đoạn nhập làn vào làn ngoài của vòng xuyến.
+- Tùy chọn mới của bộ dựng màn: `limitZonesM`, `lightSeconds.greenFor`, `lightSeconds.startS`.
+- N10: ba nhóm đèn, chu kỳ 26,5 s; N4 bắt đầu ở giây 16, N10 ở giây 19.
+- Máy lái thử nhường đúng khoảng luật phạt (2 s + thời gian tới vạch + 1 s) thay vì cố định 6 s; với 6 s, một lượt không nhường và không bị phạt nhanh hơn lượt "đúng luật" 20 s.
+- Dòng xe dừng ở giây 380 (hai lần hạn giao).
+- Xuất phát ở mét 62, vạch đi bộ ở mét 122, đường ưu tiên về N10 60 km/h.
+
+Chưa đạt: Q8 (cùng chiều 8–12 s, ngược chiều 6–10 s) không đạt trên mọi đoạn vì trần 30 xe. Quốc lộ chỉ 25 % thời gian có xe trong 50 m; đoạn quay đầu về điểm giao (15 s cuối) không có xe. Không có cảnh xếp hàng sau xe khác ở đèn đỏ trong lượt chuẩn. Vượt xe buýt ra khỏi đại lộ sớm hơn khoảng 10 s nhưng đèn N10 lấy lại gần hết (tổng thời gian chỉ lệch 0,03 s). Trạm 5 (làn kết thúc) lượt đúng luật không đi vào. Xe bị phạt `BAD_STOP` lặp lại mỗi lần dừng hẳn rồi nhích trong vùng cấm dừng.
