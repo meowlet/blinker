@@ -167,8 +167,8 @@ export function flowSpawns(flow: Flow): Spawn[];
 | 1 | xong, đã soát | `a368552` |
 | 2 | xong, đã soát và sửa | `d5b6fa4`, `7bd8cf5`, `b85275a`, `e788bd4`, `82c7049` |
 | 3 | xong, đã soát và sửa (các lỗi sửa trong Task 4) | `c63e6e5`, `3696571`, `4882214`, `2fb4ce2`, `a03e2a1` |
-| 4 | xong, đang soát | `5f5cae9`, `739c5c9`, `33b9190`, `b2cee7d`, `9d10855`, `fb86ec5`, `6194f67` |
-| 5 | xong, đang soát. Minimap lên góc trên trái, gợi ý rẽ thành biển xanh trên biển tốc độ (góc dưới trái đã có thông báo phạt) | `9d484e3`, `d6ba004`, `1b720d5`, `e7e8077`, `91c8be1`, `f01a128`, `1b61b04` |
+| 4 | xong, đã soát và sửa (xem các mục soát bên dưới) | `5f5cae9`, `739c5c9`, `33b9190`, `b2cee7d`, `9d10855`, `fb86ec5`, `6194f67` |
+| 5 | xong, đã soát và sửa (xem các mục soát bên dưới). Minimap lên góc trên trái, gợi ý rẽ thành biển xanh trên biển tốc độ (góc dưới trái đã có thông báo phạt) | `9d484e3`, `d6ba004`, `1b720d5`, `e7e8077`, `91c8be1`, `f01a128`, `1b61b04` |
 | — | Bỏ đường dẫn xanh và mũi tên mờ của lối không chọn, theo yêu cầu chủ dự án | `9a89e08` |
 | 6 | chưa bắt đầu | |
 
@@ -394,3 +394,18 @@ Phải sửa:
 Thời gian chạy test: 153–160 s, mười file chiếm 86%; bốn test lặp y nguyên lượt khác (+40, +50, đường nhanh +50, +90).
 
 Tự quyết, chờ duyệt: luật nhường bỏ qua xe đang trong tầm xi nhan mà lối đã chọn không cắt đường người chơi (đổi luật, tăng `SIM_VERSION`); `SIGNAL_AHEAD_M` dùng chung cho luật và phần vẽ; dời pha N4 +2,5 s để lượt đúng luật thật sự chờ đỏ.
+
+### Sửa sau lần soát người lái mẫu (2027-01-01, `SIM_VERSION` 20)
+
+Commit: `5dbdf39`, `acb0ae1`, `e9727d6`, `094d8e9`, `41d15a6`, `d835fe2`. Tự chạy lại tại `d835fe2`: typecheck, lint, prettier sạch; 159 file, 1627 test; e2e 32.
+
+- Luật nhường theo xi nhan: xe trong 30 m trước vạch của nó mà lối đã chọn không nằm trong `yieldTo` thì không phải nhường; ngoài 30 m, ở lại vòng xuyến hoặc đã trong nút thì vẫn phạt. `SIGNAL_AHEAD_M` ở `sim/tuning.ts`, phần vẽ dùng chung. Người lái tin xi nhan: 0 `NO_YIELD` trên 189 ô (luật cũ 37). Mọi xe vào nút đều đi đúng lối nó đã xi nhan (hơn 200 lượt vào).
+- Người lái mẫu chỉ tin lối ra của xe khác trong 30 m và sau 30 bước; thời gian đúng luật gần như không đổi (+1 bước).
+- N4 `startS` 2,5: lượt đúng luật 130,45 s (điểm 126,45) và thật sự chờ đỏ; replay vượt đỏ qua vạch 1,62 s trước khi xanh, điểm 152,4; `build-replays` báo lỗi nếu dư dưới 1,5 s. Mốc giao vẫn 170 s.
+- Để đứng yên lúc đầu vẫn mất thời gian, người đi bộ qua mỗi 20 s (trước 30). Đứng 5 s và 10 s mất 12,8 s; 15–30 s mất 30,6 s. Bám đuôi thay vì vượt: +12,9 s. 500 lượt lái ẩu đúng luật sạch, 139,2–161,6 s.
+- Test "không nhường": bỏ lệnh thoát sớm, mọi mục phải có phạt; ba mục "quá 4 km/h, không nhường" chạy trên độ dời chật và phải có `NO_YIELD`. Không nhường trên 21 độ dời: bị phạt ở 4 (chậm hơn 24,4–25,8 s), không phạt ở 17 vì khoảng trống nó nhận vẫn hợp lệ, nhanh hơn tới 6,2 s.
+- Bỏ bốn test lặp; lint cấm import `testing*` ngoài file test; thời gian chạy test 155 → 149 s (file chậm nhất `lane-clear-town-slower.spec.ts`, 149 s).
+
+Còn yếu: không nhường không bị phạt ở 17 trong 21 độ dời (hợp lệ theo luật hiện tại); đứng 5 s mất nhiều hơn chính quãng đứng vì gặp tốp người đi bộ kế; cổng nhường của người lái mẫu vẫn theo làn nên nó chờ cả xe mà luật mới cho qua.
+
+Task 6 (soát cuối, tài liệu): năm lượt soát ở trên thay cho bước soát cuối; `game-design.md` đã cập nhật ở `cd82129`, `4d9b43d`, `d835fe2`. Việc còn lại thuộc `npc-lane-change-plan.md` (chờ duyệt).
