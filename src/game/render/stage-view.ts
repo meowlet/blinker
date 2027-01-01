@@ -77,7 +77,12 @@ export function createStageView(
       world.drawLights(state.tick);
       walkers.draw(state.tick);
       guide.draw(state.car, camera.rotation, camera.pixelsPerMetre);
-      minimap.draw(pose);
+      minimap.draw({
+        pose,
+        place: state.car.place,
+        deltaMs,
+        calm: calm.matches || cut,
+      });
       vehicles.draw({
         previous,
         state,
@@ -88,6 +93,7 @@ export function createStageView(
       });
     },
     destroy() {
+      minimap.destroy();
       vehicles.destroy();
       world.destroy();
       font.destroy();

@@ -1,8 +1,14 @@
 import type { Level } from "@/game/sim/level";
+import type { Place } from "@/game/sim/run-state";
+import { POS_PER_METRE } from "@/game/sim/units";
 
 const MM_PER_M = 1000;
 export const MINIMAP_PAD_PX = 10;
 export const MINIMAP_MIN_SIDE = 0.5;
+export const FADE_UP_TO_HEIGHT = 560;
+export const FADE_WITHIN_M = 40;
+export const FADED_ALPHA = 0.35;
+export const FADE_MS = 160;
 
 export type MinimapLayout = {
   width: number;
@@ -76,4 +82,32 @@ export function toMinimap(
   yM: number,
 ): [number, number] {
   return [offset[0] + xM * scale, offset[1] - yM * scale];
+}
+
+export function minimapFaded(
+  level: Level,
+  place: Place,
+  height: number,
+): boolean {
+  if (height > FADE_UP_TO_HEIGHT) return false;
+  if (place.kind === "connector") return true;
+  const segment = level.segments[place.id];
+  if (!segment) return false;
+  return (
+    segment.ring || segment.length - place.pos <= FADE_WITHIN_M * POS_PER_METRE
+  );
+}
+
+export function fadedAlpha(
+  current: number,
+  faded: boolean,
+  deltaMs: number,
+  calm: boolean,
+): number {
+  const target = faded ? FADED_ALPHA : 1;
+  if (calm) return target;
+  const step = ((1 - FADED_ALPHA) * Math.max(0, deltaMs)) / FADE_MS;
+  return current < target
+    ? Math.min(target, current + step)
+    : Math.max(target, current - step);
 }

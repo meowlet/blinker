@@ -1,11 +1,14 @@
 import { Container, Graphics } from "pixi.js";
 
 import type { Level } from "@/game/sim/level";
+import type { Place } from "@/game/sim/run-state";
 
 import { pointAt, type Pose, type Shape } from "./geometry";
 import { guideRoute } from "./guide-route";
 import {
+  fadedAlpha,
   minimapEdgePx,
+  minimapFaded,
   minimapLayout,
   minimapSizePx,
   toMinimap,
@@ -21,7 +24,15 @@ const ROUND = { cap: "round", join: "round" } as const;
 export type MinimapView = {
   readonly root: Container;
   resize(width: number, height: number): void;
-  draw(pose: Pose): void;
+  draw(frame: MinimapFrame): void;
+  destroy(): void;
+};
+
+export type MinimapFrame = {
+  pose: Pose;
+  place: Place;
+  deltaMs: number;
+  calm: boolean;
 };
 
 function plotted(layout: MinimapLayout, shape: Shape): number[] {
@@ -85,12 +96,14 @@ export function createMinimapView(level: Level): MinimapView {
     .stroke({ width: 1.5, color: COLOR.plateDark, join: "round" });
   root.addChild(plate, map, marker);
   let size = 0;
+  let screenHeight = 0;
   let layout = minimapLayout(level, minimapSizePx(0, 0));
 
   return {
     root,
     resize(width, height) {
       const [x, y] = minimapEdgePx(width, height);
+      screenHeight = height;
       root.position.set(Math.round(x), Math.round(y));
       const next = minimapSizePx(width, height);
       if (next === size) return;
@@ -99,10 +112,15 @@ export function createMinimapView(level: Level): MinimapView {
       drawPlate(plate, layout, size);
       drawMap(map, level, layout);
     },
-    draw(pose) {
+    draw({ pose, place, deltaMs, calm }) {
       const [x, y] = toMinimap(layout, pose.x, pose.y);
       marker.position.set(x, y);
       marker.rotation = -pose.heading;
+      const faded = minimapFaded(level, place, screenHeight);
+      root.alpha = fadedAlpha(root.alpha, faded, deltaMs, calm);
+    },
+    destroy() {
+      if (!root.destroyed) root.destroy({ children: true });
     },
   };
 }

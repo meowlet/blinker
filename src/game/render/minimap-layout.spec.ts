@@ -9,8 +9,15 @@ import {
 } from "@/game/levels/src/fixtures";
 import { loadLevel } from "@/game/levels";
 import type { Level } from "@/game/sim/level";
+import { metres } from "@/game/sim/units";
 
 import {
+  FADED_ALPHA,
+  FADE_MS,
+  FADE_UP_TO_HEIGHT,
+  FADE_WITHIN_M,
+  fadedAlpha,
+  minimapFaded,
   MINIMAP_MIN_SIDE,
   MINIMAP_PAD_PX,
   minimapEdgePx,
@@ -96,5 +103,61 @@ describe("minimapEdgePx", () => {
   it("matches the margins of the DOM plates", () => {
     expect(minimapEdgePx(1280, 800)).toEqual([1280 * 0.012, 800 * 0.016]);
     expect(minimapEdgePx(800, 500)).toEqual([10, 10]);
+  });
+});
+
+describe("minimapFaded", () => {
+  const level = buildLevel(roundabout());
+  const road = level.segments[level.start.segmentId];
+  const ring = level.segments.find((segment) => segment.ring);
+  if (!road || !ring) throw new Error("the fixture changed shape");
+  const on = (id: number, pos: number) =>
+    ({ kind: "segment", id, lane: 0, pos }) as const;
+  const short = FADE_UP_TO_HEIGHT;
+
+  it("fades on a short screen within 40 m of the junction ahead", () => {
+    const near = road.length - metres(FADE_WITHIN_M);
+    expect(minimapFaded(level, on(road.id, near), short)).toBe(true);
+    expect(minimapFaded(level, on(road.id, near - 1), short)).toBe(false);
+    expect(minimapFaded(level, on(road.id, road.length), short)).toBe(true);
+    expect(minimapFaded(level, on(road.id, 0), short)).toBe(false);
+  });
+
+  it("fades all the way round a ring and through a junction", () => {
+    expect(minimapFaded(level, on(ring.id, 0), short)).toBe(true);
+    const inJunction = {
+      kind: "connector",
+      id: 0,
+      junctionId: 0,
+      pos: 0,
+    } as const;
+    expect(minimapFaded(level, inJunction, short)).toBe(true);
+  });
+
+  it("never fades on a taller screen", () => {
+    expect(minimapFaded(level, on(ring.id, 0), short + 1)).toBe(false);
+    expect(minimapFaded(level, on(road.id, road.length), 800)).toBe(false);
+  });
+});
+
+describe("fadedAlpha", () => {
+  it("moves towards its target over the fade time and stops there", () => {
+    expect(fadedAlpha(1, true, FADE_MS / 2, false)).toBeCloseTo(
+      (1 + FADED_ALPHA) / 2,
+      9,
+    );
+    expect(fadedAlpha(1, true, FADE_MS * 3, false)).toBe(FADED_ALPHA);
+    expect(fadedAlpha(FADED_ALPHA, false, FADE_MS / 2, false)).toBeCloseTo(
+      (1 + FADED_ALPHA) / 2,
+      9,
+    );
+    expect(fadedAlpha(FADED_ALPHA, false, FADE_MS * 3, false)).toBe(1);
+    expect(fadedAlpha(1, false, 16, false)).toBe(1);
+    expect(fadedAlpha(0.8, true, 0, false)).toBe(0.8);
+  });
+
+  it("switches at once when motion is reduced", () => {
+    expect(fadedAlpha(1, true, 0, true)).toBe(FADED_ALPHA);
+    expect(fadedAlpha(FADED_ALPHA, false, 0, true)).toBe(1);
   });
 });
