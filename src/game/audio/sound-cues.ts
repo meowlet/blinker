@@ -2,7 +2,7 @@ import type { LaneWarning } from "@/game/lane-clear";
 import type { TurnHint } from "@/game/next-turn";
 import { lampLit } from "@/game/signal-blink";
 import type { Side } from "@/game/sim/rules";
-import type { RunState } from "@/game/sim/run-state";
+import type { Car, RunState } from "@/game/sim/run-state";
 import type { RunResult } from "@/game/sim/score";
 import {
   BRAKE_RAMP_TICKS,
@@ -52,13 +52,25 @@ function fineCues(prev: RunState, next: RunState): Cue[] {
   return cues;
 }
 
+function heading(car: Car): Side | null {
+  const { place, laneChange } = car;
+  if (laneChange === null || place.kind !== "segment") return null;
+  return laneChange.to < place.lane ? "left" : "right";
+}
+
+function asked(before: RunState, after: RunState, side: Side): boolean {
+  const key = LANE_KEY[side];
+  if (after.held.includes(key) && !before.held.includes(key)) return true;
+  const wish = before.car.laneWish;
+  if (after.car.laneWish?.side === side && wish?.side !== side) return true;
+  const idle = wish === null && before.car.laneChange === null;
+  return idle && heading(after.car) === side;
+}
+
 function barred(prev: SoundView, next: SoundView, side: Side): boolean {
   if (!next.laneBusy[side]) return false;
-  const key = LANE_KEY[side];
-  const pressed =
-    next.state.held.includes(key) && !prev.state.held.includes(key);
   const closed = !prev.laneBusy[side] && next.state.car.signal === side;
-  return pressed || closed;
+  return closed || asked(prev.state, next.state, side);
 }
 
 export function tickCues(prev: SoundView, next: SoundView): Cue[] {
