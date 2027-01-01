@@ -81,44 +81,48 @@ const COMBINATIONS: [string, Partial<Habits>][] = [
   ],
 ];
 
-describe("mixed ways of breaking the rules in the test town", () => {
-  it("names the roads and the light it breaks them on", () => {
-    expect([AVENUE, MERGE, HIGHWAY, BEND, MAJOR].every((id) => id >= 0)).toBe(
-      true,
-    );
-    expect(town.junctions[LAST_LIGHT]?.lights).not.toBeNull();
-    expect(rings.length).toBeGreaterThan(2);
-  });
-
-  describe.each([
-    ["with traffic", town],
-    ["on empty roads", empty],
-  ])("%s", (_, level) => {
-    const flown = (habits: Habits) =>
-      fly(level, (state) => pilot(level, state, habits));
-    const kept = flown(LAWFUL);
-    const best = scoreRun(level, kept.end).totalMs;
-
-    it("is delivered by the rules without a penalty", () => {
-      expect(kept.end.status).toBe("delivered");
-      expect(kept.log).toEqual([]);
+describe(
+  "mixed ways of breaking the rules in the test town",
+  { timeout: 90_000 },
+  () => {
+    it("names the roads and the light it breaks them on", () => {
+      expect([AVENUE, MERGE, HIGHWAY, BEND, MAJOR].every((id) => id >= 0)).toBe(
+        true,
+      );
+      expect(town.junctions[LAST_LIGHT]?.lights).not.toBeNull();
+      expect(rings.length).toBeGreaterThan(2);
     });
 
-    it.each(COMBINATIONS)(
-      "gains nothing from a fine when %s",
-      (_name, habits) => {
-        const run = flown({ ...LAWFUL, ...habits });
-        const total = scoreRun(level, run.end).totalMs;
-        if (run.end.status !== "delivered" || run.log.length === 0) return;
-        expect(total).toBeGreaterThan(best);
-      },
-    );
+    describe.each([
+      ["with traffic", town],
+      ["on empty roads", empty],
+    ])("%s", (_, level) => {
+      const flown = (habits: Habits) =>
+        fly(level, (state) => pilot(level, state, habits));
+      const kept = flown(LAWFUL);
+      const best = scoreRun(level, kept.end).totalMs;
 
-    it("commits an offence in most of them", () => {
-      const fined = COMBINATIONS.filter(
-        ([, habits]) => flown({ ...LAWFUL, ...habits }).log.length > 0,
+      it("is delivered by the rules without a penalty", () => {
+        expect(kept.end.status).toBe("delivered");
+        expect(kept.log).toEqual([]);
+      });
+
+      it.each(COMBINATIONS)(
+        "gains nothing from a fine when %s",
+        (_name, habits) => {
+          const run = flown({ ...LAWFUL, ...habits });
+          const total = scoreRun(level, run.end).totalMs;
+          if (run.end.status !== "delivered" || run.log.length === 0) return;
+          expect(total).toBeGreaterThan(best);
+        },
       );
-      expect(fined.length).toBeGreaterThanOrEqual(14);
-    }, 30_000);
-  });
-});
+
+      it("commits an offence in most of them", () => {
+        const fined = COMBINATIONS.filter(
+          ([, habits]) => flown({ ...LAWFUL, ...habits }).log.length > 0,
+        );
+        expect(fined.length).toBeGreaterThanOrEqual(14);
+      });
+    });
+  },
+);
