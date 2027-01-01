@@ -1,4 +1,4 @@
-export const SIM_VERSION = 15;
+export const SIM_VERSION = 16;
 
 export const COMMANDS = [
   "throttle",

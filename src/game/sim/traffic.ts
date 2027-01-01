@@ -10,7 +10,7 @@ import {
 } from "./gates";
 import { segmentOf, type Connector, type Junction, type Level } from "./level";
 import { lightAt, watchYellow } from "./lights";
-import { paceBefore } from "./pace";
+import { paceBefore, slowsBeforeRed } from "./pace";
 import { FAR, roomAhead, travel, type Driver, type Hazards } from "./path";
 import type { Place, RunState } from "./run-state";
 import { spotFree } from "./spawns";
@@ -139,12 +139,15 @@ function moved(
     },
     tick,
   );
+  const slows =
+    driver.couldStopOnYellow !== false ||
+    slowsBeforeRed(level, npc.place, npc.speed, driver.exit, tick);
   let gate = FAR;
   let pace = wanted;
   const hazards: Hazards = {
     blockedIn(place, gone) {
-      if (driver.couldStopOnYellow !== false)
-        pace = Math.min(pace, paceBefore(level, place, gone));
+      const before = paceBefore(level, place, gone);
+      pace = Math.min(pace, slows ? before : Math.max(npc.speed, before));
       const walkers = walkersAhead(level, place, tick);
       if (walkers !== null) gate = Math.min(gate, gone + walkers);
       return gapAhead(level, place, others, self);

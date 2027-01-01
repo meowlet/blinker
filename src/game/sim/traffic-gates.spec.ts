@@ -168,7 +168,7 @@ describe("a vehicle with pedestrians before a red light", () => {
 
 describe("a vehicle that runs out a yellow and sees a second yellow light behind it", () => {
   const YELLOW = 480;
-  const beyond = patchSegment(lit, 4, { length: metres(5) });
+  const beyond = patchSegment(lit, 4, { length: metres(40) });
   const twice: Level = {
     ...beyond,
     junctions: beyond.junctions.map((junction) =>
@@ -186,7 +186,7 @@ describe("a vehicle that runs out a yellow and sees a second yellow light behind
     ),
   };
 
-  function afterOneTick(level: Level): RunState {
+  function after(level: Level, ticks: number): RunState {
     const placed = withNpcs(level, { ...initialState(level), tick: YELLOW }, [
       {
         segmentId: SOUTH_IN,
@@ -195,12 +195,19 @@ describe("a vehicle that runs out a yellow and sees a second yellow light behind
         exits: [STRAIGHT, 0],
       },
     ]);
-    return step(placed.level, placed.state, []);
+    let state = placed.state;
+    for (let n = 0; n < ticks; n++) state = step(placed.level, state, []);
+    return state;
   }
 
-  it("brakes for the second one, which it could still stop for", () => {
-    expect(npcOf(afterOneTick(beyond)).speed).toBe(kmh(60));
-    expect(npcOf(afterOneTick(twice)).speed).toBeLessThan(kmh(60));
-    expect(npcOf(afterOneTick(twice)).couldStopOnYellow).toBe(false);
+  it("stops for the second one, which it could still stop for", () => {
+    expect(npcOf(after(twice, 1)).couldStopOnYellow).toBe(false);
+    const stands = (level: Level) =>
+      after(level, 600).npcs.some(
+        (npc) =>
+          npc.speed === 0 && npc.place.kind === "segment" && npc.place.id === 4,
+      );
+    expect(stands(beyond)).toBe(false);
+    expect(stands(twice)).toBe(true);
   });
 });
