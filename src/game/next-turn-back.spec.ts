@@ -5,6 +5,7 @@ import { crossroads } from "@/game/levels/src/fixtures";
 
 import {
   HINT_FROM_M,
+  PICK_WITHIN_M,
   nextTurn,
   sameTurnHint,
   turnHint,
@@ -176,6 +177,25 @@ describe("turnHint", () => {
     });
   });
 
+  it("asks for the exit key only within 60 m of the decision, and always on the way back", () => {
+    const wrong = { press: "left" } as const;
+    expect(turnHint(at(PICK_WITHIN_M + 0.1, wrong))).toMatchObject({
+      onRoute: false,
+      press: null,
+    });
+    expect(turnHint(at(PICK_WITHIN_M, wrong))).toMatchObject({
+      onRoute: false,
+      press: "left",
+    });
+    expect(turnHint(at(400, { ...wrong, rejoin: true }))?.press).toBe("left");
+    const ring = { turn: "roundabout", exit: 2 } as const;
+    const early = at(120, { ...ring, last: false, reachM: 30, press: "left" });
+    expect(turnHint(early)?.press).toBe("left");
+    const last = at(30, { ...ring, last: true, press: "right" });
+    expect(turnHint(last)?.press).toBe("right");
+    expect(turnHint(at(30))?.press).toBeNull();
+  });
+
   it("changes only when something the plate shows changes", () => {
     const same = (a: NextTurn | null, b: NextTurn | null) =>
       sameTurnHint(turnHint(a), turnHint(b));
@@ -184,6 +204,7 @@ describe("turnHint", () => {
     expect(same(at(200), null)).toBe(true);
     expect(same(at(100), null)).toBe(false);
     expect(same(at(100), at(100, { press: "left" }))).toBe(false);
+    expect(same(at(50), at(50, { press: "left" }))).toBe(false);
     expect(same(at(100), at(100, { ordinal: 2 }))).toBe(false);
     expect(same(at(100), at(100, { rejoin: true }))).toBe(false);
     expect(same(at(100), at(100, { turn: "right" }))).toBe(false);

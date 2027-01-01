@@ -8,6 +8,7 @@ import { routeBack } from "./route-back";
 export const HINT_FROM_M = 150;
 export const HINT_NOW_UNDER_M = 15;
 export const HINT_STEP_M = 10;
+export const PICK_WITHIN_M = 60;
 
 export type TurnKind = "left" | "right" | "uturn" | "roundabout" | "straight";
 export type Press = "left" | "right" | "either";
@@ -160,13 +161,14 @@ function shownMetres({ turn, distanceM, last }: NextTurn): number {
 
 export function turnHint(next: NextTurn | null): TurnHint | null {
   if (!next || (!next.rejoin && next.reachM > HINT_FROM_M)) return null;
+  const asked = next.rejoin || next.reachM <= PICK_WITHIN_M;
   return {
     turn: next.turn,
     exit: next.exit,
     ordinal: next.ordinal,
     metres: shownMetres(next),
     onRoute: next.press === null,
-    press: next.press,
+    press: asked ? next.press : null,
     rejoin: next.rejoin,
   };
 }
