@@ -39,6 +39,7 @@ export const ASSET_IDS = [
   "icon-turn-left",
   "icon-turn-right",
   "icon-turn-roundabout",
+  "icon-turn-straight",
   "icon-turn-uturn",
   "icon-voided",
   "motorbike",
@@ -442,6 +443,13 @@ export const ASSETS: Record<AssetId, AssetInfo> = {
   },
   "icon-turn-roundabout": {
     file: "ui/turn-roundabout.svg",
+    widthM: 0.32,
+    lengthM: 0.32,
+    anchor: [0.5, 0.5],
+    status: "draft",
+  },
+  "icon-turn-straight": {
+    file: "ui/turn-straight.svg",
     widthM: 0.32,
     lengthM: 0.32,
     anchor: [0.5, 0.5],
