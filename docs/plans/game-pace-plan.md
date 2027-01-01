@@ -298,3 +298,20 @@ Thị trấn: tuyến 1,57 km; chỉ còn đèn ở N4 (chu kỳ 29 s); N10 thà
 Chưa đạt: "có xe phía trước trong 40 m ít nhất 40% thời gian" không chặng nào đạt (xe khác không đổi làn, lối ra vòng xuyến chỉ đổ vào làn phải nên làn trái luôn trống); tỉ lệ có xe trong khung hình dưới 60% ở đường nhanh (59%) và đường giao hàng (46%); trần xe là 55 chứ không phải 45; kiểm tra thời gian một bước là dưới 0,5 ms (đo 0,13–0,16 ms), không phải 0,2. Đèn đỏ hiếm khi gặp khi có xe (hàng xe phía trước chặn người vượt đèn). Đứng yên 15–20 s lúc đầu chỉ mất khoảng 9 s.
 
 Tự quyết thêm, chờ duyệt: `NO_YIELD` 30 s áp dụng cả với người đi bộ; `BAD_STOP` một lần mỗi lượt vào vùng sau 60 bước đứng; xe khác giảm tốc trước đèn đỏ; chỉ nhường xe ở làn có thể cắt đường đi hợp lệ; N10 bỏ đèn, bỏ nhánh x10c; N9 ưu tiên cho hướng của người chơi.
+
+### Soát lần ba (2027-01-01, tại `adf7bb2`): không kiểu phạm luật có phạt nào thắng, còn 4 lỗi phải sửa
+
+Mọi số đo chính của bản làm lại đều tái lập được (137,03 s; trống 132,12 s; bám đuôi +9,38 s; đứng 27 s mất 31,92 s). 1059 lượt lái ẩu đúng luật: 0 phạt, 0 đâm. Mỗi lần đổi hành vi có đúng một lần tăng `SIM_VERSION` (13–18), replay xanh ở mọi commit.
+
+Phải sửa:
+
+1. Xe khác dừng khựng trong một bước khi người chơi tạt đầu (`sim/traffic.ts`), nên đổi làn sát mấy cũng không sao; khoảng trống cần chỉ là không chồng lên nhau. Tạt đầu 5 m thay vì 25 m lợi 1,2 s, không phạt.
+2. Người lái mẫu đúng luật dính `RED_LIGHT` ở 2 trong 580 ô quét pha N4 (`testing-gate.ts`: đã quyết "không dừng kịp" rồi lại giảm tốc để rẽ và bò qua vạch lúc đỏ). Luật đèn không sai; người lái kiểu người thật 0 phạt.
+3. Bảo đảm đèn đỏ không còn dư: quét pha mỗi 2 s cho đúng 1 và 3 pha bị phạt; replay ẩu không còn `RED_LIGHT`.
+4. Số lối ra vòng xuyến đổi từ 2 sang 3 khi quay lại từ nhánh sai (`next-turn.ts` đếm từ đoạn đầu của tuyến, không từ chỗ xe vào).
+
+Về lời phàn nàn "chậm và nhàn": tốc độ đã đạt; nhàn thì chưa. Sau vòng xuyến không bao giờ có xe phía trước trong làn của người chơi; lượt đúng luật không phải chọn gì (không nhường cũng ra cùng thời gian); 22 s đầu phần lớn dưới 20 km/h sau xe buýt; đứng yên 0–12 s lúc đầu không mất gì; thời gian vẫn là bậc thang (đứng 14–22 s đều mất 8,9 s).
+
+Việc kế, theo hiệu quả trên công sức: (1) người đi bộ qua xong trước khi xe tới, xe buýt bắt đầu trên đại lộ: lượt đúng luật còn 125,5 s; (2) luật tạt đầu; (3) xe tải cả ở làn trái đường nhanh mỗi 14 s: có xe phía trước 64% / 83% / 42%, cần quyết luật vượt phải trước; (4) lối ra vòng xuyến vào cả hai làn; (5) xe khác biết đổi làn (tính năng `sim` mới, cần plan); (6) nguồn xe ở đường giao hàng mỗi 20 s; (7) dòng ngược chiều dày hơn ở N10 cần sửa khoảng nhường của xe khác trước, nếu không kẹt cứng.
+
+Tự quyết, chờ duyệt: xe khác phanh tối đa bằng `BRAKE_MAX`, tạt đầu quá sát thì đâm (không thêm mức phạt mới); làm ngay (1), (2), (6); (3)–(5) và (7) để vào plan riêng về xe khác đổi làn.
