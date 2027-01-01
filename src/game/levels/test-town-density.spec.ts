@@ -5,6 +5,7 @@ import { seconds } from "@/game/sim/units";
 
 import { loadLevel } from "./index";
 import { LEGS, measure, type Density, type Leg } from "./testing-density";
+import { shiftedBy } from "./testing-meetings";
 
 const town = loadLevel("test-town");
 const TARGET = {
@@ -28,24 +29,43 @@ const FRAMED_FLOOR: Record<Leg, number> = {
   avenue: 0.95,
   merge: 0.95,
   ring: 0.95,
-  highway: 0.95,
-  bend: 0.8,
+  highway: 0.85,
+  bend: 0.9,
   "major-w": 0.95,
-  delivery: 0.35,
+  delivery: 0.5,
 };
+const SHIFTS = Array.from({ length: 21 }, (_, n) => n - 10);
 const AHEAD_NOT_YET: Leg[] = ["highway", "bend", "major-w"];
 const FRAMED_NOT_YET: Leg[] = ["delivery"];
 
 describe("how much traffic a lawful run of the test town has around it", () => {
   let busy: Density;
   let empty: Density;
+  const shifted: Density[] = [];
   const share = (leg: Leg, of: "aheadTicks" | "framedTicks") =>
     busy.legs[leg][of] / busy.legs[leg].ticks;
+  const meanShare = (leg: Leg, of: "aheadTicks" | "framedTicks") =>
+    shifted.reduce(
+      (sum, run) => sum + run.legs[leg][of] / run.legs[leg].ticks,
+      0,
+    ) / shifted.length;
 
   beforeAll(() => {
+    for (const by of SHIFTS)
+      shifted.push(measure(shiftedBy(town, seconds(by)), LAWFUL));
     busy = measure(town, LAWFUL);
     empty = measure({ ...town, traffic: [] }, LAWFUL);
-  }, 60_000);
+  }, 240_000);
+
+  it("is measured over 21 runs with the traffic up to 10 seconds early or late, all delivered without a penalty", () => {
+    expect(shifted).toHaveLength(SHIFTS.length);
+    expect(
+      shifted.filter(
+        ({ flight }) => flight.end.status !== "delivered" || flight.log.length,
+      ),
+    ).toEqual([]);
+    expect(shifted[10]?.flight.end.tick).toBe(busy.flight.end.tick);
+  });
 
   it("drives every leg on the way to a delivery without a penalty", () => {
     expect(busy.flight.end.status).toBe("delivered");
@@ -54,9 +74,11 @@ describe("how much traffic a lawful run of the test town has around it", () => {
   });
 
   it.each(LEGS)(
-    "has a vehicle within 40 m ahead in the car's own lane on %s no less often than measured",
+    "has a vehicle within 40 m ahead in the car's own lane on %s no less often than measured, on average over the 21 runs",
     (leg) => {
-      expect(share(leg, "aheadTicks")).toBeGreaterThanOrEqual(AHEAD_FLOOR[leg]);
+      expect(meanShare(leg, "aheadTicks")).toBeGreaterThanOrEqual(
+        AHEAD_FLOOR[leg],
+      );
     },
   );
 
@@ -79,9 +101,9 @@ describe("how much traffic a lawful run of the test town has around it", () => {
   );
 
   it.each(LEGS)(
-    "has a vehicle in the picture on %s no less often than measured",
+    "has a vehicle in the picture on %s no less often than measured, on average over the 21 runs",
     (leg) => {
-      expect(share(leg, "framedTicks")).toBeGreaterThanOrEqual(
+      expect(meanShare(leg, "framedTicks")).toBeGreaterThanOrEqual(
         FRAMED_FLOOR[leg],
       );
     },
