@@ -43,9 +43,9 @@ export function createStageView(
     world.roads,
     world.scenery,
     world.markings,
-    guide.root,
     walkers.root,
     vehicles.root,
+    guide.root,
     world.signs,
   );
   const minimap = createMinimapView(level);
