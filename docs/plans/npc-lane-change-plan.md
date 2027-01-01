@@ -367,3 +367,13 @@ Quyết định (2027-01-01): người điều phối chốt Q1–Q10 theo đề
 - Vừa: chưa lượt chạy thị trấn nào qua lối ra làn trong, dù chạy thử thì qua (21/21 giao hàng, 0 phạt).
 - Nhẹ: con số "143,3 s" là một mẫu; trung bình 21 ca là 135,3 s so với 131,3 s, và phần chậm đến từ cổng chờ của người lái mẫu, không phải từ luật. Plan còn ghi `SIM_VERSION` 19 → 20 → 21 trong khi code đã ở 20.
 - Chờ chủ dự án: giao diện không nói nên đi làn nào trên vòng xuyến, và mũi tên làn chỉ cảnh báo nửa cửa sổ nhường (xe ngoài cách 2–8 m; ở 10–16 m không có cảnh báo mà vẫn phạt 30 s). Chưa sửa: đây là quyết định thiết kế.
+
+### Sửa sau bản soát Task 1 và Task 3 (2027-01-02)
+
+- Kẹt vòng xuyến đã sửa (`f437159`, `SIM_VERSION` 20 → 21, dựng lại lượt chạy mẫu cùng commit). Vòng khoá là `boxTaken` ở cả bốn nút nối nhau bằng khoảng cách bám đuôi: xe vào nút khi chưa có chỗ để ra khỏi nút, đuôi đứng lại chặn mọi lối liên quan. File mới `sim/ring-room.ts`, hai cổng trong `shut()`, chỉ áp cho xe khác: `ringFull` (chỉ vào cung khi làn còn chỗ, tính `floor(chiều dài cung / 9,5 m)`; xe nhập từ nhánh cần thêm hai chỗ trống trên cả làn) và `letsOut` (xe làn ngoài đi tiếp chờ khi có xe làn trong đứng ở vạch để ra). Thứ người chơi bị phạt không đổi.
+- Seed 1–9, cùng luồng 64 xe: trước đứng lâu nhất 16,5–128,1 s, ba seed kẹt hẳn; sau 9,4–17,5 s, không seed nào kẹt, cả 64 xe ra hết. Bán kính 30 m và hai luồng dày hơn (128 và 800 xe) cũng không kẹt; luồng 800 xe mới chạy seed 1 và 2.
+- Lượt chạy mẫu: thời gian, số phạt và điểm của cả ba không đổi; vết của lượt ẩu và lượt vượt đèn đỏ đổi, lượt sạch không đổi.
+- Các mục khác: `ringExitErrors` không còn dựa vào cờ giao cắt (`6fd1357`); lượt chạy thị trấn qua làn trong trên 21 ca lệch (`4cd2f43`); bốn test đích đọc trung bình 21 ca, bỏ sáu sàn bằng 0, siết sàn giao hàng 0,50 → 0,54 và major-w 0,95 → 0,99 (`23eb101`); tài liệu thiết kế (`52ad259`).
+- Người điều phối tự chạy lại ở `23eb101`: typecheck, lint, prettier sạch; 184 file, 1759 test qua, 4 trượt có chủ đích; `replays:build` không lệch; e2e 40 qua.
+- Sửa ghi chú cũ: "143,3 s" là một mẫu không lệch; trung bình 21 ca của người lái đi làn trong là 135,3 s so với 131,3 s, do cổng chờ của người lái mẫu. Các số `SIM_VERSION` trong plan lệch hai bậc so với code: Task 5 sẽ là 21 → 22, Task 6 là 22 → 23.
+- Chờ chủ dự án: `letsOut` là phép lịch sự mới của xe khác (người chơi đứng chờ ở làn trong sẽ được nhường ra); xe nhập vòng cần hai chỗ trống nên hàng chờ ở nhánh dài hơn khi bão hoà; `sim/traffic.ts` dài 255 dòng; sàn "trong khung" của depot không đỏ khi bỏ một nguồn xe đơn lẻ.
