@@ -14,6 +14,7 @@ const town = loadLevel("test-town");
 const RUNS: [string, Habits][] = [
   ["test-town-clean", LAWFUL],
   ["test-town-reckless", { lights: false, signals: false, overKmh: 20 }],
+  ["test-town-red", { ...LAWFUL, lights: false }],
 ];
 
 function path(name: string): string {

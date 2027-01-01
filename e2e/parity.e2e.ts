@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 const REPLAYS = join(process.cwd(), "src/game/sim/replays");
-const SAMPLES = ["test-town-clean", "test-town-reckless"];
+const SAMPLES = ["test-town-clean", "test-town-reckless", "test-town-red"];
 
 function stored(file: string): string {
   return readFileSync(join(REPLAYS, file), "utf8").trim();

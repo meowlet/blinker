@@ -26,6 +26,7 @@ describe("the stored sample replays", () => {
   const reckless = sample("test-town-reckless");
   const end = runReplay(town, clean.replay);
   const wild = runReplay(town, reckless.replay);
+  const ran = runReplay(town, sample("test-town-red").replay);
 
   it.each(SAMPLES)("$name was recorded with this sim version", ({ replay }) => {
     expect(replay.simVersion).toBe(SIM_VERSION);
@@ -74,7 +75,17 @@ describe("the stored sample replays", () => {
     expect(fast.stars).toBeLessThan(lawful.stars);
   });
 
-  it("keeps the two runs apart", () => {
-    expect(reckless.expected).not.toBe(clean.expected);
+  it("has a run that keeps every rule but the red light, and scores worse than the clean one for it", () => {
+    expect(ran.status).toBe("delivered");
+    expect(codesOf(ran.penalties)).toEqual(["RED_LIGHT"]);
+    expect(scoreRun(town, ran).ticks).toBeLessThan(scoreRun(town, end).ticks);
+    expect(scoreRun(town, ran).totalMs).toBeGreaterThan(
+      scoreRun(town, end).totalMs,
+    );
+  });
+
+  it("keeps the runs apart", () => {
+    const ends = SAMPLES.map(({ expected }) => expected);
+    expect(new Set(ends).size).toBe(SAMPLES.length);
   });
 });
