@@ -1,6 +1,11 @@
 "use client";
 
-import { useEffect, useState, type MouseEvent } from "react";
+import {
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type MouseEvent,
+} from "react";
 
 import { assetUrl } from "./pictograms";
 import { Picto } from "./picto";
@@ -22,6 +27,17 @@ const KEYS: [string[], string][] = [
 ];
 
 const TOGGLE_CODE = "KeyK";
+const SHORT_SCREEN = "(height <= 560px)";
+
+function onShortScreen(changed: () => void): () => void {
+  const query = window.matchMedia(SHORT_SCREEN);
+  query.addEventListener("change", changed);
+  return () => query.removeEventListener("change", changed);
+}
+
+function isShortScreen(): boolean {
+  return window.matchMedia(SHORT_SCREEN).matches;
+}
 
 function Key({ name }: { name: string }) {
   const arrow = ARROWS[name];
@@ -31,20 +47,22 @@ function Key({ name }: { name: string }) {
 }
 
 export function KeysLegend() {
-  const [open, setOpen] = useState(true);
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const short = useSyncExternalStore(onShortScreen, isShortScreen, () => false);
+  const open = chosen ?? !short;
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent): void {
       if (event.code !== TOGGLE_CODE || event.repeat) return;
       if (event.ctrlKey || event.metaKey || event.altKey) return;
-      setOpen((shown) => !shown);
+      setChosen((choice) => !(choice ?? !short));
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [short]);
 
   function toggle(event: MouseEvent<HTMLButtonElement>): void {
-    setOpen(!open);
+    setChosen(!open);
     event.currentTarget.blur();
   }
 
