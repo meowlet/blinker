@@ -260,3 +260,20 @@ Tự quyết trong Task 4, chờ chủ dự án duyệt:
 - Xuất phát ở mét 62, vạch đi bộ ở mét 122, đường ưu tiên về N10 60 km/h.
 
 Chưa đạt: Q8 (cùng chiều 8–12 s, ngược chiều 6–10 s) không đạt trên mọi đoạn vì trần 30 xe. Quốc lộ chỉ 25 % thời gian có xe trong 50 m; đoạn quay đầu về điểm giao (15 s cuối) không có xe. Không có cảnh xếp hàng sau xe khác ở đèn đỏ trong lượt chuẩn. Vượt xe buýt ra khỏi đại lộ sớm hơn khoảng 10 s nhưng đèn N10 lấy lại gần hết (tổng thời gian chỉ lệch 0,03 s). Trạm 5 (làn kết thúc) lượt đúng luật không đi vào. Xe bị phạt `BAD_STOP` lặp lại mỗi lần dừng hẳn rồi nhích trong vùng cấm dừng.
+
+### Soát Task 4–5 (2027-01-01): 8 lỗi phải sửa, game vẫn chậm và nhàn
+
+Số đo của bản soát trên `fb2994d`: lượt đúng luật chạy 53/151 s ở 30 km/h, tốc độ trung bình khoảng 28 km/h, chưa bao giờ đạt 80; từ vòng xuyến tới đích (95 s) không có xe nào phía trước trong 40 m; đèn ở N10 gom mọi lượt về ba mốc 151 / 181 / 205 s, nên đứng yên 27 s lúc đầu hay chạy quá 50 km/h khắp nơi đều về đích cùng 151,55 s.
+
+Lỗi phải sửa và quyết định (tự quyết, chờ chủ dự án duyệt):
+
+- Một lần `NO_YIELD` (+10) mua được một chu kỳ đèn (133,10 so với 147,55): `NO_YIELD` 10 → 30 s.
+- Một lần `SPEEDING` (+5) mua được vùng 30 khi đường trống: lặp lại mỗi 120 bước (trước 300).
+- Xe khác đã quyết định qua đèn vàng thì bỏ cả giới hạn tốc độ: sửa để không tăng tốc quá mức cho phép.
+- Hai xe quay đầu cạnh nhau ở đường giao hàng đâm nhau: chỉ quay đầu từ làn trong cùng; thêm kiểm tra bản đồ.
+- `BAD_STOP` bị tính mỗi lần nhích xe (24 lần trong 18 s): một lần cho mỗi lượt vào vùng, sau khi đứng 60 bước; vùng cấm dừng kết thúc trước đích 5 m.
+- Test e2e của gợi ý rẽ qua được nhờ xe đâm: viết lại.
+- Nút có hai lối rẽ trái: biển gợi ý không nói lối nào, chọn sai không có phản hồi: thêm số thứ tự và trạng thái "chọn lại".
+- Ra khỏi tuyến thì biển gợi ý biến mất: chỉ đường về tuyến.
+
+Làm lại nhịp (giao agent bản đồ): đèn N10 không được nuốt kết quả nữa (nhánh của người chơi xanh dài hoặc bỏ đèn ở đó); đường nhanh dài ít nhất 300 m ở 80 và khúc cua nới ra để cắm biển 50; tăng luồng xe (trần 45 xe); đích: lượt đúng luật 110–150 s, mỗi chặng có xe phía trước ít nhất 40% thời gian, vượt xe buýt đúng luật phải lợi ít nhất 3 s.
