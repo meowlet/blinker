@@ -40,7 +40,7 @@
               {
                 "group": [
                   "pixi.js",
-                  "pixi.js/*",
+                  "pixi.js/**",
                   "@pixi/*",
                   "react",
                   "react-dom",
@@ -51,7 +51,7 @@
                 "message": "The simulation and its input are plain TypeScript: no renderer, UI or network imports."
               },
               {
-                "group": ["**/audio/*"],
+                "group": ["**/audio/**"],
                 "message": "Sound only reads the run state: the simulation, the loop and the input never import it."
               },
               {
@@ -73,7 +73,7 @@
               {
                 "group": [
                   "pixi.js",
-                  "pixi.js/*",
+                  "pixi.js/**",
                   "@pixi/*",
                   "react",
                   "react-dom",
@@ -82,6 +82,10 @@
                   "@supabase/*"
                 ],
                 "message": "Sound is plain TypeScript over Web Audio: no renderer, UI or network imports."
+              },
+              {
+                "group": ["**/render", "**/render/**"],
+                "message": "Sound reads the run state, never the views that draw it."
               },
               {
                 "group": ["**/testing", "**/testing-*", "**/testing.*"],
@@ -249,7 +253,7 @@
               {
                 "group": [
                   "pixi.js",
-                  "pixi.js/*",
+                  "pixi.js/**",
                   "@pixi/*",
                   "react",
                   "react-dom",
@@ -260,7 +264,7 @@
                 "message": "The simulation and its input are plain TypeScript: no renderer, UI or network imports."
               },
               {
-                "group": ["**/audio/*"],
+                "group": ["**/audio/**"],
                 "message": "Sound only reads the run state: the simulation, the loop and the input never import it."
               }
             ]
