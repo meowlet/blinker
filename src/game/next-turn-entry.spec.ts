@@ -5,7 +5,7 @@ import { connectorsFrom } from "@/game/levels/build/testing";
 import { roundabout } from "@/game/levels/src/fixtures";
 import { initialState } from "@/game/sim/run-state";
 
-import { nextTurn, type Driver } from "./next-turn";
+import { nextTurn, trackTurnEntry, type Driver } from "./next-turn";
 import { trackRingEntry } from "./next-turn-ring";
 import { atStart, onLink, onRoad, ringRoute } from "./testing-turns";
 
@@ -47,7 +47,7 @@ describe("the ring entry", () => {
     function follow(drivers: readonly Driver[]): (number | null)[] {
       let entry: number | undefined;
       return drivers.map((driver) => {
-        entry = trackRingEntry(level, driver, entry);
+        entry = trackTurnEntry(level, guide, driver, entry);
         return nextTurn(level, guide, driver, entry)?.exit ?? null;
       });
     }
@@ -80,7 +80,7 @@ describe("the ring entry", () => {
       },
     );
 
-    it("reads the whole ring past a missed exit, then the first number again from the entry", () => {
+    it("holds the number of the whole ring from a missed exit until that exit comes round again", () => {
       const [entry] = connectorsFrom(level, start);
       if (!entry) throw new Error("the approach does not reach the ring");
       const past = round[(round.indexOf(leave) + 1) % round.length] ?? -1;
@@ -90,7 +90,16 @@ describe("the ring entry", () => {
         ...roundFrom(entry.to, 3).map((ring) => onRoad(level, ring)),
         ...roundFrom(past, 4).map((ring) => onRoad(level, ring)),
       ]);
-      expect(read).toEqual([3, 3, 3, 3, 3, 4, 3, 3, 3]);
+      expect(read).toEqual([3, 3, 3, 3, 3, 4, 4, 4, 4]);
+      expect(trackTurnEntry(level, guide, onRoad(level, past), entry.to)).toBe(
+        past,
+      );
+      expect(
+        trackTurnEntry(level, guide, onRoad(level, guide[1] ?? -1), past),
+      ).toBe(past);
+      expect(trackTurnEntry(level, guide, atStart(level), past)).toBe(
+        undefined,
+      );
     });
   });
 

@@ -2,7 +2,7 @@ import { Application, type Ticker } from "pixi.js";
 
 import { hudOf, sameHud, type Hud } from "@/game/hud";
 import { LANES_CLEAR, laneWarning } from "@/game/lane-clear";
-import { trackRingEntry } from "@/game/next-turn-ring";
+import { trackTurnEntry } from "@/game/next-turn";
 import { bindKeyboard } from "@/game/input/keyboard";
 import { createRecorder } from "@/game/input/recorder";
 import { createFixedStep } from "@/game/loop/fixed-step";
@@ -72,7 +72,7 @@ function start(
     previous = state;
     if (state.status !== "running") return;
     state = step(level, state, recorder.drain(state.tick));
-    ringEntry = trackRingEntry(level, state.car, ringEntry);
+    ringEntry = trackTurnEntry(level, level.guide, state.car, ringEntry);
     laneBusy = laneWarning(level, state, laneBusy);
     if (state.status !== "running")
       events.onEnd({

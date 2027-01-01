@@ -2,7 +2,12 @@ import type { Level, Segment } from "@/game/sim/level";
 import type { Car } from "@/game/sim/run-state";
 import { POS_PER_METRE } from "@/game/sim/units";
 
-import { aroundRing, linkBetween } from "./next-turn-ring";
+import {
+  aroundRing,
+  linkBetween,
+  rebasedEntry,
+  trackRingEntry,
+} from "./next-turn-ring";
 import { routeBack } from "./route-back";
 
 export const HINT_FROM_M = 150;
@@ -91,6 +96,18 @@ function spotOf(
   if (at !== -1) return { path: guide, at, left, rejoin: false, choosing };
   const path = routeBack(level, guide, segment.id);
   return path ? { path, at: 0, left, rejoin: true, choosing } : null;
+}
+
+export function trackTurnEntry(
+  level: Level,
+  guide: readonly number[],
+  driver: Driver,
+  previous: number | undefined,
+): number | undefined {
+  const entry = trackRingEntry(level, driver, previous);
+  if (entry === undefined) return undefined;
+  const spot = spotOf(level, guide, driver);
+  return spot ? rebasedEntry(level, spot.path, spot.at, entry) : entry;
 }
 
 export function nextTurn(

@@ -63,12 +63,15 @@ function exitsBetween(
   return null;
 }
 
-export function aroundRing(
-  level: Level,
-  path: readonly number[],
-  n: number,
-  entry: number | undefined,
-): { exit: number; around: number; last: boolean } | null {
+type Span = {
+  onRing: boolean;
+  here: number;
+  first: number;
+  leave: number;
+  leaveId: number;
+};
+
+function spanOf(level: Level, path: readonly number[], n: number): Span | null {
   const ringAt = (k: number) => level.segments[path[k] ?? -1]?.ring === true;
   const onRing = ringAt(n);
   const here = path[onRing ? n : n + 1] ?? -1;
@@ -76,8 +79,31 @@ export function aroundRing(
   if (onRing) while (first > 0 && ringAt(first - 1)) first -= 1;
   let leave = onRing ? n : n + 1;
   while (ringAt(leave + 1)) leave += 1;
-  const leaveId = path[leave] ?? -1;
   if (!ringAt(leave) || leave + 1 >= path.length) return null;
+  return { onRing, here, first, leave, leaveId: path[leave] ?? -1 };
+}
+
+export function rebasedEntry(
+  level: Level,
+  path: readonly number[],
+  n: number,
+  entry: number,
+): number {
+  const span = spanOf(level, path, n);
+  if (!span?.onRing) return entry;
+  const ahead = exitsBetween(level, entry, span.leaveId, span.here);
+  return ahead === null ? span.here : entry;
+}
+
+export function aroundRing(
+  level: Level,
+  path: readonly number[],
+  n: number,
+  entry: number | undefined,
+): { exit: number; around: number; last: boolean } | null {
+  const span = spanOf(level, path, n);
+  if (!span) return null;
+  const { onRing, here, first, leave, leaveId } = span;
   const leaveRing = level.segments[leaveId];
   const counted = !onRing
     ? here
