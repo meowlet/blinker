@@ -315,3 +315,16 @@ Về lời phàn nàn "chậm và nhàn": tốc độ đã đạt; nhàn thì ch
 Việc kế, theo hiệu quả trên công sức: (1) người đi bộ qua xong trước khi xe tới, xe buýt bắt đầu trên đại lộ: lượt đúng luật còn 125,5 s; (2) luật tạt đầu; (3) xe tải cả ở làn trái đường nhanh mỗi 14 s: có xe phía trước 64% / 83% / 42%, cần quyết luật vượt phải trước; (4) lối ra vòng xuyến vào cả hai làn; (5) xe khác biết đổi làn (tính năng `sim` mới, cần plan); (6) nguồn xe ở đường giao hàng mỗi 20 s; (7) dòng ngược chiều dày hơn ở N10 cần sửa khoảng nhường của xe khác trước, nếu không kẹt cứng.
 
 Tự quyết, chờ duyệt: xe khác phanh tối đa bằng `BRAKE_MAX`, tạt đầu quá sát thì đâm (không thêm mức phạt mới); làm ngay (1), (2), (6); (3)–(5) và (7) để vào plan riêng về xe khác đổi làn.
+
+### Sửa sau lần soát thứ ba (2027-01-01, `SIM_VERSION` 19)
+
+Commit: `ed41736`, `b900862`, `7ca1305`, `6a2072b`, `2426091`, `0fc4507`, `bcab36a`, `cd82129`; giao diện `0922159`, `55c988c`. Tự chạy lại tại `cd82129`: typecheck, lint, prettier sạch; 148 file, 1539 test; e2e 26.
+
+- Tạt đầu: xe khác không phanh gắt hơn `BRAKE_MAX`; chen quá sát thì bị đâm. Khoảng an toàn nhỏ nhất: 3 m (40 so với 20 km/h), 6 m (60 so với 30), 10,5 m (80 so với 40); cùng tốc độ thì 0 m.
+- Người lái mẫu ở đèn vàng: phanh muộn hoặc dừng, không bò qua vạch lúc đỏ; 35 ô từng sai nay hết.
+- Đèn: quét pha mỗi 0,5 s, người vượt đèn bị phạt ở 14 pha khi có xe, 15 khi trống; lượt mẫu thứ ba `test-town-red` (đúng luật trừ đèn đỏ: 152,5 so với 123,3).
+- Mở đầu: người đi bộ qua từ −2 đến 4 s, xe tới vạch lúc 7 s; xe buýt ở 130 m trên đường bãi xe; N4 `startS` 28. Lượt đúng luật 127,3 s (điểm 123,3), trống 126,6 s; mốc giao 170 s. Đứng yên 5 / 10 / 15–30 s mất 4,8 / 9,0 / 31,5 s. Bám sau xe buýt mất 7,8 s.
+- Nguồn xe đường giao hàng mỗi 20 s; cuối đường nhanh cả hai làn chỉ đi thẳng; `TrafficSpawn.kind` (1 xe buýt, 47 xe tải, 217 xe con); 9 nguồn, 265 xe, nhiều nhất 55.
+- Số lối ra vòng xuyến đếm từ chỗ xe vào; dải "Chọn ←/→" chỉ hiện trong 60 m.
+
+Hai khẳng định yếu đi: số xe tải vượt được ≥1 (trước ≥2); quãng lặng < 20 s nhưng đèn đỏ hay vàng nay tính là có thứ để nhìn (không tính thì 20,6 s). Còn yếu: đoạn mở đầu vắng hơn (có xe trong khung 46% ở đường bãi xe, 28% ở đường nhập); từ đại lộ tới vòng xuyến không có xe phía trước; xe từ nhánh bắc kẹt sau dòng xe tải nên lượt đúng luật không phải nhường trong vòng xuyến; đứng yên vẫn là bậc thang. Gốc rễ là xe khác không đổi làn: sang plan riêng.
