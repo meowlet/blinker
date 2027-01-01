@@ -377,3 +377,20 @@ Commit: giao diện `b4c7ccf`, `bb292ab`, `7ed192c`, `101f417`; bản đồ `e12
 - Test: quãng lặng < 15 s không tính đèn (đo 13,8); quét −10…+10 s: mỗi độ dời vượt ≥ 1 xe tải, quãng lặng < 24 s, không phạt, 120–140 s; số xe ≤ 55 trên các độ dời (đo tối đa 54).
 
 Còn yếu: làn của người chơi từ đường nhanh trở đi vẫn 0% có xe phía trước; vòng xuyến và đường nhập 4%; đường giao hàng 35% trong khung; lượt lưu sẵn tới N4 0,6 s trước khi xanh nên replay vượt đèn đỏ dễ vỡ khi chỉnh luồng. Gốc rễ ở `npc-lane-change-plan.md`.
+
+### Soát lần năm: người lái mẫu (2027-01-01, tại `934f094`)
+
+Người lái mẫu đúng luật ở mọi chỗ đo được (494 lượt, 0 phạt, 0 đâm); không kiểu phạm luật có phạt nào thắng nó (kém ít nhất 2,6 s trên 21 độ dời). Thêm: cụm tốc độ nằm trên dải nền tối (`934f094`), Task 10 plan asset xong.
+
+Phải sửa:
+
+1. `NO_YIELD` xét theo làn, xi nhan của xe khác vẽ theo lối ra (`sim/rules.ts:112–134`, `gates.ts:29` so với `render/npc-signal.ts`). Xe trong vòng xuyến đang xi nhan phải để ra vẫn bị tính là phải nhường: người chơi tin xi nhan bị phạt 30 s ở 35 trong 189 lượt (19%), đều ở lối vào vòng xuyến từ đường nhập.
+2. Người lái mẫu đọc lối ra của xe khác ở mọi khoảng cách; người chơi chỉ thấy xi nhan trong 30 m cuối. Sớm nhất người lái mẫu dùng thông tin đó 25 bước trước điểm quyết định, ít hơn thời gian phản ứng 30 bước.
+3. Không test nào trên thị trấn chứng minh "không nhường thì thiệt": 10 trong 11 tổ hợp `noYield` không phạm gì ở thời điểm lưu sẵn; "không nhường + quá 4 km/h" không phạt và nhanh hơn 1,58 s, test qua nhờ lệnh thoát sớm (`test-town-combos.spec.ts:115`).
+4. Replay vượt đèn đỏ gặp đỏ với dư 0,53 s; dời luồng +4…+9 s hoặc xuất phát trễ 1,5 s là mất `RED_LIGHT`.
+
+Đường cơ sở: tin được như "người lái cẩn thận không bao giờ bị phạt", không phải "thời gian đúng luật nhanh nhất". Ba cách không phạt nhanh hơn nó: quá 4 km/h mọi nơi (trung vị −3,8 s, tới −11,1 s; con số "dưới 1 s" ở bản soát bốn đã cũ), nhận khoảng trống 2,5–2,7 s (−3,7 s ở vòng xuyến, −6,6 s ở N10), không phanh cho đèn đỏ sắp xanh (−4,4…−4,7 s). Mốc 170 s rộng: lượt tệ nhất đo được còn dư 10,7 s, không ai 1 sao, sao chỉ phân biệt bằng phạt.
+
+Thời gian chạy test: 153–160 s, mười file chiếm 86%; bốn test lặp y nguyên lượt khác (+40, +50, đường nhanh +50, +90).
+
+Tự quyết, chờ duyệt: luật nhường bỏ qua xe đang trong tầm xi nhan mà lối đã chọn không cắt đường người chơi (đổi luật, tăng `SIM_VERSION`); `SIGNAL_AHEAD_M` dùng chung cho luật và phần vẽ; dời pha N4 +2,5 s để lượt đúng luật thật sự chờ đỏ.
