@@ -150,10 +150,8 @@ describe("lightSpots", () => {
     const shares = posts.map((post) =>
       otherLineShare(town, segmentOf(town, post.segmentId), post),
     );
-    for (const share of shares) expect(share).toBeLessThanOrEqual(0.66);
-    expect(
-      shares.filter((share) => share > OWN_LINE_SHARE).length,
-    ).toBeLessThanOrEqual(1);
+    for (const share of shares)
+      expect(share).toBeLessThanOrEqual(OWN_LINE_SHARE);
   });
 
   it("keeps a post within a few car lengths of its stop line", () => {

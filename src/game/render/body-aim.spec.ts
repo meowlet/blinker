@@ -146,8 +146,9 @@ describe("aimedPose", () => {
       const { pivoted, aimed, jump } = drive(turn);
       expect(aimed).toBeLessThan(pivoted / 2);
       expect(jump).toBeLessThan(0.35);
-      if (turn === "left") expect(aimed).toBeLessThan(0.1);
-      else expect(pivoted).toBeGreaterThan(turn === "right" ? 0.8 : 2);
+      if (turn !== "uturn") expect(aimed).toBeLessThan(0.1);
+      if (turn === "right") expect(pivoted).toBeGreaterThan(0.8);
+      if (turn === "uturn") expect(pivoted).toBeGreaterThan(2);
     },
   );
 

@@ -96,10 +96,10 @@ describe("limitSigns", () => {
     }
   });
 
-  it("moves a sign on past a crowded junction mouth only rarely", () => {
+  it("has no junction mouth so crowded that a sign must move on past it", () => {
     const wanted = limitSigns(town);
     const late = signs.filter((sign, n) => sign.atM > (wanted[n]?.atM ?? 0));
-    expect(late.length).toBeLessThanOrEqual(2);
+    expect(late).toEqual([]);
     for (const sign of late)
       expect(sign.atM).toBeLessThanOrEqual(AFTER_JUNCTION_MAX_M);
   });
