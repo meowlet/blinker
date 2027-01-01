@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import type { SoundStatus } from "./cues";
+import { limiterTrim } from "./limiter";
 import { fakeAudio, type FakeAudio } from "./testing-audio";
-import { createWebAudioOutput } from "./web-audio-output";
+import { createWebAudioOutput, MAX_VOICES } from "./web-audio-output";
 
 let audio: FakeAudio;
 
@@ -49,6 +50,62 @@ describe("the web audio output", () => {
     output.play({ id: "fineLarge", delayMs: 0 });
     expect(audio.sources().length).toBe(5);
     expect(audio.sources().every(({ started }) => started)).toBe(true);
+  });
+
+  it("keeps at most eight cues sounding and stops the oldest first", async () => {
+    const { output } = rig();
+    audio.press();
+    await settled();
+    const cues = () => audio.sources().slice(2);
+    for (let n = 0; n < 20; n++) output.play({ id: "fineLarge", delayMs: 0 });
+    expect(MAX_VOICES).toBe(8);
+    expect(cues().map(({ stopped }) => stopped)).toEqual([
+      ...Array.from({ length: 36 }, () => true),
+      ...Array.from({ length: 24 }, () => false),
+    ]);
+    expect(audio.sources()[0]?.stopped).toBe(false);
+  });
+
+  it("a cue that ended frees its place", async () => {
+    const { output } = rig();
+    audio.press();
+    await settled();
+    const cues = () => audio.sources().slice(2);
+    for (let n = 0; n < MAX_VOICES; n++)
+      output.play({ id: "fineLarge", delayMs: 0 });
+    for (const source of cues().slice(0, 12)) source.end();
+    for (let n = 0; n < 4; n++) output.play({ id: "uiPause", delayMs: 0 });
+    expect(cues().filter(({ stopped }) => stopped)).toEqual([]);
+    output.play({ id: "uiPause", delayMs: 0 });
+    expect(
+      cues()
+        .map(({ stopped }) => stopped)
+        .indexOf(true),
+    ).toBe(12);
+    expect(cues().filter(({ stopped }) => stopped).length).toBe(3);
+    output.stopAll();
+    expect(
+      cues()
+        .map(({ stopped }) => stopped)
+        .lastIndexOf(false),
+    ).toBe(11);
+  });
+
+  it("the last stage is a hard-knee limiter trimmed back to unity", async () => {
+    rig();
+    audio.press();
+    await settled();
+    const nodes = audio.contexts[0]?.nodes ?? [];
+    const limiter = nodes.find(({ kind }) => kind === "compressor");
+    expect([
+      limiter?.threshold.value,
+      limiter?.knee.value,
+      limiter?.ratio.value,
+      limiter?.attack.value,
+      limiter?.release.value,
+    ]).toEqual([-6, 0, 20, 0.003, 0.25]);
+    expect(nodes[0]?.gain.value).toBeCloseTo(limiterTrim(), 12);
+    expect(20 * Math.log10(limiterTrim())).toBeCloseTo(-3.42, 2);
   });
 
   it("a cue that throws reports failed once, stops every source and closes the context", async () => {

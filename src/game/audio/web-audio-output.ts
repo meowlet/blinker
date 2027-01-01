@@ -1,9 +1,11 @@
 import { createAudioGate } from "./audio-gate";
 import type { BedLevels, SoundOutput, SoundStatus } from "./cues";
+import { limiterInto } from "./limiter";
 import { BEDS, RECIPES } from "./sound-recipes";
 import { playRecipe, startBed, type BedVoice } from "./voice";
 
 export const MASTER_GAIN = 0.8;
+export const MAX_VOICES = 8;
 const DUCKED = 0.3;
 const HOLD_S = 0.05;
 const MUTE_S = 0.01;
@@ -32,12 +34,7 @@ function gainOf(context: AudioContext, to: AudioNode, value = 1): GainNode {
 }
 
 function build(context: AudioContext, muted: boolean, held: boolean): Graph {
-  const limiter = context.createDynamicsCompressor();
-  limiter.threshold.value = -6;
-  limiter.ratio.value = 12;
-  limiter.attack.value = 0.003;
-  limiter.release.value = 0.25;
-  limiter.connect(context.destination);
+  const limiter = limiterInto(context, context.destination);
   const meter = context.createAnalyser();
   meter.fftSize = METER_SAMPLES;
   const master = gainOf(context, limiter, muted ? 0 : MASTER_GAIN);
@@ -76,7 +73,7 @@ function glide(graph: Graph, node: GainNode, to: number, over: number): void {
 export function createWebAudioOutput(
   onStatus: (status: SoundStatus) => void,
 ): SoundOutput & { level(): number } {
-  const live = new Set<AudioScheduledSourceNode>();
+  const voices: Set<AudioScheduledSourceNode>[] = [];
   let graph: Graph | null = null;
   let muted = false;
   let held = false;
@@ -126,9 +123,21 @@ export function createWebAudioOutput(
   window.addEventListener("pointerdown", gesture);
   document.addEventListener("visibilitychange", onVisibility);
 
+  function silence(voice: Set<AudioScheduledSourceNode>): void {
+    for (const source of voice) quietly(() => source.stop());
+  }
+
   function stopAll(): void {
-    for (const source of live) quietly(() => source.stop());
-    live.clear();
+    for (const voice of voices.splice(0)) silence(voice);
+  }
+
+  function ended(
+    voice: Set<AudioScheduledSourceNode>,
+    source: AudioScheduledSourceNode,
+  ): void {
+    voice.delete(source);
+    const index = voice.size === 0 ? voices.indexOf(voice) : -1;
+    if (index !== -1) voices.splice(index, 1);
   }
 
   function release(): void {
@@ -151,10 +160,12 @@ export function createWebAudioOutput(
         if (context.state !== "running") return;
         const to = cue.id.startsWith("ui") ? ui : sfx;
         const at = context.currentTime + cue.delayMs / 1000;
-        for (const source of playRecipe(context, to, RECIPES[cue.id], at)) {
-          live.add(source);
-          source.addEventListener("ended", () => live.delete(source));
-        }
+        for (const oldest of voices.splice(0, voices.length + 1 - MAX_VOICES))
+          silence(oldest);
+        const voice = new Set(playRecipe(context, to, RECIPES[cue.id], at));
+        voices.push(voice);
+        for (const source of voice)
+          source.addEventListener("ended", () => ended(voice, source));
       });
     },
     setBeds(levels) {

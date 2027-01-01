@@ -12,8 +12,10 @@ import { RECIPES, SAMPLE_CUES, recipeMs } from "@/game/audio/sound-recipes";
 import { createWebAudioOutput } from "@/game/audio/web-audio-output";
 
 import {
+  LIMITED,
   measureSounds,
   type BedName,
+  type LimitedName,
   type Measured,
   type Measures,
 } from "./measure-sounds";
@@ -22,6 +24,7 @@ const SIGNAL_FLOOR = 0.001;
 const SETTLE_MS = 500;
 const DUCK_MS = 600;
 const BED_NAMES: readonly BedName[] = ["road", "brake"];
+const LIMITED_NAMES: readonly LimitedName[] = ["one", "stack"];
 const STATUS_TEXT: Record<SoundStatus, string> = {
   locked: "Tiếng: bấm phím bất kỳ để bật",
   on: "Tiếng bật",
@@ -210,6 +213,18 @@ export function SoundBoard() {
                 />{" "}
                 {Math.round(beds[name] * 100)}%
               </td>
+            </tr>
+          ))}
+          {LIMITED_NAMES.map((name) => (
+            <tr
+              key={name}
+              data-limited={name}
+              {...dataOf(measures?.limited[name])}
+            >
+              <th scope="row">{LIMITED[name]} × fineLarge cùng lúc</th>
+              <td>sau master và bộ chặn đỉnh</td>
+              <Numbers of={measures?.limited[name]} />
+              <td>—</td>
             </tr>
           ))}
         </tbody>

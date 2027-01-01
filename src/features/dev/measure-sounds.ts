@@ -1,12 +1,17 @@
 import { CUE_IDS, type CueId } from "@/game/audio/cues";
+import { limiterInto } from "@/game/audio/limiter";
 import { BEDS, RECIPES, recipeMs } from "@/game/audio/sound-recipes";
 import { playRecipe, startBed } from "@/game/audio/voice";
+import { MASTER_GAIN } from "@/game/audio/web-audio-output";
 
 export type Measured = { peak: number; rms: number; ms: number };
 export type BedName = keyof typeof BEDS;
+export const LIMITED = { one: 1, stack: 20 } as const;
+export type LimitedName = keyof typeof LIMITED;
 export type Measures = {
   cues: Partial<Record<CueId, Measured>>;
   beds: Record<BedName, Measured>;
+  limited: Record<LimitedName, Measured>;
 };
 
 const RATE = 44_100;
@@ -48,15 +53,29 @@ async function measureBed(name: BedName): Promise<Measured> {
   return measure(rendered.getChannelData(0), RATE * BED_SETTLE_S);
 }
 
+async function measureLimited(name: LimitedName): Promise<Measured> {
+  const recipe = RECIPES.fineLarge;
+  const length = Math.ceil((RATE * (recipeMs(recipe) + TAIL_MS)) / 1000);
+  const context = new OfflineAudioContext(1, length, RATE);
+  const master = context.createGain();
+  master.gain.value = MASTER_GAIN;
+  master.connect(limiterInto(context, context.destination));
+  for (let n = 0; n < LIMITED[name]; n++)
+    playRecipe(context, master, recipe, 0, 0);
+  return measure((await context.startRendering()).getChannelData(0));
+}
+
 export async function measureSounds(): Promise<Measures> {
-  const [measured, road, brake] = await Promise.all([
+  const [measured, road, brake, one, stack] = await Promise.all([
     Promise.all(CUE_IDS.map(measureCue)),
     measureBed("road"),
     measureBed("brake"),
+    measureLimited("one"),
+    measureLimited("stack"),
   ]);
   const cues: Measures["cues"] = {};
   CUE_IDS.forEach((id, index) => {
     cues[id] = measured[index];
   });
-  return { cues, beds: { road, brake } };
+  return { cues, beds: { road, brake }, limited: { one, stack } };
 }

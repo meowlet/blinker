@@ -4,6 +4,8 @@ const CUES = 22;
 const PEAK_FLOOR = 0.02;
 const PEAK_CEILING = 0.5;
 const LONGEST_MS = 1300;
+const MASTER_GAIN = 0.8;
+const UNITY_SHARE = 0.1;
 
 function collectErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -57,6 +59,22 @@ test("every cue renders a signal under the ceiling", async ({ page }) => {
   expect(await numberOf(road, "data-peak")).toBeGreaterThan(0.001);
   expect(await numberOf(road, "data-peak")).toBeLessThanOrEqual(0.05);
   expect(errors).toEqual([]);
+});
+
+test("twenty large fines at once stay under full scale after the limiter", async ({
+  page,
+}) => {
+  await open(page);
+  const peak = (selector: string) =>
+    numberOf(page.locator(selector), "data-peak");
+  const dry = (await peak('tr[data-cue="fineLarge"]')) * MASTER_GAIN;
+  const one = await peak('tr[data-limited="one"]');
+  const stack = await peak('tr[data-limited="stack"]');
+
+  expect(one).toBeGreaterThan(dry * (1 - UNITY_SHARE));
+  expect(one).toBeLessThan(dry * (1 + UNITY_SHARE));
+  expect(stack).toBeGreaterThan(one);
+  expect(stack).toBeLessThanOrEqual(1);
 });
 
 test("the sound stays locked until a key is pressed, then a cue reaches the master", async ({

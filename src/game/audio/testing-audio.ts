@@ -30,7 +30,7 @@ export type FakeNode = {
   connect(): void;
   disconnect(): void;
   start(): void;
-  stop(): void;
+  stop(when?: number): void;
   addEventListener(name: string, listener: Listener): void;
   end(): void;
   getFloatTimeDomainData(samples: Float32Array): void;
@@ -140,9 +140,9 @@ export function fakeAudio(): FakeAudio {
         guard();
         made.started = true;
       },
-      stop() {
+      stop(when) {
         guard();
-        made.stopped = true;
+        if (when === undefined) made.stopped = true;
       },
       addEventListener: (_name, listener) => void ended.add(listener),
       end() {
