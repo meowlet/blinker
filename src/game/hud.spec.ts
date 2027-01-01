@@ -2,14 +2,14 @@ import { describe, expect, it } from "vitest";
 
 import { loadLevel } from "@/game/levels";
 import { buildLevel } from "@/game/levels/build/build";
-import { crossroads } from "@/game/levels/src/fixtures";
+import { crossroads, roundabout } from "@/game/levels/src/fixtures";
 import type { Level } from "@/game/sim/level";
 import { initialState, type RunState } from "@/game/sim/run-state";
 import { BONUS_SECONDS, PENALTY_SECONDS } from "@/game/sim/tuning";
 import { metres } from "@/game/sim/units";
 
 import { hudOf, sameHud, secondsOf } from "./hud";
-import { exitIndex, lengthOf, turning } from "./testing-turns";
+import { exitIndex, lengthOf, ringRoute, turning } from "./testing-turns";
 import { BLINK_TICKS } from "./signal-blink";
 
 describe("secondsOf", () => {
@@ -109,5 +109,24 @@ describe("hudOf", () => {
     expect(at(150).turn?.metres).toBe(150);
     expect(at(151).turn).toBeNull();
     expect(hudOf({ ...level, guide: [from] }, state).turn).toBeNull();
+  });
+
+  it("numbers a ring's exit from the entry it is given", () => {
+    const built = buildLevel(roundabout());
+    const level = { ...built, guide: ringRoute(built, 3) };
+    const [first = -1, second = -1] = level.guide.slice(1);
+    const state = initialState(level);
+    const onRing: RunState = {
+      ...state,
+      car: {
+        ...state.car,
+        place: { kind: "segment", id: second, lane: 0, pos: 0 },
+      },
+    };
+    expect(hudOf(level, onRing, first).turn?.exit).toBe(3);
+    expect(hudOf(level, onRing, second).turn?.exit).toBe(2);
+    expect(
+      sameHud(hudOf(level, onRing, first), hudOf(level, onRing, second)),
+    ).toBe(false);
   });
 });

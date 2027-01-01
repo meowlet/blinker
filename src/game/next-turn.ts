@@ -2,7 +2,7 @@ import type { Level, Segment } from "@/game/sim/level";
 import type { Car } from "@/game/sim/run-state";
 import { POS_PER_METRE } from "@/game/sim/units";
 
-import { aroundRing, linkBetween, noteEntry } from "./next-turn-ring";
+import { aroundRing, linkBetween } from "./next-turn-ring";
 import { routeBack } from "./route-back";
 
 export const HINT_FROM_M = 150;
@@ -97,8 +97,8 @@ export function nextTurn(
   level: Level,
   guide: readonly number[],
   driver: Driver,
+  ringEntry?: number,
 ): NextTurn | null {
-  noteEntry(level, driver.place);
   const spot = spotOf(level, guide, driver);
   if (!spot) return null;
   const { path, rejoin } = spot;
@@ -115,7 +115,7 @@ export function nextTurn(
     const reachM = left / POS_PER_METRE;
     const plain = { exit: null, ordinal: null, distanceM: reachM, reachM };
     if (level.junctions[segment.to]?.roundabout) {
-      const ring = aroundRing(level, path, n);
+      const ring = aroundRing(level, path, n, ringEntry);
       if (!ring) return null;
       return {
         turn: "roundabout",

@@ -52,7 +52,7 @@ function limitMkmh(level: Level, { place }: Car): number {
   return limitAt(segmentOf(level, connector.to), 0);
 }
 
-export function hudOf(level: Level, state: RunState): Hud {
+export function hudOf(level: Level, state: RunState, ringEntry?: number): Hud {
   return {
     kmh: Math.round(state.car.speed / MKMH_PER_KMH),
     limitKmh: Math.round(limitMkmh(level, state.car) / MKMH_PER_KMH),
@@ -65,7 +65,7 @@ export function hudOf(level: Level, state: RunState): Hud {
     lastBonus: state.bonuses.at(-1)?.code ?? null,
     signal: state.car.signal,
     signalLit: lampLit(state.car),
-    turn: turnHint(nextTurn(level, level.guide, state.car)),
+    turn: turnHint(nextTurn(level, level.guide, state.car, ringEntry)),
   };
 }
 
