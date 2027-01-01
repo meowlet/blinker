@@ -1,7 +1,7 @@
 import type { InputEvent } from "./commands";
 import { segmentOf, type Level } from "./level";
 import { initialState, type RunState } from "./run-state";
-import { step } from "./step";
+import { step, TIMEOUT_PARS } from "./step";
 
 export function nextOnGuide(level: Level, segmentId: number): number | null {
   const at = level.guide.indexOf(segmentId);
@@ -37,8 +37,10 @@ export function fly(
 ): Flight {
   const events: InputEvent[] = [];
   const log: string[] = [];
+  const cap = level.parTicks * TIMEOUT_PARS + 1;
   let state = initialState(level);
   while (state.status === "running") {
+    if (state.tick > cap) throw new Error(`still running after ${cap} ticks`);
     const now = decide(state);
     const next = step(level, state, now);
     events.push(...now);
