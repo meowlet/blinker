@@ -1,33 +1,57 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
-type Shown = { turn: string; metres: number } | null;
+import { expect, test, type Page } from "@playwright/test";
 
-const SIGNAL_KEY: Partial<Record<string, string>> = {
-  left: "KeyQ",
-  uturn: "KeyQ",
-  right: "KeyE",
+import { KEYMAP } from "../src/game/input/keymap";
+import { COMMANDS } from "../src/game/sim/commands";
+
+type Shown = {
+  turn: string | null;
+  exit: string | null;
+  metres: number | null;
+  seconds: number;
+  ended: boolean;
 };
 
-const EXIT_KEY: Partial<Record<string, string>> = {
-  left: "ArrowLeft",
-  uturn: "ArrowLeft",
-  right: "ArrowRight",
-};
+const REPLAYS = join(process.cwd(), "src/game/sim/replays");
+const FRAME_MS = [17, 17, 16];
+const READ_EVERY = 6;
 
-async function shownBy(hint: Locator): Promise<Shown> {
-  if (!(await hint.isVisible())) return null;
-  const turn = await hint.getAttribute("data-turn");
-  const metres = Number(await hint.getAttribute("data-metres"));
-  return turn === null ? null : { turn, metres };
+function lawfulRun(): { keys: Map<number, [string, boolean][]>; last: number } {
+  const stored: { events: [number, number, number][] } = JSON.parse(
+    readFileSync(join(REPLAYS, "test-town-clean.json"), "utf8"),
+  );
+  const keys = new Map<number, [string, boolean][]>();
+  let last = 0;
+  for (const [tick, index, down] of stored.events) {
+    const command = COMMANDS[index];
+    const code = Object.keys(KEYMAP).find((key) => KEYMAP[key] === command);
+    if (code === undefined) throw new Error(`no key for command ${index}`);
+    keys.set(tick, [...(keys.get(tick) ?? []), [code, down === 1]]);
+    last = Math.max(last, tick);
+  }
+  return { keys, last };
 }
 
-async function holdSpeed(page: Page, kmh: number): Promise<void> {
-  const speed = Number(await page.getByTestId("hud-speed").innerText());
-  if (speed < kmh) await page.keyboard.down("KeyW");
-  else await page.keyboard.up("KeyW");
+async function shown(page: Page): Promise<Shown> {
+  return page.evaluate(() => {
+    const plate = document.querySelector<HTMLElement>(
+      '[data-testid="hud-turn"]',
+    );
+    const time = document.querySelector('[data-testid="hud-time"]');
+    const [minutes = "0", seconds = "0"] = (time?.textContent ?? "").split(":");
+    return {
+      turn: plate?.dataset.turn ?? null,
+      exit: plate?.dataset.exit ?? null,
+      metres: plate ? Number(plate.dataset.metres) : null,
+      seconds: Number(minutes) * 60 + Number(seconds),
+      ended: document.querySelector("dialog.result") !== null,
+    };
+  });
 }
 
-test("the next-turn plate names the turn ahead, counts the metres down, and lets go once the car is past it", async ({
+test("the next-turn plate counts down to the turn of a lawful drive and lets go after it, with the run still going", async ({
   page,
 }) => {
   test.slow();
@@ -36,55 +60,66 @@ test("the next-turn plate names the turn ahead, counts the metres down, and lets
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(message.text());
   });
+  const { keys, last } = lawfulRun();
 
+  await page.clock.install();
   await page.goto("/");
   await expect(page.locator(".stage")).toHaveAttribute("data-ready", "true");
-  const hint = page.getByTestId("hud-turn");
-  const speed = page.getByTestId("hud-speed");
-  await expect(speed).toHaveText("0");
+  await page.clock.pauseAt(Date.now() + 2_000);
+  await page.clock.fastForward(200);
+  await page.clock.fastForward(8);
+  await page.keyboard.press("KeyR");
+  await page.clock.fastForward(16);
 
-  await page.keyboard.press("KeyQ");
-  await page.keyboard.down("KeyW");
-  await expect(speed).not.toHaveText("0");
-  await expect(page.getByTestId("hud-time")).not.toHaveText("0:00");
-  await page.keyboard.press("KeyA");
+  await expect(page.getByTestId("hud-time")).toHaveText("0:00");
+  await expect(page.getByTestId("hud-speed")).toHaveText("0");
+  const start = await shown(page);
+  expect(start.ended).toBe(false);
 
-  await expect
-    .poll(
-      async () => {
-        await holdSpeed(page, 30);
-        return shownBy(hint);
-      },
-      { timeout: 60_000, intervals: [100] },
-    )
-    .not.toBeNull();
-  const first = await shownBy(hint);
-  if (first === null) throw new Error("the plate left before it was read");
-  expect(["left", "right", "uturn", "roundabout"]).toContain(first.turn);
-  await expect(hint).toContainText(first.metres === 0 ? "Ngay" : /\d+\s*m/);
-  await expect(hint.locator("img")).toBeVisible();
+  let tick = 0;
+  async function drive(until: (now: Shown) => boolean): Promise<Shown> {
+    if (tick > last)
+      throw new Error("the lawful run ran out before the plate changed");
+    await (keys.get(tick) ?? []).reduce(
+      (sent, [code, down]) =>
+        sent.then(() =>
+          down ? page.keyboard.down(code) : page.keyboard.up(code),
+        ),
+      Promise.resolve(),
+    );
+    await page.clock.fastForward(FRAME_MS[tick % 3] ?? 16);
+    tick += 1;
+    if (tick % READ_EVERY !== 0) return drive(until);
+    const now = await shown(page);
+    expect(now.ended, `the run ended at tick ${tick}`).toBe(false);
+    return until(now) ? now : drive(until);
+  }
 
-  const exitKey = EXIT_KEY[first.turn];
-  const signalKey = SIGNAL_KEY[first.turn];
-  if (exitKey !== undefined) await page.keyboard.press(exitKey);
-  if (signalKey !== undefined) await page.keyboard.press(signalKey);
+  const first = await drive((now) => now.metres !== null && now.metres > 0);
+  await expect(page.getByTestId("hud-turn").locator("img")).toBeVisible();
+  await expect(page.getByTestId("hud-turn")).toContainText(`${first.metres} m`);
 
-  let nearest = first.metres;
-  await expect
-    .poll(
-      async () => {
-        await holdSpeed(page, 25);
-        const now = await shownBy(hint);
-        if (now === null) return "gone";
-        if (now.turn !== first.turn || now.metres > nearest + 20) return "next";
-        nearest = Math.min(nearest, now.metres);
-        return "same";
-      },
-      { timeout: 90_000, intervals: [100] },
-    )
-    .not.toBe("same");
-  await page.keyboard.up("KeyW");
-  if (first.metres > 0) expect(nearest).toBeLessThan(first.metres);
+  const sameTarget = (now: Shown) =>
+    now.turn === first.turn && now.exit === first.exit;
+  const nearer = await drive(
+    (now) =>
+      sameTarget(now) &&
+      now.metres !== null &&
+      now.metres < (first.metres ?? 0) &&
+      now.seconds > first.seconds,
+  );
+  expect(nearer.seconds).toBeGreaterThan(start.seconds);
+
+  let least = nearer.metres ?? 0;
+  const past = await drive((now) => {
+    if (!sameTarget(now) || now.metres === null || now.metres > least + 20)
+      return true;
+    least = Math.min(least, now.metres);
+    return false;
+  });
+  const later = await drive((now) => now.seconds > past.seconds + 1);
+  expect(later.ended).toBe(false);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 
   expect(errors).toEqual([]);
 });
