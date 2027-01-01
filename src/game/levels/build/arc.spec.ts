@@ -36,7 +36,7 @@ describe("arc road", () => {
         from: "b",
         to: "c",
         lanes: [1, 1],
-        limitKmh: 40,
+        limitKmh: 30,
         arc: { radiusM: 50, side: "left", safeKmh: 30 },
         kerbM: [{ direction: "forward", from: 150, to: 220 }],
       },

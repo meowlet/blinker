@@ -1,7 +1,22 @@
 import type { Level, Segment } from "@/game/sim/level";
 
-function segmentErrors({ curves }: Segment): string[] {
+function signedAbove(segment: Segment, curve: Segment["curves"][number]) {
+  return segment.limits.some((limit, n) => {
+    const until = segment.limits[n + 1]?.from ?? segment.length + 1;
+    return (
+      limit.mkmh > curve.safeMkmh &&
+      limit.from <= curve.to &&
+      curve.from < until
+    );
+  });
+}
+
+function segmentErrors(segment: Segment): string[] {
+  const { curves } = segment;
   return [
+    ...(curves.some((curve) => signedAbove(segment, curve))
+      ? ["a curve has a safe speed below the speed limit shown there"]
+      : []),
     ...(curves.some((curve, n) => {
       const before = curves[n - 1];
       return before !== undefined && curve.from < before.to;

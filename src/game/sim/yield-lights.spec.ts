@@ -51,7 +51,7 @@ describe("a car that turns left across an arm with lights", () => {
 describe("a vehicle on a connector with the number of one the car gives way to", () => {
   const town = loadLevel("test-town");
   const entry = junctionOf(town, 6);
-  const connector = connectorOf(entry, 1);
+  const connector = connectorOf(entry, 0);
   const judge = (junctionId: number) => {
     const other: Body = {
       place: { kind: "connector", id: 2, junctionId, pos: 0 },

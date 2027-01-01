@@ -11,9 +11,26 @@ export function lightsFor(
   node: NodeSource,
   branches: Branch[],
 ): Junction["lights"] {
-  const times = node.lightSeconds ?? LIGHT_SECONDS;
-  const [green, yellow] = [seconds(times.green), seconds(times.yellow)];
-  if (green <= 0 || yellow < 0)
+  const times: NonNullable<NodeSource["lightSeconds"]> =
+    node.lightSeconds ?? LIGHT_SECONDS;
+  const yellow = seconds(times.yellow);
+  const longer = times.greenFor ?? {};
+  const unknown = Object.keys(longer).find((id) =>
+    branches.every((branch) => branch.roadId !== id || !branch.arrival),
+  );
+  if (unknown !== undefined)
+    throw new Error(
+      `node ${node.id}: road ${unknown} has no light here to give a green of its own`,
+    );
+  const greenOf = (group: Branch[]): number =>
+    seconds(
+      Math.max(...group.map((branch) => longer[branch.roadId] ?? times.green)),
+    );
+  if (
+    seconds(times.green) <= 0 ||
+    yellow < 0 ||
+    Object.values(longer).some((green) => seconds(green) <= 0)
+  )
     throw new Error(`node ${node.id}: its light times must be positive`);
   const groups: Branch[][] = [];
   for (const branch of branches) {
@@ -24,24 +41,29 @@ export function lightsFor(
     if (opposite) opposite.push(branch);
     else groups.push([branch]);
   }
-  const turn = green + yellow;
+  const greens = groups.map(greenOf);
+  const cycle = greens.reduce((sum, green) => sum + green + yellow, 0);
+  const starts = greens.map((_, index) =>
+    greens.slice(0, index).reduce((sum, green) => sum + green + yellow, 0),
+  );
   const phases = groups.flatMap((group, index) =>
-    group.flatMap((branch) =>
-      branch.arrival
+    group.flatMap((branch) => {
+      const green = greens[index] ?? 0;
+      return branch.arrival
         ? [
             {
               segmentId: branch.arrival.segment.id,
-              offset: index * turn,
+              offset: starts[index] ?? 0,
               green,
               yellow,
-              red: (groups.length - 1) * turn,
+              red: cycle - green - yellow,
             },
           ]
-        : [],
-    ),
+        : [];
+    }),
   );
   return {
-    offset: 0,
+    offset: seconds(times.startS ?? 0),
     phases: phases.sort((a, b) => a.segmentId - b.segmentId),
   };
 }

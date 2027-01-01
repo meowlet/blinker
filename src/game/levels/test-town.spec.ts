@@ -63,13 +63,14 @@ function reachesGoalFromEverySegment(level: Level): boolean {
 
 function run(script: readonly ScriptEntry[], ticks: number): RunState[] {
   const events = toEvents(script);
-  const states = [initialState(town)];
+  const quiet = { ...town, traffic: [] };
+  const states = [initialState(quiet)];
   for (let n = 0; n < ticks; n++) {
     const state = states[n];
     if (!state) break;
     states.push(
       step(
-        town,
+        quiet,
         state,
         events.filter((event) => event.tick === state.tick),
       ),

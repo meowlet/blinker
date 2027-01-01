@@ -25,6 +25,8 @@ export type { Habits } from "./testing-gate";
 export const LAWFUL: Habits = { lights: true, signals: true, overKmh: 0 };
 
 const BESIDE = metres(25);
+const LANE_ROOM = metres(10);
+const CRAWL = kmh(10);
 
 function tap(tick: number, command: Command): InputEvent[] {
   return [
@@ -72,9 +74,12 @@ function onRoad(
   const lanes = atGoal
     ? [laneExists(road, kerb, place.pos) ? kerb : kerb - 1]
     : lanesToTake(level, place.id);
-  const want = lanes.includes(place.lane)
-    ? place.lane
-    : (lanes.find((lane) => lane < place.lane) ?? lanes[0] ?? place.lane);
+  const staysFor = metres(habits.keepsLaneUntilM ?? 0);
+  const want =
+    lanes.includes(place.lane) ||
+    (staysFor > 0 && road.length - place.pos > staysFor)
+      ? place.lane
+      : (lanes.find((lane) => lane < place.lane) ?? lanes[0] ?? place.lane);
   const exits = level.junctions[road.to]?.exits.find(
     (entry) => entry.from === place.id,
   );
@@ -108,16 +113,17 @@ function onRoad(
     const key = shows === "off" ? car.signal : shows;
     events.push(...tap(tick, key === "left" ? "signalLeft" : "signalRight"));
   }
+  let room = road.length;
+  let free = true;
   if (car.laneChange === null && place.lane !== want && turning !== null) {
     const to = place.lane + (turning === "left" ? -1 : 1);
     const reach = place.pos + car.speed * (LANE_CHANGE_TICKS + 1);
     const boundary = Math.max(place.lane, to);
-    const solid = road.solid.some(
-      (line) =>
-        line.boundary === boundary &&
-        line.from <= reach &&
-        place.pos <= line.to,
+    const lines = road.solid.filter(
+      (line) => line.boundary === boundary && place.pos <= line.to,
     );
+    const solid = lines.some((line) => line.from <= reach);
+    room = Math.min(room, ...lines.map((line) => line.from));
     const taken = state.npcs.some((npc) => {
       const front = frontOn(level, { ...place, lane: to }, npc);
       return front !== null && Math.abs(front - place.pos) < BESIDE;
@@ -125,7 +131,8 @@ function onRoad(
     const shown =
       !habits.signals ||
       (car.signal === turning && car.signalTicks >= SIGNAL_READY);
-    if (shown && !solid && !taken && reach <= road.length)
+    free = shown && !taken;
+    if (free && !solid && reach <= road.length)
       events.push(...tap(tick, turning === "left" ? "laneLeft" : "laneRight"));
   }
   let cap = limitAt(road, place.pos) + over;
@@ -163,7 +170,10 @@ function onRoad(
     const eta = Math.ceil(toLine / Math.max(car.speed, kmh(10))) + 2;
     if (shut(level, state, ahead, sideOf(ahead, level), habits, eta))
       cap = Math.min(cap, ease(toLine - MARGIN, 0));
-  } else if (place.lane < kerb) cap = Math.min(cap, ease(toLine - MARGIN, 0));
+  } else if (place.lane < kerb) {
+    const left = room - LANE_ROOM - place.pos;
+    cap = Math.min(cap, ease(left, free ? CRAWL : 0), ease(toLine - MARGIN, 0));
+  }
   return { cap, events };
 }
 

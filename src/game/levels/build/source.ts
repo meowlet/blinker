@@ -8,7 +8,12 @@ export type NodeSource = {
   control: "none" | "lights" | "priority" | "roundabout" | "turnaround";
   radiusM?: number;
   priorityRoad?: [string, string];
-  lightSeconds?: { green: number; yellow: number };
+  lightSeconds?: {
+    green: number;
+    yellow: number;
+    greenFor?: Record<string, number>;
+    startS?: number;
+  };
 };
 
 export type RoadSource = {
@@ -19,6 +24,7 @@ export type RoadSource = {
   median?: boolean;
   limitKmh: number;
   noEntryFrom?: "from" | "to";
+  limitZonesM?: { direction: Direction; fromM: number; kmh: number }[];
   arc?: { radiusM: number; side: "left" | "right"; safeKmh: number };
   laneEnd?: { direction: Direction; lane: number; atM: number };
   centreSolidM?: [number, number][];
@@ -65,7 +71,7 @@ export const STOP_LINE_M = 12;
 export const SOLID_BEFORE_JUNCTION_M = 30;
 export const TURN_SAFE_KMH = 30;
 export const UTURN_SAFE_KMH = 15;
-export const RING_SAFE_KMH = 25;
+export const RING_SAFE_KMH = 30;
 export const RING_LANES = 2;
 export const RING_RADIUS_M = 20;
 export const RING_HALF_GAP_M = 6;

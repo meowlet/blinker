@@ -71,14 +71,14 @@ describe("carPose", () => {
   it("starts the car on the kerb of the depot road, heading north", () => {
     const pose = carPose(town, initialState(town).car);
     expect(pose.x).toBeCloseTo(5.25);
-    expect(pose.y).toBeCloseTo(-108);
+    expect(pose.y).toBeCloseTo(-121);
     expect(pose.heading).toBeCloseTo(Math.PI / 2);
   });
 
   it("offsets to the right of travel on a road heading east", () => {
     const pose = carPose(town, carOn(4, 0, 100));
     expect(pose.x).toBeCloseTo(112);
-    expect(pose.y).toBeCloseTo(-2.75);
+    expect(pose.y).toBeCloseTo(-17.75);
     expect(pose.heading).toBeCloseTo(0);
   });
 
@@ -92,12 +92,12 @@ describe("carPose", () => {
         solidCrossed: false,
       },
     };
-    expect(carPose(town, third).y).toBeCloseTo(-6.25 + 3.5 / 3);
+    expect(carPose(town, third).y).toBeCloseTo(-21.25 + 3.5 / 3);
     const almost = {
       ...leaving,
       laneChange: { to: 0, ticksLeft: 0, solidCrossed: false },
     };
-    expect(carPose(town, almost).y).toBeCloseTo(-2.75);
+    expect(carPose(town, almost).y).toBeCloseTo(-17.75);
   });
 
   it("follows the connector shape inside a junction", () => {
@@ -109,7 +109,7 @@ describe("carPose", () => {
     };
     const pose = carPose(town, car);
     expect(pose.x).toBeCloseTo(12);
-    expect(pose.y).toBeCloseTo(-6.25);
+    expect(pose.y).toBeCloseTo(-21.25);
   });
 
   it("ends a curved segment at the end of its shape", () => {

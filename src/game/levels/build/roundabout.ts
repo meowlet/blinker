@@ -52,6 +52,7 @@ function ringSegments(
   const gap = RING_HALF_GAP_M / (radius + RING_WIDTH_M / 2);
   const angles = branches.map((b) => Math.atan2(b.outward.y, b.outward.x));
   const limit = Math.min(
+    kmh(RING_SAFE_KMH),
     ...waysById(branches.flatMap((b) => [b.arrival, b.departure])).map(
       (way) => at(way.segment.limits, 0).mkmh,
     ),
@@ -110,12 +111,17 @@ export function buildRoundabout(
   const junctions = branches.map((branch, index): Junction => {
     const [previous, next] = [at(arcs, index - 1), at(arcs, index)];
     const approach = branch.arrival;
+    const arriving = approach
+      ? lanesOf(approach).filter((lane) =>
+          approach.segment.laneEnds.every((end) => end.lane !== lane),
+        )
+      : [];
     const entries = approach
-      ? lanesOf(approach).map((lane) =>
+      ? arriving.map((lane, nth) =>
           slow(
             connect(approach, lane, next, {
               turn: "straight",
-              toLane: Math.max(0, RING_LANES - (approach.segment.lanes - lane)),
+              toLane: Math.max(0, RING_LANES - (arriving.length - nth)),
             }),
           ),
         )

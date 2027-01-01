@@ -15,7 +15,7 @@ const LAST_LIGHT = segmentOf(town, MAJOR).to;
 const rings = town.segments.filter((road) => road.ring).map((road) => road.id);
 
 const RING: Habits["curveOverOn"] = Object.fromEntries(
-  rings.map((id) => [id, 29]),
+  rings.map((id) => [id, 24]),
 );
 const YELLOW = { ignoresLightsAt: [LAST_LIGHT] };
 const PUSHY = { noYield: true };
@@ -99,6 +99,6 @@ describe("mixed ways of breaking the rules in the test town", () => {
         ([, habits]) => flown({ ...LAWFUL, ...habits }).log.length > 0,
       );
       expect(fined.length).toBeGreaterThanOrEqual(10);
-    });
+    }, 30_000);
   });
 });

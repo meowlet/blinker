@@ -119,7 +119,12 @@ function segmentFor(
     median: road.median ?? false,
     noEntry: road.noEntryFrom === (direction === "forward" ? "from" : "to"),
     ring: false,
-    limits: [{ from: 0, mkmh: kmh(road.limitKmh) }],
+    limits: [
+      { from: 0, mkmh: kmh(road.limitKmh) },
+      ...(road.limitZonesM ?? [])
+        .filter((zone) => zone.direction === direction)
+        .map((zone) => ({ from: metres(zone.fromM), mkmh: kmh(zone.kmh) })),
+    ],
     solid: solidLines(road, direction, lanes, length),
     laneEnds: laneEnd ? [{ lane: laneEnd.lane, at: metres(laneEnd.atM) }] : [],
     curves: curve.filter(notEmpty),

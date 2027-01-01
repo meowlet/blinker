@@ -6,7 +6,7 @@ import { seconds } from "@/game/sim/units";
 import { validateLevel } from "../schema";
 import { crossroads } from "../src/fixtures";
 import { buildLevel } from "./build";
-import type { LevelSource } from "./source";
+import type { LevelSource, NodeSource } from "./source";
 import { fiveWay } from "./testing";
 
 function centreOf(level: Level): Junction {
@@ -17,7 +17,7 @@ function centreOf(level: Level): Junction {
 
 function timed(
   source: LevelSource,
-  lightSeconds: { green: number; yellow: number },
+  lightSeconds: NonNullable<NodeSource["lightSeconds"]>,
 ): LevelSource {
   return {
     ...source,
@@ -77,8 +77,48 @@ describe("traffic lights", () => {
     expect(validateLevel(level)).toEqual([]);
   });
 
+  it("gives the group of a named road a green of its own and every arm the same cycle", () => {
+    const level = buildLevel(
+      timed(fiveWay(), { green: 3, yellow: 3, greenFor: { west: 8 } }),
+    );
+    const long = { green: 480, yellow: 180, red: 1080 };
+    const short = { green: 180, yellow: 180, red: 1380 };
+    expect(centreOf(level).lights?.phases).toEqual([
+      { segmentId: 0, offset: 0, ...long },
+      { segmentId: 3, offset: 0, ...long },
+      { segmentId: 5, offset: 660, ...short },
+      { segmentId: 7, offset: 1020, ...short },
+      { segmentId: 9, offset: 1380, ...short },
+    ]);
+    expect(validateLevel(level)).toEqual([]);
+  });
+
+  it("starts the whole cycle at the second the node names", () => {
+    const late = buildLevel(
+      timed(crossroads({ lights: true }), { green: 8, yellow: 3, startS: 5 }),
+    );
+    const plain = buildLevel(crossroads({ lights: true }));
+    expect(centreOf(late).lights).toEqual({
+      ...centreOf(plain).lights,
+      offset: 300,
+    });
+    expect(validateLevel(late)).toEqual([]);
+  });
+
+  it("refuses a green of its own for a road that does not meet the lights", () => {
+    const named = (greenFor: Record<string, number>) => () =>
+      buildLevel(timed(fiveWay(), { green: 3, yellow: 3, greenFor }));
+    expect(named({ nowhere: 8 })).toThrow(/road nowhere has no light here/);
+    expect(named({ west: 0 })).toThrow(/must be positive/);
+  });
+
   it("never shows two conflicting arms of different groups a light that is not red", () => {
-    for (const source of [crossroads({ lights: true }), fiveWay()]) {
+    const uneven = timed(fiveWay(), {
+      green: 3,
+      yellow: 3,
+      greenFor: { south: 7 },
+    });
+    for (const source of [crossroads({ lights: true }), fiveWay(), uneven]) {
       const junction = centreOf(buildLevel(source));
       const phases = junction.lights?.phases ?? [];
       const cycles = phases.map((p) => p.green + p.yellow + p.red);

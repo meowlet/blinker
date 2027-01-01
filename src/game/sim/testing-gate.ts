@@ -4,7 +4,7 @@ import { segmentOf, type Level } from "./level";
 import { lightAt } from "./lights";
 import type { Side } from "./rules";
 import type { RunState } from "./run-state";
-import { BRAKE_MAX, SIGNAL_MIN_TICKS } from "./tuning";
+import { BRAKE_MAX, SIGNAL_MIN_TICKS, YIELD_GAP_TICKS } from "./tuning";
 
 export type Habits = {
   lights: boolean;
@@ -14,10 +14,11 @@ export type Habits = {
   overOn?: Readonly<Record<number, number>>;
   curveOverOn?: Readonly<Record<number, number>>;
   noYield?: boolean;
+  keepsLaneUntilM?: number;
 };
 
 export const SIGNAL_READY = SIGNAL_MIN_TICKS + 2;
-const GAP_TICKS = 360;
+const GAP_SPARE_TICKS = 60;
 
 export function sideOf(
   { junction, connector }: Ahead,
@@ -56,9 +57,10 @@ export function shut(
     return from !== undefined && lightAt(junction, from, tick) !== "red";
   });
   const giving = { ...connector, yieldTo: open };
+  const gap = YIELD_GAP_TICKS + eta + GAP_SPARE_TICKS;
   return (
     boxTaken(level, junction, connector, npcs, -1) ||
     crossedByCommitted(level, junction, connector, npcs, -1, BRAKE_MAX) ||
-    (!habits.noYield && mustYield(level, junction, giving, npcs, -1, GAP_TICKS))
+    (!habits.noYield && mustYield(level, junction, giving, npcs, -1, gap))
   );
 }

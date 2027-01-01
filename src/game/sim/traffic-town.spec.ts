@@ -18,7 +18,10 @@ function where(npc: RunState["npcs"][number]): string {
     : `junction ${place.junctionId} connector ${place.id}`;
 }
 
-describe("the traffic of the test town, left alone for the whole par time", () => {
+const MOST_AT_ONCE = 30;
+const END = 2 * town.parTicks;
+
+describe("the traffic of the test town, left alone for twice the par time", () => {
   const overlaps: string[] = [];
   const stuck = new Set<string>();
   const seen = new Set<number>();
@@ -27,7 +30,7 @@ describe("the traffic of the test town, left alone for the whole par time", () =
   let most = 0;
   let hardest = 0;
   const speeds = new Map<number, number>();
-  while (state.tick < town.parTicks) {
+  while (state.tick < END) {
     state = step(town, state, []);
     most = Math.max(most, state.npcs.length);
     state.npcs.forEach((npc, n) => {
@@ -52,10 +55,16 @@ describe("the traffic of the test town, left alone for the whole par time", () =
   });
 
   it("brings every vehicle onto the map", () => {
-    expect([...seen].sort((a, b) => a - b)).toEqual(
-      town.traffic.map((_, index) => index),
+    const due = town.traffic.flatMap((spawn, index) =>
+      spawn.tick < END - seconds(30) ? [index] : [],
     );
-    expect(most).toBeLessThanOrEqual(town.traffic.length);
+    expect(due.length).toBeGreaterThan(150);
+    expect(due.filter((index) => !seen.has(index))).toEqual([]);
+  });
+
+  it("never has more than 30 vehicles on the map at once", () => {
+    expect(most).toBeGreaterThan(15);
+    expect(most).toBeLessThanOrEqual(MOST_AT_ONCE);
   });
 
   it("never has a vehicle brake harder than a full brake", () => {
@@ -70,9 +79,10 @@ describe("the traffic of the test town, left alone for the whole par time", () =
     expect([...stuck]).toEqual([]);
   });
 
-  it("has taken every vehicle off the map again by the end", () => {
-    expect(state.npcs.map((npc) => `${npc.spawn} on ${where(npc)}`)).toEqual(
-      [],
+  it("has taken every vehicle of the first par time off the map again by the end", () => {
+    const early = state.npcs.filter(
+      (npc) => (town.traffic[npc.spawn]?.tick ?? 0) < town.parTicks,
     );
+    expect(early.map((npc) => `${npc.spawn} on ${where(npc)}`)).toEqual([]);
   });
 });

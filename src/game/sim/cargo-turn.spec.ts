@@ -56,27 +56,33 @@ describe("CARGO_CURVE on a roundabout", () => {
     return driveUntil(ring, from, (s) => onSegment(s, SECOND_ARC), script);
   };
 
+  const cargo = (state: RunState) =>
+    state.penalties
+      .filter((penalty) => penalty.code === "CARGO_CURVE")
+      .map((penalty) => penalty.tick);
+
   it("is given after the grace and then every 120 ticks of a steady pass above the safe speed", () => {
-    const ticks = round([], 35).penalties.map((penalty) => penalty.tick);
-    expect(new Set(codesOf(round([], 35)))).toEqual(new Set(["CARGO_CURVE"]));
+    const ticks = cargo(round([], 40));
     expect(ticks.length).toBeGreaterThan(1);
     ticks.slice(1).forEach((tick, n) => {
       expect(tick - (ticks[n] ?? 0)).toBe(CARGO_CURVE_REPEAT_TICKS);
     });
   });
 
-  it("costs more in fines to round the ring at 54 km/h than the time it saves over 25 km/h", () => {
+  it("costs more in cargo fines alone to round the ring at 54 km/h than the time it saves over 30 km/h", () => {
     const fast = round([], 54);
-    const safe = round([], 25);
+    const safe = round([], 30);
     const savedMs = ((safe.tick - fast.tick) * 1000) / 60;
-    const finedMs = codesOf(fast).length * PENALTY_SECONDS.CARGO_CURVE * 1000;
+    const finedMs = cargo(fast).length * PENALTY_SECONDS.CARGO_CURVE * 1000;
     expect(codesOf(safe)).toEqual([]);
     expect(savedMs).toBeGreaterThan(0);
     expect(finedMs).toBeGreaterThan(savedMs);
   });
 
-  it("is not given at a safe speed", () => {
-    expect(codesOf(round([], 25))).toEqual([]);
+  it("is not given at the speed the ring is signed for, nor within the margin above it", () => {
+    expect(codesOf(round([], 30))).toEqual([]);
+    expect(cargo(round([], 34))).toEqual([]);
+    expect(cargo(round([], 34.001))).not.toEqual([]);
   });
 
   it("is given again after the car has slowed to a safe speed in between", () => {
@@ -86,9 +92,7 @@ describe("CARGO_CURVE on a roundabout", () => {
       [70, "throttle", "press"],
       [170, "throttle", "release"],
     ];
-    const state = round(script, 35);
-    const [first, second] = state.penalties.map((penalty) => penalty.tick);
-    expect(new Set(codesOf(state))).toEqual(new Set(["CARGO_CURVE"]));
+    const [first, second] = cargo(round(script, 40));
     expect(second).toBeGreaterThan(70);
     expect(((second ?? 0) - (first ?? 0)) % CARGO_CURVE_REPEAT_TICKS).not.toBe(
       0,

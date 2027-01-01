@@ -26,6 +26,19 @@ describe("road details", () => {
     ).toThrow(/lane end/);
   });
 
+  it("lowers the limit from where a zone starts, on its own direction only", () => {
+    const level = buildLevel(
+      withRoad(straightRoad({ limitKmh: 80 }), "main", {
+        limitZonesM: [{ direction: "forward", fromM: 600, kmh: 30 }],
+      }),
+    );
+    expect(segmentOf(level, 0).limits).toEqual([
+      { from: 0, mkmh: kmh(80) },
+      { from: metres(600), mkmh: kmh(30) },
+    ]);
+    expect(segmentOf(level, 1).limits).toEqual([{ from: 0, mkmh: kmh(80) }]);
+  });
+
   it("forbids entry in the direction that leaves the named node", () => {
     const fromStart = buildLevel(
       withRoad(straightRoad(), "main", { noEntryFrom: "from" }),

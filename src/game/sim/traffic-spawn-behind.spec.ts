@@ -16,27 +16,20 @@ import { stopDistance } from "./speed";
 import { step } from "./step";
 import { toEvents, withNpcs } from "./testing";
 import { ACCEL, CAR_LENGTH, FOLLOW_GAP } from "./tuning";
-import { brakeDistance, kmh, metres } from "./units";
+import { brakeDistance, kmh, metres, seconds } from "./units";
 
 const town = loadLevel("test-town");
-const SPAWN = 2;
-
-function spawnOf(level: Level, index: number): TrafficSpawn {
-  const spawn = level.traffic[index];
-  if (!spawn) throw new Error(`no spawn ${index}`);
-  return spawn;
-}
-
-const due = spawnOf(town, SPAWN);
 const BEHIND = 19;
 const THROUGH = connectorOf(junctionOf(town, 12), 3);
-const only: Level = {
-  ...town,
-  crossings: [],
-  traffic: town.traffic.map((spawn, index) =>
-    index === SPAWN ? spawn : { ...spawn, tick: -1 },
-  ),
+const due: TrafficSpawn = {
+  tick: seconds(43),
+  segmentId: THROUGH.to,
+  lane: 0,
+  pos: metres(5),
+  mkmh: kmh(60),
+  exits: [0, 0, 1],
 };
+const only: Level = { ...town, crossings: [], traffic: [due] };
 
 function behind(gap: number): Place {
   const along = THROUGH.length + due.pos - gap;
@@ -76,9 +69,9 @@ describe(
   "a spawn just past a junction the car comes out of",
   { timeout: 30_000 },
   () => {
-    it("is where the test town has one", () => {
+    it("is placed 5 m past the junction at the top of the bend", () => {
       expect(THROUGH).toMatchObject({ from: BEHIND, to: due.segmentId });
-      expect(due).toMatchObject({ segmentId: 17, lane: 0, pos: metres(5) });
+      expect(segmentOf(town, BEHIND).to).toBe(12);
     });
 
     it.each([40, 60])(

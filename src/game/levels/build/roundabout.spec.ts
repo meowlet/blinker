@@ -34,7 +34,7 @@ describe("roundabouts", () => {
       expect(arc.oppositeId).toBeNull();
       expect(arc.solid).toEqual([]);
       expect(arc.curves).toEqual([
-        { from: 0, to: arc.length, safeMkmh: kmh(25) },
+        { from: 0, to: arc.length, safeMkmh: kmh(30) },
       ]);
       expect(arc.to).toBe((arc.from + 1) % 4);
       expect(connectorsFrom(ring, arc.id).map((c) => c.turn)).toEqual([
@@ -68,17 +68,29 @@ describe("roundabouts", () => {
     ]);
   });
 
-  it("limits every connector at a roundabout junction to 25 km/h", () => {
+  it("limits every connector at a roundabout junction to 30 km/h", () => {
     const ring = buildLevel(roundabout());
     const connectors = ring.junctions
       .filter((j) => j.roundabout)
       .flatMap((j) => j.connectors);
     expect(connectors).toHaveLength(20);
-    expect(connectors.every((c) => c.safeMkmh === kmh(25))).toBe(true);
+    expect(connectors.every((c) => c.safeMkmh === kmh(30))).toBe(true);
   });
 
   it("sends a single approach lane into the outer ring lane", () => {
     const ring = buildLevel(withRoad(roundabout(), "south", { lanes: [1, 1] }));
+    expect(
+      connectorsFrom(ring, 0).map((c) => [c.fromLane, c.toLane, c.turn]),
+    ).toEqual([[0, 1, "straight"]]);
+  });
+
+  it("sends the one lane left of an approach that loses a lane into the outer ring lane", () => {
+    const ring = buildLevel(
+      withRoad(roundabout(), "south", {
+        laneEnd: { direction: "forward", lane: 1, atM: 150 },
+      }),
+    );
+    expect(validateLevel(ring)).toEqual([]);
     expect(
       connectorsFrom(ring, 0).map((c) => [c.fromLane, c.toLane, c.turn]),
     ).toEqual([[0, 1, "straight"]]);

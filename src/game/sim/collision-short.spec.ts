@@ -1,14 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { loadLevel } from "@/game/levels";
+import { buildLevel } from "@/game/levels/build/build";
+import { roundabout } from "@/game/levels/src/fixtures";
 
 import type { RunState } from "./run-state";
 import { codesOf, drive, nearEndOf, withNpcs } from "./testing";
 import { kmh, metres } from "./units";
 
-const town = loadLevel("test-town");
-const ENTRY = 10;
-const RING = 32;
+const town = buildLevel(roundabout());
+const ENTRY = 0;
+const RING = 8;
 const OWN = 1;
 const FROM_RING = 3;
 

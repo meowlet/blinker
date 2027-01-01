@@ -63,7 +63,7 @@ export function controlSpeed(
   return { speed: coast(car.speed, allowed), brakeTicks };
 }
 
-function autoStopDecel(grip: number): number {
+export function autoStopDecel(grip: number): number {
   return Math.floor((AUTO_STOP_DECEL * grip) / FULL_GRIP);
 }
 

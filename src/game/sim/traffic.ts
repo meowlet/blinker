@@ -8,8 +8,9 @@ import {
   standsFirst,
   type Others,
 } from "./gates";
-import { segmentOf, type Level } from "./level";
+import { segmentOf, type Connector, type Junction, type Level } from "./level";
 import { lightAt, watchYellow } from "./lights";
+import { paceBefore } from "./pace";
 import { FAR, roomAhead, travel, type Driver, type Hazards } from "./path";
 import type { Place, RunState } from "./run-state";
 import { spotFree } from "./spawns";
@@ -70,6 +71,18 @@ function beatsRed(
   return lightAt(junction, connector.from, tick + ticks) !== "red";
 }
 
+function facingNoRed(
+  junction: Junction,
+  connector: Connector,
+  tick: number,
+): Connector {
+  const yieldTo = connector.yieldTo.filter((id) => {
+    const from = junction.connectors[id]?.from;
+    return from !== undefined && lightAt(junction, from, tick) !== "red";
+  });
+  return { ...connector, yieldTo };
+}
+
 function shut(
   level: Level,
   ahead: Ahead,
@@ -84,10 +97,14 @@ function shut(
   const light = lightAt(junction, connector.from, tick);
   if (light === "red") return true;
   if (light === "yellow" && !beatsRed(ahead, driver, toLine, tick)) return true;
+  const giving =
+    junction.lights === null
+      ? connector
+      : facingNoRed(junction, connector, tick);
   return (
     boxTaken(level, junction, connector, others, self) ||
     crossedByCommitted(level, junction, connector, others, self, brake) ||
-    mustYield(level, junction, connector, others, self, NPC_YIELD_GAP_TICKS) ||
+    mustYield(level, junction, giving, others, self, NPC_YIELD_GAP_TICKS) ||
     standsFirst(level, junction, connector, others, self, tick)
   );
 }
@@ -107,7 +124,7 @@ function moved(
   const spawn = level.traffic[npc.spawn];
   if (!spawn) return null;
   const brake = Math.floor((BRAKE_MAX * level.grip) / FULL_GRIP);
-  const target = Math.min(spawn.mkmh, npc.speed + ACCEL);
+  const wanted = Math.min(spawn.mkmh, npc.speed + ACCEL);
   const driver: Driver = watchYellow(
     level,
     {
@@ -122,8 +139,11 @@ function moved(
     tick,
   );
   let gate = FAR;
+  let pace = wanted;
   const hazards: Hazards = {
     blockedIn(place, gone) {
+      if (driver.couldStopOnYellow !== false)
+        pace = Math.min(pace, paceBefore(level, place, gone));
       const walkers = walkersAhead(level, place, tick);
       if (walkers !== null) gate = Math.min(gate, gone + walkers);
       return gapAhead(level, place, others, self);
@@ -137,10 +157,11 @@ function moved(
       return false;
     },
   };
-  const toStop = stopDistance(target, level.grip);
-  const reach = Math.max(target, toStop + 1) + CAR_LENGTH + FOLLOW_GAP;
+  const toStop = stopDistance(wanted, level.grip);
+  const reach = Math.max(wanted, toStop + 1) + CAR_LENGTH + FOLLOW_GAP;
   const room = Math.max(0, roomAhead(level, driver, reach, hazards));
   const hard = npc.speed - brake;
+  const target = Math.min(wanted, Math.max(pace, hard));
   const heeded =
     hard <= Math.max(capBeforeObstacle(target, gate, level.grip), brake) ||
     fullBrakeTravel(npc.speed, brake) <= gate;
