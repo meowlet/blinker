@@ -1,3 +1,5 @@
+import { describe, expect, it } from "vitest";
+
 import { loadLevel } from "@/game/levels";
 import { overlapping } from "@/game/sim/collision";
 import type { InputEvent } from "@/game/sim/commands";
@@ -13,7 +15,7 @@ import { seconds } from "@/game/sim/units";
 import { LANES_CLEAR, laneWarning } from "./lane-clear";
 
 const town = loadLevel("test-town");
-export const SHIFTS_S = [0, -7, -3, 2, 5, 9, 13, 17];
+const UNDER_KMH = [0, 12, 25];
 const SAMPLE_TICKS = 4;
 const WATCH_TICKS = seconds(5);
 const SIDES: Side[] = ["left", "right"];
@@ -84,7 +86,7 @@ function hitFromBehind(
   return faster ? `tick ${from.tick} to the ${side}, hit at ${now.tick}` : null;
 }
 
-export function unwarnedHits(bySeconds: number, underKmh: number) {
+function unwarnedHits(bySeconds: number, underKmh: number) {
   const level = shifted(bySeconds);
   const habits = { ...LAWFUL, overKmh: -underKmh };
   const hits: string[] = [];
@@ -112,4 +114,18 @@ export function unwarnedHits(bySeconds: number, underKmh: number) {
     state = step(level, state, pilot(level, state, habits));
   }
   return { hits, tried, ended: state.status };
+}
+
+export function describeLaneForks(bySeconds: number): void {
+  describe(`a lane change in the test town started while the arrow is not barred, traffic ${bySeconds} s later`, () => {
+    it.each(UNDER_KMH)(
+      "is never run into from behind at %i km/h under the limits",
+      (underKmh) => {
+        const { hits, tried } = unwarnedHits(bySeconds, underKmh);
+        expect(tried).toBeGreaterThan(0);
+        expect(hits).toEqual([]);
+      },
+      120_000,
+    );
+  });
 }
