@@ -172,8 +172,10 @@ function moved(
   const limit = heeded ? Math.min(room, gate) : room;
   const easing = capBeforeObstacle(target, limit, level.grip);
   const eased = Math.max(easing, Math.min(target, hard));
-  const distance = Math.min(eased, limit);
-  const speed = distance < eased && hard > brake ? distance : eased;
+  const abrupt = eased > limit && hard > brake;
+  const overruns = abrupt && fullBrakeTravel(npc.speed, brake) > limit;
+  const distance = overruns ? eased : Math.min(eased, limit);
+  const speed = abrupt && !overruns ? distance : eased;
   const { car } = travel(level, { ...driver, speed }, distance);
   if (atRouteEnd(level, car)) return null;
   const same =
