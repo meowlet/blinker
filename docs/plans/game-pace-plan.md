@@ -351,3 +351,29 @@ Phải sửa:
 4. `game-design.md` chưa nói gì về cảnh báo làn bên; mục 6 còn dòng "lối khác mờ".
 
 Cảm giác: vòng này nhanh hơn 8 s nhưng vắng hơn. Có xe phía trước trong làn mình 2% thời gian (trước 16%); có xe trong khung hình 70% (trước 77%); đường bãi xe 52% (trước 100%), đường nhập 48% (trước 73%); 11 trong 26 ảnh chụp mỗi 5 s không có xe nào khác. Thời gian vẫn nhảy bậc theo pha đèn N4: 122,4–142,8 s; dời luồng −2 s đã mất thêm 17,6 s.
+
+### Sửa sau lần soát thứ tư (2027-01-01, `SIM_VERSION` 19)
+
+Commit: giao diện `b4c7ccf`, `bb292ab`, `7ed192c`, `101f417`; bản đồ `e1276b8`, `4d9b43d`. Tự chạy lại tại `4d9b43d`: typecheck, lint, prettier sạch; 156 file, 1616 test; e2e 32.
+
+- Cảnh báo làn bên thấy xe còn trong nút giao và tính cho người chơi phanh thường khi chuyển làn; bật dưới 13,9 / 25,6 / 41,2 m (40/20, 60/30, 80/40 km/h). Test rẽ nhánh đổi làn trên thị trấn: 3 tốc độ × 8 độ dời, 24 ca qua. Cảnh báo bật 15% thời gian bên phải trên đại lộ, 6–7% trên đường nhanh, khúc cua, đường chính; bên trái gần như 0%.
+- Đoạn đầu có xe: xe buýt ở 104 m (trước người chơi 42 m), xe ngược chiều trên đường bãi xe, xe 20 km/h ở làn phải đại lộ, luồng ngược chiều trên đường nhanh; xe tải 40 km/h.
+
+| Chặng | Có xe trong khung (trước → nay) | Xe phía trước ≤ 40 m, làn bất kỳ |
+|---|---|---|
+| bãi xe | 52 → 100% | 0 → 55% |
+| đại lộ | 67 → 98% | 26 → 43% |
+| đường nhập | 48 → 92% | 0 → 4% |
+| vòng xuyến | 86 → 79% | 1 → 4% |
+| đường nhanh | 67 → 79% | 19 → 20% |
+| khúc cua | 82 → 88% | 20 → 34% |
+| đường chính | 96 → 100% | 17 → 29% |
+| giao hàng | 45 → 35% | 0 → 0% |
+| cả lượt | 70 → 81% | 12 → 23% |
+
+- Lượt đúng luật lưu sẵn 126,3 s (điểm 122,3); 20 độ dời: 126,1–132,7 s (trước 126,7–144,9). Bám đuôi thay vì vượt: +17,0 s. Đứng yên 5 / 10 / 15–30 s mất 4,2 / 9,3 / 33,3 s. 500 lượt lái ẩu đúng luật sạch.
+- Đèn N4: xanh nhánh phụ 3 s, chu kỳ 28 s, đỏ đại lộ 6,5 s. Riêng N4 làm lệch 7,8 s; cả lượt theo 56 pha lệch 7,2 s (trước 20,4 s); pha × độ dời lệch tới 10,5 s (đích 8 s, chưa đạt: phần dư do nhường ở N10 và vòng xuyến). Người vượt đèn bị phạt ở 12 pha có xe, 13 pha trống, không bao giờ lợi.
+- Cú mất 17,6 s khi dời −2 s không phải do đèn mà do người lái mẫu dừng ở N9 cho cả xe tải rẽ phải; người lái mẫu nay đọc lối ra của xe kia (đổi nghĩa của "thời gian đúng luật" trong mọi test).
+- Test: quãng lặng < 15 s không tính đèn (đo 13,8); quét −10…+10 s: mỗi độ dời vượt ≥ 1 xe tải, quãng lặng < 24 s, không phạt, 120–140 s; số xe ≤ 55 trên các độ dời (đo tối đa 54).
+
+Còn yếu: làn của người chơi từ đường nhanh trở đi vẫn 0% có xe phía trước; vòng xuyến và đường nhập 4%; đường giao hàng 35% trong khung; lượt lưu sẵn tới N4 0,6 s trước khi xanh nên replay vượt đèn đỏ dễ vỡ khi chỉnh luồng. Gốc rễ ở `npc-lane-change-plan.md`.
