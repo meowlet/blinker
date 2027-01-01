@@ -51,9 +51,9 @@ Vì sao đề xuất Web Audio thuần: game chỉ điều khiển bằng phím 
 
 ## Ràng buộc chung
 
-- **`sim` thuần và tái lập từng bit.** Âm thanh chỉ *đọc* `RunState`; không ghi, không thêm trường, không có logic tiếng trong `src/game/sim/`. `SIM_VERSION` (20) không đổi, replay không dựng lại. `.oxlintrc.json` thêm `**/audio/*` vào nhóm cấm import của `sim`, `loop`, `input`.
+- **`sim` thuần và tái lập từng bit.** Âm thanh chỉ *đọc* `RunState`; không ghi, không thêm trường, không có logic tiếng trong `src/game/sim/`. `SIM_VERSION` (20) không đổi, replay không dựng lại. `.oxlintrc.json` thêm `**/audio/**` (mọi độ sâu) vào nhóm cấm import của `sim`, `loop`, `input`.
 - **Render chỉ vẽ, không quyết định**; âm thanh cũng vậy: nó không đổi điều gì trong game.
-- **PixiJS sau một dynamic import duy nhất.** `src/game/audio/` không import `pixi.js`, React, Next hay Supabase (thêm override oxlint); nó được nạp qua `create-game.ts`, tức cùng chunk động.
+- **PixiJS sau một dynamic import duy nhất.** `src/game/audio/` không import `pixi.js` (kể cả đường dẫn con), `render/`, React, Next hay Supabase (thêm override oxlint); nó được nạp qua `create-game.ts`, tức cùng chunk động.
 - **`destroy()` giải phóng hết**: listener, node, `AudioContext.close()`. StrictMode mount hai lần thì còn đúng một context; lần mount đầu không tạo context nào vì chưa có phím bấm.
 - **Mất tiếng không bao giờ làm hỏng game**: không `await` nào của game chờ âm thanh; mọi lỗi của lớp phát bị nuốt và hiện thành trạng thái `failed` trên nút.
 - Tiếng trễ hẹn bằng đồng hồ của `AudioContext` (`currentTime + delayMs / 1000`), không dùng `setTimeout`.
@@ -112,7 +112,8 @@ phím hoặc chuột đầu tiên ─► AudioGate ─► new AudioContext ─�
 | `audio-gate.ts` | tạo context ở cử chỉ đầu, `resume`, ẩn tab thì `suspend`, `close` | `audio-gate.spec.ts` (context giả) |
 | `sound-recipes.ts` | `RECIPES: Record<CueId, Recipe>`, `BEDS` (dữ liệu) | `sound-recipes.spec.ts` |
 | `voice.ts` | `playRecipe` dựng node từ một công thức trên `BaseAudioContext` | không (chạy trong trình duyệt, đo ở `/dev/sounds`) |
-| `web-audio-output.ts` | `SoundOutput` thật: các bus, bộ nén, nền, listener | không (e2e) |
+| `limiter.ts` | tầng cuối: bộ nén gối cứng và hệ số bù trừ phần khuếch đại tự động của nó; dùng chung cho lớp phát và công cụ đo | qua `web-audio-output.spec.ts`; dựng thật ở `/dev/sounds` (e2e) |
+| `web-audio-output.ts` | `SoundOutput` thật: các bus, tầng chặn đỉnh, nền, listener, trần 8 tiếng cùng lúc | `web-audio-output.spec.ts` (context giả: hỏng thì im và nhả hết, trần số tiếng); tiếng thật qua e2e |
 
 ```ts
 export type Cue = { id: CueId; delayMs: number };
@@ -190,7 +191,7 @@ Hành vi đã chốt trong thiết kế:
 | Tình huống | Hành vi |
 |---|---|
 | Chính sách autoplay | Không tạo `AudioContext` lúc mount. `keydown` hoặc `pointerdown` đầu tiên trên `window` gọi `gate.gesture()`: tạo context, `resume()`. Listener giữ tới khi `state === "running"` vì Esc và phím tắt của trình duyệt không tính là cử chỉ (MDN "User activation", đọc 2027-01-01) |
-| Tiếng của chính phím mở khoá | Đạo diễn vẫn tính tiếng, đầu ra bỏ qua khi chưa có context; không dồn lại để phát bù |
+| Tiếng của chính phím mở khoá | Đạo diễn vẫn tính tiếng, đầu ra bỏ qua khi context chưa `running`; không dồn lại để phát bù. Có kêu hay không là tuỳ trình duyệt: bấm chuột vào nút "Nghe" ở `/dev/sounds` làm lần bấm đầu thì Chrome 159 kêu (context `running` ngay trong `pointerdown`), Firefox 162 chưa kêu (đo 2027-01-02) |
 | Tạm dừng (Esc, mất focus) | `setWorldHeld(true)`: bus `world` về 0 trong 50 ms; bus `ui` vẫn kêu. Chạy tiếp thì về 1 |
 | Tab ẩn | `gate.setHidden(true)` → `suspend()`; hiện lại → `resume()`. Game vốn đã tự tạm dừng khi ẩn |
 | Chơi lại | `restarted()`: `stopAll()`, xoá hàng chờ và mốc chống lặp, phát `uiRestart`. Không bao giờ so trạng thái cuối lượt cũ với trạng thái đầu lượt mới |
@@ -200,7 +201,7 @@ Hành vi đã chốt trong thiết kế:
 | Không có Web Audio, `new AudioContext()` ném lỗi, `resume()` bị từ chối | Trạng thái `failed`, nút ghi "Không có tiếng", game chạy bình thường |
 | Nạp trước | Tổng hợp: không có gì để nạp. Nếu D2 chọn file: `fetch` + `decodeAudioData` sau khi có context, bọc trong hàm hết giờ 5 giây như `orNull` của `render/asset-book.ts` (`LOAD_TIMEOUT_MS`); tiếng nào hỏng thì im, các tiếng khác vẫn kêu |
 
-Mức: tổng `peak` của một công thức ≤ 0,5; nền `road` ≤ 0,05, `brake` ≤ 0,06; bộ nén ở cuối (`threshold` −6 dB, `ratio` 12, `attack` 3 ms, `release` 250 ms) chỉ là lưới an toàn. Ép nền: `bedDuck` về 0,3 rồi trả lại, không đụng `master` (theo skill `audio-design`).
+Mức: tổng `peak` của một công thức ≤ 0,5; nền `road` ≤ 0,05, `brake` ≤ 0,06; tầng cuối (`limiter.ts`) là bộ nén gối cứng (`threshold` −6 dB, `knee` 0, `ratio` 20, `attack` 3 ms, `release` 250 ms) rồi một hệ số −3,42 dB trừ đúng phần khuếch đại bù mà `DynamicsCompressorNode` tự thêm (0,6 × mức ra ở 0 dBFS), nên dưới ngưỡng tín hiệu đi qua nguyên mức. Nó chặn đỉnh thật: 20 tiếng `fineLarge` cùng lúc (+9,5 dBFS trước tầng này) ra −3,2 dBFS ở Chrome và −4,0 dBFS ở Firefox (dựng ngoài loa, hai dòng cuối của `/dev/sounds`, có e2e). Lớp phát giữ nhiều nhất 8 tiếng cùng lúc, tiếng thứ 9 cắt tiếng cũ nhất. Đây vẫn là lưới an toàn chứ không phải cách phối: mức từng tiếng phải đủ thấp để bình thường không chạm ngưỡng. Ép nền: `bedDuck` về 0,3 rồi trả lại, không đụng `master` (theo skill `audio-design`).
 
 ## Trợ năng
 
@@ -269,7 +270,7 @@ Mức: tổng `peak` của một công thức ≤ 0,5; nền `road` ≤ 0,05, `b
 - [ ] Test đỏ, `e2e/sound.e2e.ts`:
   - `"the sound control waits for a key, then says sound is on"`: trước: nút có `data-sound="locked"`; bấm `KeyQ`; sau: `data-sound="on"`, chữ "Tiếng bật".
   - `"M mutes and unmutes and the choice survives a reload"`: `aria-pressed` false → bấm `KeyM` → true, chữ "Tiếng tắt" → tải lại → vẫn true → bấm `KeyM` → false.
-  - `"Escape alone does not unlock the sound"`: bấm `Escape` → vẫn `locked`.
+  - `"Escape alone does not unlock the sound"`: bấm `Escape` → vẫn `locked`. Phải nằm trong file có `test.use({ trace: "off" })` và không gọi locator hay `evaluate` nào trước phím đầu tiên, như `e2e/sound-gate.e2e.ts`.
   - `"the game runs when audio cannot start"`: `addInitScript` thay `AudioContext` bằng hàm ném lỗi; bấm `KeyW`; tốc độ tăng, nút ghi "Không có tiếng", không có lỗi console.
   - `"a run leaves no open audio context behind"`: `addInitScript` đếm context tạo và đóng; sau một lần bấm phím đếm là 1; chơi lại 3 lần vẫn 1.
 - [ ] Viết code. Trong `bun run dev` (StrictMode) dùng `next-devtools` đếm context đang mở: phải là 1.
@@ -297,7 +298,7 @@ Mức: tổng `peak` của một công thức ≤ 0,5; nền `road` ≤ 0,05, `b
 | Rủi ro | Xử lý |
 |---|---|
 | Tiếng tổng hợp nghe rẻ hoặc khó chịu; agent không nghe được | Hai cổng nghe duyệt (Task 3, Task 5); đổi nguồn chỉ đụng ba file |
-| Firefox hoặc WebKit không màn hình không đưa context sang `running` | Kiểm ở bước đầu Task 3; WebKit chỉ chạy trên CI |
+| Firefox hoặc WebKit không màn hình không đưa context sang `running` | Chrome và Firefox tới `running` sau một phím chữ (đã kiểm); WebKit chỉ chạy trên CI, chưa kiểm |
 | Tiếng phạt lặp mỗi 2 giây gây bực | Đúng ý (đang phạm luật liên tục); nếu chơi thử thấy quá, giảm mức từ lần lặp thứ ba, không bỏ |
 | Tiếng "trợ lái" làm người chơi nghe thay vì nhìn | D7 im lặng; D8 chỉ báo điều đã hiện trên HUD |
 | `page.clock.install()` trong e2e ảnh hưởng đồng hồ của `AudioContext` | Chưa xác minh; các test tiếng không cài đồng hồ giả |
@@ -316,7 +317,7 @@ Nhạc; còi; tiếng xe khác và âm thanh theo vị trí (trái/phải); than
 ## Chưa xác minh
 
 - Chưa ai nghe bất kỳ công thức nào; mọi tần số, độ dài, mức là điểm khởi đầu.
-- `AudioContext` trong trình duyệt không màn hình của Playwright (Chromium, Firefox, WebKit) có tới `running` sau một phím bấm không.
+- `AudioContext` trong WebKit không màn hình của Playwright có tới `running` sau một phím bấm không (Chrome và Firefox: có, xem "Tiến độ sau Task 1–3").
 - Kích thước `@pixi/sound` và `howler` sau tree-shaking; số trong bảng là file dựng sẵn trong tarball.
 - `howler` mở khoá tiếng bằng sự kiện nào.
 - Safari có giải mã `.ogg` không (chỉ cần nếu D2 chọn file).
@@ -343,8 +344,8 @@ Quyết định (2027-01-01): người điều phối chốt D1–D9 theo đề 
 - Task 1 xong (`983b5c4`, `c48d462`): 22 mã tiếng, `tickCues` / `turnCues` / `endCues` / `bedLevels`, luật oxlint cấm `sim/` import `audio/`. Lượt chạy mẫu sạch phát 313 tiếng (trần đặt 400), 300 trong đó là tiếng xi nhan.
 - Task 2 xong (`ec1cea2`): đạo diễn, 15 test; lần `hud()` đầu sau khi tạo hoặc chơi lại chỉ là mốc, không kêu.
 - Task 3 xong (`fefcd10`), chờ chủ dự án nghe: cổng audio, lớp phát Web Audio, tiếng thật cho xi nhan (tick, tock), ba mức phạt và nền mặt đường; 17 tiếng còn lại dùng chung một tiếng bíp 660 Hz. Trang nghe thử `/dev/sounds`. Chưa nối vào game.
-- Đã xác minh: Chrome và Firefox không giao diện đều tới `running` sau một phím, và cả khi không có thao tác nào; test e2e "Escape không mở khoá tiếng" của Task 4 vì thế không chạy được ở đây và phải thay. Tiếng xi nhan thứ tư rơi đúng lúc `signalTicks === 60`.
-- Đo (48 kHz, trước hệ số 0,8): mọi tiếng đỉnh từ −20 đến −15 dBFS; nền mặt đường ở tốc độ tối đa RMS −43 dBFS, có thể không nghe thấy trên loa laptop.
+- Đã xác minh: Chrome 159 và Firefox 162 không giao diện đều tới `running` sau một phím chữ, và đều CHẶN khi chưa có thao tác (context tạo trong `keydown` của Escape hay Shift đứng ở `suspended`, trình duyệt ghi cảnh báo autoplay). Ghi chú cũ "không có thao tác nào cũng tới `running`" là sai: thứ mở khoá là lệnh của Playwright chạy mã trong trang (locator, `evaluate`, và ảnh chụp của trace khi `trace` bật). Test "Escape không mở khoá tiếng" vì thế viết được (`e2e/sound-gate.e2e.ts`): tắt trace, chờ trang gắn xong qua một dòng console, bấm Escape, chờ 500 ms, rồi mới đọc trạng thái. Tiếng xi nhan thứ tư rơi đúng lúc `signalTicks === 60`.
+- Đo (`OfflineAudioContext` 44,1 kHz của `measure-sounds.ts`, trước hệ số 0,8; context thật trên máy này chạy 48 kHz): mọi tiếng đỉnh từ −20 đến −15 dBFS; nền mặt đường ở tốc độ tối đa RMS −43 dBFS, có thể không nghe thấy trên loa laptop.
 - Người điều phối tự chạy lại: 7 file, 77 test của `src/game/audio` qua. Chưa tự chạy lại toàn bộ vì cây code đang có file dở của agent khác; agent báo xanh trong worktree sạch (180 file, 1736 qua).
 - Chưa kiểm: `/dev/sounds` trả 404 khi build không có `NEXT_PUBLIC_DEV_PAGES`; WebKit; đường lỗi `failed` trong trình duyệt thật. Một phím làn bấm và nhả trong cùng một bước không kích được tiếng "làn bị chặn".
 
