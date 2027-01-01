@@ -6,7 +6,14 @@ import { segmentOf, type Connector, type Level, type Segment } from "./level";
 import { allowedSpeed, limitAt, type Side } from "./rules";
 import type { Place, RunState } from "./run-state";
 import { controlSpeed } from "./speed";
-import { shut, sideOf, SIGNAL_READY, type Habits } from "./testing-gate";
+import {
+  brakingLate,
+  onYellowTooClose,
+  shut,
+  sideOf,
+  SIGNAL_READY,
+  type Habits,
+} from "./testing-gate";
 import { lanesToTake, nextOnGuide } from "./testing-route";
 import {
   ease,
@@ -164,15 +171,16 @@ function onRoad(
     const parked = car.laneChange === null && place.lane === kerb;
     cap = Math.min(cap, parked ? ease(middle - place.pos, 0) : KERB_MAX_SPEED);
   } else if (ahead && settled) {
-    cap = Math.min(
-      cap,
-      ease(toLine, turnSpeed(level, ahead.connector, habits)),
-    );
+    const turn = turnSpeed(level, ahead.connector, habits);
+    const close = onYellowTooClose(level, state, ahead, habits, toLine, turn);
+    const slows = close ? brakingLate(toLine, turn) : ease(toLine, turn);
     const { to, length } = ahead.connector;
-    cap = Math.min(cap, onto(level, to, toLine + length, habits));
-    const eta = Math.ceil(toLine / Math.max(car.speed, kmh(10))) + 2;
-    if (shut(level, state, ahead, sideOf(ahead, level), habits, eta))
-      cap = Math.min(cap, ease(toLine - MARGIN, 0));
+    cap = Math.min(cap, slows, onto(level, to, toLine + length, habits));
+    const eta =
+      close?.eta ?? Math.ceil(toLine / Math.max(car.speed, kmh(10))) + 2;
+    const heeded = close ? { ...habits, lights: false } : habits;
+    const held = shut(level, state, ahead, sideOf(ahead, level), heeded, eta);
+    if (held || close?.stops) cap = Math.min(cap, ease(toLine - MARGIN, 0));
   } else if (place.lane < kerb) {
     const left = room - LANE_ROOM - place.pos;
     cap = Math.min(cap, ease(left, free ? CRAWL : 0), ease(toLine - MARGIN, 0));

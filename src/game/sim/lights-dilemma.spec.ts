@@ -8,8 +8,9 @@ import { limitAt } from "./rules";
 import { initialState, type RunState } from "./run-state";
 import { step } from "./step";
 import { codesOf } from "./testing";
+import { LAWFUL, pilot } from "./testing-pilot";
 import { SPEEDING_MARGIN, YELLOW_REACTION_TICKS } from "./tuning";
-import { kmh, metres } from "./units";
+import { kmh, metres, seconds } from "./units";
 
 const town = loadLevel("test-town");
 const quiet: Level = { ...town, traffic: [], crossings: [] };
@@ -118,4 +119,64 @@ describe("a yellow light of the test town", { timeout: 30_000 }, () => {
       expect(fined).toEqual([]);
     },
   );
+});
+
+describe("a driver by the rules who turns left where the yellow says too close to stop", () => {
+  const AVENUE = quiet.guide[1] ?? -1;
+  const road = segmentOf(quiet, AVENUE);
+  const junction = quiet.junctions[road.to];
+  const phase = junction?.lights?.phases.find((p) => p.segmentId === AVENUE);
+  const onset = (junction?.lights?.offset ?? 0) + (phase?.green ?? 0);
+  const habits = { ...LAWFUL, overKmh: 4 };
+
+  function turned(speed: number, away: number) {
+    const base = initialState(quiet);
+    let state: RunState = {
+      ...base,
+      tick: onset + (phase?.offset ?? 0),
+      car: {
+        ...base.car,
+        speed,
+        signal: "left",
+        signalTicks: seconds(2),
+        place: {
+          kind: "segment",
+          id: AVENUE,
+          lane: 0,
+          pos: road.length - away,
+        },
+      },
+    };
+    let latched: boolean | null = null;
+    let stood = false;
+    for (let n = 0; n < seconds(25); n++) {
+      state = step(quiet, state, pilot(quiet, state, habits));
+      if (n === 0) latched = state.car.couldStopOnYellow;
+      const { place } = state.car;
+      stood ||=
+        place.kind === "segment" &&
+        place.id === AVENUE &&
+        state.car.speed === 0;
+      if (place.kind === "segment" && place.id !== AVENUE) break;
+    }
+    return { latched, stood, codes: codesOf(state), place: state.car.place };
+  }
+
+  it("never crosses the line on red, from 56 to 64 km/h and 45 to 52 m", () => {
+    const fined: string[] = [];
+    let cells = 0;
+    let stops = 0;
+    for (let speed = 56; speed <= 64; speed += 1)
+      for (let m = 45; m <= 52; m += 0.5) {
+        const { latched, stood, codes, place } = turned(kmh(speed), metres(m));
+        if (latched !== false) continue;
+        cells++;
+        if (stood) stops++;
+        if (codes.length > 0 || place.kind !== "segment" || place.id === AVENUE)
+          fined.push(`${speed} km/h at ${m} m: ${codes.join(" ")}`);
+      }
+    expect(cells).toBeGreaterThanOrEqual(22);
+    expect(stops).toBeGreaterThan(0);
+    expect(fined).toEqual([]);
+  }, 30_000);
 });
