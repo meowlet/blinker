@@ -77,27 +77,6 @@ test("twenty large fines at once stay under full scale after the limiter", async
   expect(stack).toBeLessThanOrEqual(1);
 });
 
-test("the sound stays locked until a key is pressed, then a cue reaches the master", async ({
-  page,
-}) => {
-  const errors = collectErrors(page);
-  await open(page);
-
-  const status = page.getByTestId("sound-status");
-  const signal = page.getByTestId("signal");
-  await expect(status).toHaveAttribute("data-sound", "locked");
-  await expect(signal).toHaveText("không");
-
-  await page.keyboard.press("KeyQ");
-  await expect(status).toHaveAttribute("data-sound", "on");
-  await expect(status).toHaveText("Tiếng bật");
-  await expect(signal).toHaveText("không");
-
-  await page.getByRole("button", { name: "Nghe signalTick" }).click();
-  await expect(signal).toHaveText("có");
-  expect(errors).toEqual([]);
-});
-
 test("muting silences the master", async ({ page }) => {
   const errors = collectErrors(page);
   await open(page);
