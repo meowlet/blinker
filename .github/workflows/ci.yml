@@ -34,6 +34,11 @@ jobs:
           bun run replays:build
           git diff --exit-code -- src/game/sim/replays/
           test -z "$(git status --porcelain -- src/game/sim/replays/)"
+      - name: Built assets match their sources
+        run: |
+          bun run assets:build
+          git diff --exit-code -- public/assets/ src/game/assets/
+          test -z "$(git status --porcelain -- public/assets/ src/game/assets/)"
       - name: Generated database types match the migrations
         run: |
           mise exec -- supabase db start
