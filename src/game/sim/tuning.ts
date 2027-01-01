@@ -58,7 +58,7 @@ export const PENALTY_SECONDS: Record<PenaltyCode, number> = {
   RED_LIGHT: 30,
   NO_ENTRY: 10,
   BAD_STOP: 10,
-  NO_YIELD: 10,
+  NO_YIELD: 30,
 };
 
 export type BonusCode = "ROUNDABOUT_SIGNAL";

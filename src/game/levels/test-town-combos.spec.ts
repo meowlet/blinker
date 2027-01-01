@@ -20,7 +20,21 @@ const RING: Habits["curveOverOn"] = Object.fromEntries(
 const YELLOW = { ignoresLightsAt: [LAST_LIGHT] };
 const PUSHY = { noYield: true };
 
+const BRISK: Partial<Habits> = {
+  overKmh: 4,
+  curveOverOn: Object.fromEntries([...rings, BEND].map((id) => [id, 4])),
+};
+
 const COMBINATIONS: [string, Partial<Habits>][] = [
+  ["never giving way at 4 km/h over every limit", { ...BRISK, ...PUSHY }],
+  [
+    "never giving way and the last light at 4 km/h over every limit",
+    { ...BRISK, ...PUSHY, ...YELLOW },
+  ],
+  [
+    "never giving way or signalling at 4 km/h over every limit",
+    { ...BRISK, ...PUSHY, signals: false },
+  ],
   ["rounding the ring at 54 km/h", { curveOverOn: RING }],
   ["the ring at 54 without giving way", { curveOverOn: RING, ...PUSHY }],
   ["driving through the last light", YELLOW],
