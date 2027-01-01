@@ -166,9 +166,11 @@ export function flowSpawns(flow: Flow): Spawn[];
 |---|---|---|
 | 1 | xong, đã soát | `a368552` |
 | 2 | xong, đã soát và sửa | `d5b6fa4`, `7bd8cf5`, `b85275a`, `e788bd4`, `82c7049` |
-| 3 | xong, đang soát | `c63e6e5`, `3696571`, `4882214`, `2fb4ce2`, `a03e2a1` |
-| 4 | xong, chờ soát | `5f5cae9`, `739c5c9`, `33b9190`, `b2cee7d`, `9d10855`, `fb86ec5`, `6194f67` |
-| 5–6 | chưa bắt đầu | |
+| 3 | xong, đã soát và sửa (các lỗi sửa trong Task 4) | `c63e6e5`, `3696571`, `4882214`, `2fb4ce2`, `a03e2a1` |
+| 4 | xong, đang soát | `5f5cae9`, `739c5c9`, `33b9190`, `b2cee7d`, `9d10855`, `fb86ec5`, `6194f67` |
+| 5 | xong, đang soát. Minimap lên góc trên trái, gợi ý rẽ thành biển xanh trên biển tốc độ (góc dưới trái đã có thông báo phạt) | `9d484e3`, `d6ba004`, `1b720d5`, `e7e8077`, `91c8be1`, `f01a128`, `1b61b04` |
+| — | Bỏ đường dẫn xanh và mũi tên mờ của lối không chọn, theo yêu cầu chủ dự án | `9a89e08` |
+| 6 | chưa bắt đầu | |
 
 Q1–Q9 đã được duyệt như đề xuất (2027-01-01).
 
