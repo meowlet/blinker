@@ -1,0 +1,123 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const CUES = 22;
+const PEAK_FLOOR = 0.02;
+const PEAK_CEILING = 0.5;
+const LONGEST_MS = 1300;
+
+function collectErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  return errors;
+}
+
+async function numberOf(row: ReturnType<Page["locator"]>, name: string) {
+  return Number(await row.getAttribute(name));
+}
+
+async function open(page: Page): Promise<void> {
+  await page.goto("/dev/sounds");
+  await expect(page.locator("tr[data-cue][data-peak]")).toHaveCount(CUES);
+}
+
+test("every cue renders a signal under the ceiling", async ({ page }) => {
+  const errors = collectErrors(page);
+  await open(page);
+
+  const rows = page.locator("tr[data-cue]");
+  await expect(rows).toHaveCount(CUES);
+  const measured = await rows.evaluateAll((found) =>
+    found.map((row) => ({
+      id: row.getAttribute("data-cue"),
+      peak: Number(row.getAttribute("data-peak")),
+      rms: Number(row.getAttribute("data-rms")),
+      ms: Number(row.getAttribute("data-ms")),
+    })),
+  );
+  for (const { id, peak, rms, ms } of measured) {
+    expect([id, peak >= PEAK_FLOOR && peak <= PEAK_CEILING]).toEqual([
+      id,
+      true,
+    ]);
+    expect([id, rms > 0 && rms < peak]).toEqual([id, true]);
+    expect([id, ms > 0 && ms <= LONGEST_MS]).toEqual([id, true]);
+  }
+
+  const ms = (id: string) =>
+    numberOf(page.locator(`tr[data-cue="${id}"]`), "data-ms");
+  expect(await ms("signalTick")).toBeLessThanOrEqual(40);
+  expect(await ms("fineMedium")).toBeGreaterThan(await ms("fineSmall"));
+  expect(await ms("fineLarge")).toBeGreaterThan(await ms("fineMedium"));
+
+  const road = page.locator('tr[data-bed="road"]');
+  await expect(road).toHaveAttribute("data-peak", /\d/);
+  expect(await numberOf(road, "data-peak")).toBeGreaterThan(0.001);
+  expect(await numberOf(road, "data-peak")).toBeLessThanOrEqual(0.05);
+  expect(errors).toEqual([]);
+});
+
+test("the sound stays locked until a key is pressed, then a cue reaches the master", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await open(page);
+
+  const status = page.getByTestId("sound-status");
+  const signal = page.getByTestId("signal");
+  await expect(status).toHaveAttribute("data-sound", "locked");
+  await expect(signal).toHaveText("không");
+
+  await page.keyboard.press("KeyQ");
+  await expect(status).toHaveAttribute("data-sound", "on");
+  await expect(status).toHaveText("Tiếng bật");
+  await expect(signal).toHaveText("không");
+
+  await page.getByRole("button", { name: "Nghe signalTick" }).click();
+  await expect(signal).toHaveText("có");
+  expect(errors).toEqual([]);
+});
+
+test("muting silences the master", async ({ page }) => {
+  const errors = collectErrors(page);
+  await open(page);
+
+  const signal = page.getByTestId("signal");
+  const plays = page.getByTestId("plays");
+  const listen = page.getByRole("button", { name: "Nghe fineLarge" });
+  const mute = page.getByRole("button", { name: "Tắt tiếng" });
+  await page.keyboard.press("KeyQ");
+  await expect(page.getByTestId("sound-status")).toHaveText("Tiếng bật");
+
+  await listen.click();
+  await expect(signal).toHaveText("có");
+  await expect(plays).toHaveAttribute("data-finished", "1");
+
+  await mute.click();
+  await expect(mute).toHaveAttribute("aria-pressed", "true");
+  await listen.click();
+  await expect(plays).toHaveAttribute("data-finished", "2");
+  await expect(signal).toHaveText("không");
+
+  await mute.click();
+  await expect(mute).toHaveAttribute("aria-pressed", "false");
+  await listen.click();
+  await expect(signal).toHaveText("có");
+  await expect(plays).toHaveAttribute("data-finished", "3");
+  expect(errors).toEqual([]);
+});
+
+test("the road bed is silent at rest and sounds once it is raised", async ({
+  page,
+}) => {
+  await open(page);
+  const signal = page.getByTestId("signal");
+  await page.keyboard.press("KeyQ");
+  await expect(page.getByTestId("sound-status")).toHaveText("Tiếng bật");
+  await expect(signal).toHaveText("không");
+
+  await page.getByLabel("nền road").fill("1");
+  await expect(signal).toHaveText("có");
+});

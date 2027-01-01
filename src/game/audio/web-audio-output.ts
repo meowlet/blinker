@@ -1,0 +1,194 @@
+import { createAudioGate } from "./audio-gate";
+import type { BedLevels, SoundOutput, SoundStatus } from "./cues";
+import { BEDS, RECIPES } from "./sound-recipes";
+import { playRecipe, startBed, type BedVoice } from "./voice";
+
+export const MASTER_GAIN = 0.8;
+const DUCKED = 0.3;
+const HOLD_S = 0.05;
+const MUTE_S = 0.01;
+const DUCK_IN_S = 0.02;
+const DUCK_OUT_S = 0.1;
+const METER_SAMPLES = 16_384;
+
+type Graph = {
+  context: AudioContext;
+  sfx: GainNode;
+  ui: GainNode;
+  world: GainNode;
+  bedDuck: GainNode;
+  master: GainNode;
+  meter: AnalyserNode;
+  samples: Float32Array<ArrayBuffer>;
+  road: BedVoice;
+  brake: BedVoice;
+};
+
+function gainOf(context: AudioContext, to: AudioNode, value = 1): GainNode {
+  const node = context.createGain();
+  node.gain.value = value;
+  node.connect(to);
+  return node;
+}
+
+function build(context: AudioContext, muted: boolean, held: boolean): Graph {
+  const limiter = context.createDynamicsCompressor();
+  limiter.threshold.value = -6;
+  limiter.ratio.value = 12;
+  limiter.attack.value = 0.003;
+  limiter.release.value = 0.25;
+  limiter.connect(context.destination);
+  const meter = context.createAnalyser();
+  meter.fftSize = METER_SAMPLES;
+  const master = gainOf(context, limiter, muted ? 0 : MASTER_GAIN);
+  master.connect(meter);
+  const world = gainOf(context, master, held ? 0 : 1);
+  const bedDuck = gainOf(context, world);
+  return {
+    context,
+    sfx: gainOf(context, world),
+    ui: gainOf(context, master),
+    world,
+    bedDuck,
+    master,
+    meter,
+    samples: new Float32Array(METER_SAMPLES),
+    road: startBed(context, bedDuck, BEDS.road),
+    brake: startBed(context, bedDuck, BEDS.brake),
+  };
+}
+
+function glide(graph: Graph, node: GainNode, to: number, over: number): void {
+  const now = graph.context.currentTime;
+  node.gain.cancelScheduledValues(now);
+  node.gain.setValueAtTime(node.gain.value, now);
+  node.gain.linearRampToValueAtTime(to, now + over);
+}
+
+export function createWebAudioOutput(
+  onStatus: (status: SoundStatus) => void,
+): SoundOutput & { level(): number } {
+  const live = new Set<AudioScheduledSourceNode>();
+  let graph: Graph | null = null;
+  let muted = false;
+  let held = false;
+  let beds: BedLevels = { road: 0, brake: 0 };
+  let broken = false;
+
+  function fail(): void {
+    if (broken) return;
+    broken = true;
+    onStatus("failed");
+  }
+
+  const gate = createAudioGate(
+    () => new AudioContext({ latencyHint: "interactive" }),
+    (status) => {
+      if (status === "failed") fail();
+      else if (!broken) onStatus(status);
+    },
+  );
+
+  function guarded(work: (graph: Graph) => void): void {
+    if (graph === null || broken) return;
+    try {
+      work(graph);
+    } catch {
+      fail();
+    }
+  }
+
+  function gesture(): void {
+    if (broken) return;
+    gate.gesture();
+    const context = gate.context();
+    if (context === null || graph !== null) return;
+    try {
+      graph = build(context, muted, held);
+      graph.road.set(beds.road);
+      graph.brake.set(beds.brake);
+    } catch {
+      fail();
+    }
+  }
+
+  const onVisibility = () => gate.setHidden(document.hidden);
+  window.addEventListener("keydown", gesture);
+  window.addEventListener("pointerdown", gesture);
+  document.addEventListener("visibilitychange", onVisibility);
+
+  function stopAll(): void {
+    for (const source of live) {
+      try {
+        source.stop();
+      } catch {
+        continue;
+      }
+    }
+    live.clear();
+  }
+
+  return {
+    play(cue) {
+      guarded(({ context, ui, sfx }) => {
+        if (context.state !== "running") return;
+        const to = cue.id.startsWith("ui") ? ui : sfx;
+        const at = context.currentTime + cue.delayMs / 1000;
+        for (const source of playRecipe(context, to, RECIPES[cue.id], at)) {
+          live.add(source);
+          source.addEventListener("ended", () => live.delete(source));
+        }
+      });
+    },
+    setBeds(levels) {
+      beds = levels;
+      guarded(({ road, brake }) => {
+        road.set(levels.road);
+        brake.set(levels.brake);
+      });
+    },
+    duck(ms) {
+      guarded(({ context, bedDuck }) => {
+        const now = context.currentTime;
+        bedDuck.gain.cancelScheduledValues(now);
+        bedDuck.gain.setTargetAtTime(DUCKED, now, DUCK_IN_S);
+        bedDuck.gain.setTargetAtTime(1, now + ms / 1000, DUCK_OUT_S);
+      });
+    },
+    setWorldHeld(next) {
+      held = next;
+      guarded((made) => glide(made, made.world, next ? 0 : 1, HOLD_S));
+    },
+    setMuted(next) {
+      muted = next;
+      guarded((made) =>
+        glide(made, made.master, next ? 0 : MASTER_GAIN, MUTE_S),
+      );
+    },
+    stopAll() {
+      guarded(stopAll);
+    },
+    level() {
+      if (graph === null || graph.context.state !== "running") return 0;
+      graph.meter.getFloatTimeDomainData(graph.samples);
+      let peak = 0;
+      for (const sample of graph.samples)
+        peak = Math.max(peak, Math.abs(sample));
+      return peak;
+    },
+    destroy() {
+      window.removeEventListener("keydown", gesture);
+      window.removeEventListener("pointerdown", gesture);
+      document.removeEventListener("visibilitychange", onVisibility);
+      try {
+        stopAll();
+        graph?.road.stop();
+        graph?.brake.stop();
+      } catch {
+        broken = true;
+      }
+      graph = null;
+      gate.destroy();
+    },
+  };
+}
