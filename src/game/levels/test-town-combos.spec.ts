@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { segmentOf, type Level } from "@/game/sim/level";
 import { scoreRun } from "@/game/sim/score";
-import { LAWFUL, type Habits } from "@/game/sim/testing-pilot";
+import { LAWFUL, PASSING, type Habits } from "@/game/sim/testing-pilot";
 import { seconds } from "@/game/sim/units";
 
 import { loadLevel } from "./index";
@@ -45,6 +45,14 @@ const NEVER_GIVING_WAY: [string, number, Partial<Habits>][] = [
 ];
 
 const COMBINATIONS: [string, Partial<Habits>][] = [
+  [
+    "staying right on the highway and crossing its solid line at the end",
+    { cutsInLateOn: { [HIGHWAY]: 45 } },
+  ],
+  [
+    "passing the queue of the major road in the lane that may not turn",
+    { jumpsQueueOn: { [MAJOR]: 1 } },
+  ],
   ["30 over on the highway alone", { overOn: { [HIGHWAY]: 30 } }],
   ["rounding the ring at 54 km/h", { curveOverOn: RING }],
   ["the ring at 54 without giving way", { curveOverOn: RING, ...PUSHY }],
@@ -108,10 +116,14 @@ describe(
     ])("%s", (_, level, combinations) => {
       const kept = flown(level);
       const keptMs = scoreRun(level, kept.end).totalMs;
+      const passed = flown(level, PASSING);
+      const passedMs = scoreRun(level, passed.end).totalMs;
 
       it("is delivered by the rules without a penalty", () => {
         expect(kept.end.status).toBe("delivered");
         expect(kept.log).toEqual([]);
+        expect(passed.end.status).toBe("delivered");
+        expect(passed.log).toEqual([]);
       });
 
       it.each(combinations)(
@@ -120,7 +132,9 @@ describe(
           const run = flown(level, { ...LAWFUL, ...habits });
           expect(run.log).not.toEqual([]);
           if (run.end.status !== "delivered") return;
-          expect(scoreRun(level, run.end).totalMs).toBeGreaterThan(keptMs);
+          const ms = scoreRun(level, run.end).totalMs;
+          expect(ms).toBeGreaterThan(keptMs);
+          expect(ms).toBeGreaterThan(passedMs);
         },
       );
     });

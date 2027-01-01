@@ -1,7 +1,7 @@
 import type { InputEvent } from "@/game/sim/commands";
 import type { Level } from "@/game/sim/level";
 import type { RunState } from "@/game/sim/run-state";
-import { LAWFUL, pilot, type Habits } from "@/game/sim/testing-pilot";
+import { LAWFUL, PASSING, pilot, type Habits } from "@/game/sim/testing-pilot";
 import { fly, type Flight } from "@/game/sim/testing-route";
 import { kmh, seconds } from "@/game/sim/units";
 
@@ -47,8 +47,12 @@ function braking(state: RunState, events: InputEvent[]): InputEvent[] {
   return [...kept, ...pedals];
 }
 
-export function flyVariant(level: Level, variant: Variant): Flight {
-  const habits: Habits = { ...LAWFUL, overKmh: -variant.underKmh };
+export function flyVariant(
+  level: Level,
+  variant: Variant,
+  base: Habits = LAWFUL,
+): Flight {
+  const habits: Habits = { ...base, overKmh: -variant.underKmh };
   return fly(level, (state) => {
     if (state.tick < variant.delay) return [];
     const events = pilot(level, state, habits);
@@ -63,7 +67,8 @@ export function flyVariant(level: Level, variant: Variant): Flight {
 
 export function sweepOf(level: Level, seeds: number[]): string[] {
   return seeds.flatMap((seed) => {
-    const flight = flyVariant(level, variantOf(seed));
+    const base = seed % 2 === 1 ? PASSING : LAWFUL;
+    const flight = flyVariant(level, variantOf(seed), base);
     const clean = flight.end.status === "delivered" && flight.log.length === 0;
     return clean
       ? []

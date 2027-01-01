@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Level } from "@/game/sim/level";
 import { initialState } from "@/game/sim/run-state";
 import { step } from "@/game/sim/step";
-import { LAWFUL, pilot, type Habits } from "@/game/sim/testing-pilot";
+import { LAWFUL, PASSING, pilot, type Habits } from "@/game/sim/testing-pilot";
 import { fly } from "@/game/sim/testing-route";
 import { kmh, seconds } from "@/game/sim/units";
 
@@ -35,8 +35,16 @@ describe("the time the test town is given", { timeout: 60_000 }, () => {
     );
     const needed = lawful.end.tick + Math.max(...cycles) + seconds(10);
     expect(town.parTicks).toBe(Math.ceil(needed / seconds(10)) * seconds(10));
-    expect(lawful.end.tick).toBeGreaterThanOrEqual(seconds(110));
+    expect(lawful.end.tick).toBeGreaterThanOrEqual(seconds(120));
     expect(lawful.end.tick).toBeLessThanOrEqual(seconds(150));
+  });
+
+  it("is driven in 120 to 150 seconds without a penalty by the pilot that passes too", () => {
+    const passing = flown(town, PASSING);
+    expect(passing.end.status).toBe("delivered");
+    expect(passing.log).toEqual([]);
+    expect(passing.end.tick).toBeGreaterThanOrEqual(seconds(120));
+    expect(passing.end.tick).toBeLessThanOrEqual(seconds(150));
   });
 
   it("grows by at least the time the car stands first, and by no more than 20 seconds on top", () => {

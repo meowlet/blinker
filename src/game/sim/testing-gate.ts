@@ -32,6 +32,8 @@ export type Habits = {
   keepsLaneUntilM?: number;
   jumpsQueueOn?: Readonly<Record<number, number>>;
   trustsSignals?: boolean;
+  passes?: boolean;
+  cutsInLateOn?: Readonly<Record<number, number>>;
 };
 
 export const SIGNAL_READY = SIGNAL_MIN_TICKS + 2;

@@ -14,6 +14,7 @@ import {
   SIGNAL_READY,
   type Habits,
 } from "./testing-gate";
+import { closedFromBehind, laneToPass } from "./testing-pass";
 import { lanesToTake, nextOnGuide } from "./testing-route";
 import {
   ease,
@@ -30,6 +31,7 @@ import { kmh, metres } from "./units";
 export type { Habits } from "./testing-gate";
 
 export const LAWFUL: Habits = { lights: true, signals: true, overKmh: 0 };
+export const PASSING: Habits = { ...LAWFUL, passes: true };
 
 const BESIDE = metres(25);
 const LANE_ROOM = metres(10);
@@ -84,12 +86,16 @@ function onRoad(
     : jumps !== undefined
       ? [jumps]
       : lanesToTake(level, place.id);
-  const staysFor = metres(habits.keepsLaneUntilM ?? 0);
+  const late = habits.cutsInLateOn?.[place.id];
+  const staysFor = metres(late ?? habits.keepsLaneUntilM ?? 0);
+  const passing =
+    habits.passes && !atGoal ? laneToPass(level, state, place, lanes) : null;
   const want =
-    lanes.includes(place.lane) ||
+    passing ??
+    (lanes.includes(place.lane) ||
     (staysFor > 0 && road.length - place.pos > staysFor)
       ? place.lane
-      : (lanes.find((lane) => lane < place.lane) ?? lanes[0] ?? place.lane);
+      : (lanes.find((lane) => lane < place.lane) ?? lanes[0] ?? place.lane));
   const exits = level.junctions[road.to]?.exits.find(
     (entry) => entry.from === place.id,
   );
@@ -129,15 +135,18 @@ function onRoad(
     const to = place.lane + (turning === "left" ? -1 : 1);
     const reach = place.pos + car.speed * (LANE_CHANGE_TICKS + 1);
     const boundary = Math.max(place.lane, to);
-    const lines = road.solid.filter(
+    const heeded = late === undefined ? road.solid : [];
+    const lines = heeded.filter(
       (line) => line.boundary === boundary && place.pos <= line.to,
     );
     const solid = lines.some((line) => line.from <= reach);
     room = Math.min(room, ...lines.map((line) => line.from));
-    const taken = state.npcs.some((npc) => {
-      const front = frontOn(level, { ...place, lane: to }, npc);
-      return front !== null && Math.abs(front - place.pos) < BESIDE;
-    });
+    const taken =
+      (habits.passes === true && closedFromBehind(level, state, place, to)) ||
+      state.npcs.some((npc) => {
+        const front = frontOn(level, { ...place, lane: to }, npc);
+        return front !== null && Math.abs(front - place.pos) < BESIDE;
+      });
     const shown =
       !habits.signals ||
       (car.signal === turning && car.signalTicks >= SIGNAL_READY);
