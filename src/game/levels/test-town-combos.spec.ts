@@ -26,6 +26,9 @@ const BRISK: Partial<Habits> = {
 };
 
 const COMBINATIONS: [string, Partial<Habits>][] = [
+  ["30 over on the highway alone", { overOn: { [HIGHWAY]: 30 } }],
+  ["50 over on the highway alone", { overOn: { [HIGHWAY]: 50 } }],
+  ["flat out on the highway alone", { overOn: { [HIGHWAY]: 90 } }],
   ["never giving way at 4 km/h over every limit", { ...BRISK, ...PUSHY }],
   [
     "never giving way and the last light at 4 km/h over every limit",
@@ -112,7 +115,7 @@ describe("mixed ways of breaking the rules in the test town", () => {
       const fined = COMBINATIONS.filter(
         ([, habits]) => flown({ ...LAWFUL, ...habits }).log.length > 0,
       );
-      expect(fined.length).toBeGreaterThanOrEqual(10);
+      expect(fined.length).toBeGreaterThanOrEqual(14);
     }, 30_000);
   });
 });

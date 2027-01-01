@@ -35,15 +35,17 @@ function codes(state: RunState): string[] {
   return state.penalties.map((penalty) => penalty.code);
 }
 
+const ONE_FINE = SPEEDING_TICKS + SPEEDING_REPEAT_TICKS;
+
 function cruiseAt(
   speed: number,
   o: { ticks?: number; pos?: number } = {},
 ): RunState {
   const from = startInLane(level, { speed, pos: o.pos ?? metres(20) });
-  return drive(level, [], o.ticks ?? 300, from);
+  return drive(level, [], o.ticks ?? ONE_FINE, from);
 }
 
-function passLimitChangeAt(speed: number, ticks = 300): RunState {
+function passLimitChangeAt(speed: number, ticks = ONE_FINE): RunState {
   return cruiseAt(speed, { ticks, pos: CHANGE_AT - metres(20) });
 }
 
@@ -81,10 +83,10 @@ describe("SPEEDING", () => {
     expect(state.penalties).toEqual([{ code: "SPEEDING", tick: 72 }]);
   });
 
-  it("is given again every 5 seconds the car stays over the limit", () => {
+  it("is given again every 2 seconds the car stays over the limit", () => {
     const first = SPEEDING_TICKS + 1;
     const again = first + SPEEDING_REPEAT_TICKS;
-    expect(SPEEDING_REPEAT_TICKS).toBe(300);
+    expect(SPEEDING_REPEAT_TICKS).toBe(120);
     expect(codes(cruiseAt(kmh(60), { ticks: again - 2 }))).toHaveLength(1);
     expect(codes(cruiseAt(kmh(60), { ticks: again - 1 }))).toHaveLength(1);
     expect(cruiseAt(kmh(60), { ticks: again }).penalties).toEqual([
@@ -96,20 +98,20 @@ describe("SPEEDING", () => {
       cruiseAt(kmh(60), { ticks: again + SPEEDING_REPEAT_TICKS }).penalties.map(
         (penalty) => penalty.tick,
       ),
-    ).toEqual([72, 372, 672]);
+    ).toEqual([72, 192, 312]);
   });
 
-  it("starts the 5 seconds anew after the car has been back under the limit", () => {
-    const over = cruiseAt(kmh(60), { ticks: 300 });
+  it("starts the 2 seconds anew after the car has been back under the limit", () => {
+    const over = cruiseAt(kmh(60), { ticks: 180 });
     const legal = drive(level, [], 1, {
       ...over,
       car: { ...over.car, speed: kmh(50) },
     });
     const again = { ...legal, car: { ...legal.car, speed: kmh(60) } };
     expect(
-      drive(level, [], 373, again).penalties.map((penalty) => penalty.tick),
-    ).toEqual([72, 373, 673]);
-    expect(codes(drive(level, [], 372, again))).toHaveLength(2);
+      drive(level, [], 193, again).penalties.map((penalty) => penalty.tick),
+    ).toEqual([72, 253, 373]);
+    expect(codes(drive(level, [], 192, again))).toHaveLength(2);
   });
 
   it("is not given when the car slows down in time", () => {
@@ -153,7 +155,7 @@ describe("SPEEDING", () => {
   });
 
   it("stays one offence when a speeding car enters a lower limit", () => {
-    expect(codes(passLimitChangeAt(kmh(60), 372))).toEqual(["SPEEDING"]);
+    expect(codes(passLimitChangeAt(kmh(60), 192))).toEqual(["SPEEDING"]);
   });
 
   it("carries the count across a limit change while still over", () => {
