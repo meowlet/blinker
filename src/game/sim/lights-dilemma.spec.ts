@@ -62,7 +62,7 @@ describe("a yellow light of the test town", { timeout: 30_000 }, () => {
   );
 
   it("is found on every lit approach", () => {
-    expect(approaches.length).toBeGreaterThanOrEqual(8);
+    expect(approaches.length).toBeGreaterThanOrEqual(4);
   });
 
   it.each(approaches)(

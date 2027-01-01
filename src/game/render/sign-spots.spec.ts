@@ -133,9 +133,9 @@ describe("lightSpots", () => {
     expect(posts).toHaveLength(phases);
   });
 
-  it("has a junction where five lit roads meet", () => {
+  it("has a junction where four lit roads meet", () => {
     expect(
-      town.junctions.some((j) => (j.lights?.phases.length ?? 0) >= 5),
+      town.junctions.some((j) => (j.lights?.phases.length ?? 0) >= 4),
     ).toBe(true);
   });
 

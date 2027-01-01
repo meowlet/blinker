@@ -9,11 +9,11 @@ import { givesWay } from "./sign-places";
 describe("givesWay", () => {
   const town = loadLevel("test-town");
 
-  it("marks the four ring entries and the stem of the tee in the test town", () => {
+  it("marks the four ring entries and the side roads of both priority junctions in the test town", () => {
     const marked = town.segments
       .filter((segment) => givesWay(town, segment))
       .map((segment) => segment.id);
-    expect(marked).toEqual([10, 13, 15, 17, 18]);
+    expect(marked).toEqual([10, 13, 15, 17, 21, 27, 29]);
   });
 
   it("marks no approach of a junction with lights", () => {

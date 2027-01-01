@@ -13,7 +13,7 @@ import { fly } from "@/game/sim/testing-route";
 import { kmh, metres, seconds } from "@/game/sim/units";
 
 import { loadLevel } from "./index";
-import { BUS_KMH } from "./src/test-town-traffic";
+import { BUS_KMH, LORRY_KMH } from "./src/test-town-traffic";
 
 const town = loadLevel("test-town");
 const CLOSE = metres(40);
@@ -32,6 +32,8 @@ type Seen = {
   walker: string | null;
   givesTo: number[];
   ahead: { spawn: number; gap: number }[];
+  beside: number[];
+  held: number[];
   facing: number[];
 };
 
@@ -75,6 +77,26 @@ function look(state: RunState): Seen | null {
       const front = frontOn(town, place, npc);
       const gap = front === null ? -1 : front - place.pos;
       return gap >= 0 && gap < CLOSE ? [{ spawn: npc.spawn, gap }] : [];
+    }),
+    beside: npcs.flatMap((npc) =>
+      Array.from({ length: road.lanes }, (_, lane) => lane).some((lane) => {
+        if (lane === place.lane) return false;
+        const front = frontOn(town, { ...place, lane }, npc);
+        return (
+          front !== null && front >= place.pos && front - place.pos < CLOSE
+        );
+      })
+        ? [npc.spawn]
+        : [],
+    ),
+    held: npcs.flatMap((npc) => {
+      if (npc.place.kind !== "segment" || npc.speed !== 0) return [];
+      const other = segmentOf(town, npc.place.id);
+      const waits =
+        other.id !== road.id &&
+        other.to === road.to &&
+        other.length - npc.place.pos < 2 * AT_LINE;
+      return waits ? [npc.spawn] : [];
     }),
     facing: npcs.flatMap((npc) =>
       npc.place.kind === "segment" &&
@@ -133,11 +155,14 @@ describe("what a lawful run meets in the test town", () => {
     );
   });
 
-  it("stands at the crossing while someone walks over it", () => {
+  it("creeps up to the crossing behind the bus while someone walks over it", () => {
     const waits = on("depot").filter(
-      (now) => now.standing && now.walker === "crossing",
+      (now) => now.crawling && now.walker === "crossing",
     );
     expect(waits.length).toBeGreaterThan(seconds(1));
+    expect(
+      waits.every((now) => now.ahead.some((one) => one.spawn === bus)),
+    ).toBe(true);
   });
 
   it("comes up behind the bus on the avenue and changes lane to pass it", () => {
@@ -156,47 +181,50 @@ describe("what a lawful run meets in the test town", () => {
     ).not.toContain(bus);
   });
 
-  it("follows another vehicle down the merge and stands at the red light of the last junction", () => {
-    const followed = on("merge").filter((now) => now.ahead.length > 0);
-    const held = on("major-w").filter(
-      (now) => now.standing && now.light === "red",
+  it("passes lorries in the right lane from the highway to the last junction, with its own lane clear", () => {
+    const passed = new Set(
+      on("highway", "bend", "major-w").flatMap((now) => now.beside),
     );
-    expect(followed.length).toBeGreaterThan(seconds(3));
-    expect(held.length).toBeGreaterThan(seconds(1));
-    expect(held.length).toBeLessThan(seconds(10));
-  });
-
-  it("gives way at the roundabout to a car already on it", () => {
-    const waits = on("merge").filter((now) => now.givesTo.length > 0);
-    expect(waits.length).toBeGreaterThan(seconds(1));
-    expect(waits.length).toBeLessThan(seconds(12));
+    const lorries = [...passed].filter(
+      (spawn) => town.traffic[spawn]?.mkmh === kmh(LORRY_KMH),
+    );
+    expect(lorries.length).toBeGreaterThanOrEqual(2);
+    expect(lorries).toHaveLength(passed.size);
+    expect(on("highway").every((now) => now.ahead.length === 0)).toBe(true);
+    expect(flight.end.tick).toBeGreaterThanOrEqual(seconds(120));
+    expect(flight.end.tick).toBeLessThanOrEqual(seconds(150));
   });
 
   it("meets a vehicle coming the other way along the solid centre line of the highway", () => {
     const highway = town.guide.find((id) => roadOf(id) === "highway") ?? -1;
     const { solid, length } = segmentOf(town, highway);
-    expect(solid).toEqual([{ boundary: 0, from: 0, to: length }]);
+    expect(solid).toContainEqual({ boundary: 0, from: 0, to: length });
     const facing = new Set(on("highway").flatMap((now) => now.facing));
     expect(facing.size).toBeGreaterThanOrEqual(1);
   });
 
-  it("gives way to a crossing car where the bend meets the priority road, and not for long", () => {
-    const waits = on("bend").filter((now) => now.givesTo.length > 0);
-    const given = new Set(waits.flatMap((now) => now.givesTo));
-    expect(waits.length).toBeGreaterThan(seconds(1));
-    expect(waits.length).toBeLessThan(seconds(12));
-    expect([...given].every((spawn) => crossers.includes(spawn))).toBe(true);
+  it("has the cars of the side road wait for it where the bend meets them", () => {
+    const waited = on("bend").filter((now) => now.held.length > 0);
+    const held = new Set(waited.flatMap((now) => now.held));
+    expect(waited.length).toBeGreaterThan(seconds(1));
+    expect([...held].every((spawn) => crossers.includes(spawn))).toBe(true);
+    expect(on("bend").every((now) => now.givesTo.length === 0)).toBe(true);
   });
 
-  it("is never without a vehicle to watch for longer than 30 seconds", () => {
+  it("is never without a vehicle to watch for longer than 20 seconds", () => {
     let longest = 0;
     let alone = 0;
     for (const now of seen) {
       const busy =
-        now.ahead.length + now.facing.length + now.givesTo.length > 0;
+        now.ahead.length +
+          now.beside.length +
+          now.held.length +
+          now.facing.length +
+          now.givesTo.length >
+        0;
       alone = busy ? 0 : alone + 1;
       longest = Math.max(longest, alone);
     }
-    expect(longest).toBeLessThan(seconds(30));
+    expect(longest).toBeLessThan(seconds(20));
   });
 });

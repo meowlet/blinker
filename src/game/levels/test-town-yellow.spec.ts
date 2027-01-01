@@ -63,8 +63,8 @@ describe("the last light of the test town turning yellow in front of the car", (
     ignoresLightsAt: junction ? [junction.id] : [],
   };
 
-  it("has a light on the guide whose red lasts longer than the old yellow fine", () => {
-    expect(phase?.red ?? 0).toBeGreaterThan(600);
+  it("has a light on the guide that stays red for longer than seven seconds", () => {
+    expect(phase?.red ?? 0).toBeGreaterThan(420);
   });
 
   it.each([

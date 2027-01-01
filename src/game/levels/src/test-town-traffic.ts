@@ -39,6 +39,7 @@ const X10A: Source = { road: "x10a", direction: "backward" };
 const AVENUE_BACK: Source = { road: "avenue", direction: "backward" };
 
 export const BUS_KMH = 25;
+export const LORRY_KMH = 45;
 
 function placed(source: Source, atM: number, kmh: number, exits: number[]) {
   const [spawn] = flowSpawns({
@@ -50,7 +51,7 @@ function placed(source: Source, atM: number, kmh: number, exits: number[]) {
 export const TOWN_PLACED: Spawn[] = [
   ...placed(AVENUE_BACK, 150, 50, [1]),
   ...placed({ ...AVENUE_BACK, lane: 1 }, 110, 50, [1]),
-  ...placed(DEPOT, 94, BUS_KMH, [2, 2]),
+  ...placed(DEPOT, 78, BUS_KMH, [2, 2]),
 ];
 
 export const TOWN_FLOWS: Flow[] = [
@@ -58,27 +59,29 @@ export const TOWN_FLOWS: Flow[] = [
     [2, 2],
     [2, 3],
   ]),
-  flow(NO_ENTRY, 12, 8, 3, [
+  flow(NO_ENTRY, 8, 12, 3, [
     [1, 1, 0, 1],
     [1, 1, 0, 0, 1],
     [1, 1, 0, 1],
     [1, 0, 1],
   ]),
   flow(SOUTH_4, 30, 13, 4, [[2, 0, 1]]),
-  flow(EAST_6, 14, 14, 81, [
+  flow(EAST_6, 16, 14, 81, [[0, 1]]),
+  flow({ ...EAST_6, kmh: LORRY_KMH }, 7, 9, 31, [
     [0, 0, 1, 1, 2, 3],
-    [0, 0, 0, 1, 2],
+    [0, 0, 1, 1, 2, 3],
+    [0, 0, 1, 1, 2, 2],
   ]),
-  flow(NORTH_6, 18, 12, 73, [[0, 0, 1, 2]]),
-  flow(MAJOR_E, 10, 17, 42, [
-    [1, 3],
-    [1, 4],
+  flow(NORTH_6, 24, 12, 73, [[0, 0, 1, 2]]),
+  flow(MAJOR_E, 7, 17, 42, [
+    [1, 1, 0, 3, 2],
+    [1, 1, 0, 3, 2],
+    [1, 1, 0, 3, 2],
     [2, 1, 0, 0, 1],
   ]),
-  flow(X10A, 20, 11, 8, [
+  flow(X10A, 16, 11, 8, [
     [2, 2],
-    [3, 0, 3],
-    [2, 2],
+    [2, 1, 1, 0, 0, 1],
   ]),
 ];
 

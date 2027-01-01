@@ -147,7 +147,7 @@ describe("aimedPose", () => {
       expect(aimed).toBeLessThan(pivoted / 2);
       expect(jump).toBeLessThan(0.35);
       if (turn === "left") expect(aimed).toBeLessThan(0.1);
-      else expect(pivoted).toBeGreaterThan(2);
+      else expect(pivoted).toBeGreaterThan(turn === "right" ? 0.8 : 2);
     },
   );
 

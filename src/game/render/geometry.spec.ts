@@ -119,8 +119,8 @@ describe("carPose", () => {
       place: { kind: "segment", id: 18, lane: 0, pos: bend.length },
     };
     const pose = carPose(town, car);
-    expect(pose.y).toBeCloseTo(72, 1);
-    expect(pose.x).toBeCloseTo(-25 - 1.75, 1);
+    expect(pose.y).toBeCloseTo(42, 1);
+    expect(pose.x).toBeCloseTo(-325 - 1.75, 1);
   });
 });
 

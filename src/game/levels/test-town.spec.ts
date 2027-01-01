@@ -96,9 +96,9 @@ describe("the test town", () => {
     expect(town).toEqual(buildLevel(testTownSource));
   });
 
-  it("has a route of about 1.2 kilometres", () => {
-    expect(routeLengthM(town, town.guide)).toBeGreaterThan(1_100);
-    expect(routeLengthM(town, town.guide)).toBeLessThan(1_400);
+  it("has a route of about 1.6 kilometres", () => {
+    expect(routeLengthM(town, town.guide)).toBeGreaterThan(1_500);
+    expect(routeLengthM(town, town.guide)).toBeLessThan(1_700);
   });
 
   it("follows the guide through every station to the goal", () => {
@@ -118,9 +118,9 @@ describe("the test town", () => {
     expect(town.guide.at(-1)).toBe(town.goal.segmentId);
   });
 
-  it("offers four exits and a U-turn where major-w meets N10", () => {
+  it("offers three exits and a U-turn where major-w meets N10", () => {
     const exits = exitsOf(town, segmentIdOf("major-w", "forward"));
-    expect(exits).toHaveLength(5);
+    expect(exits).toHaveLength(4);
     expect(exits[0]).toBe(segmentIdOf("major-w", "backward"));
   });
 

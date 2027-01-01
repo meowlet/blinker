@@ -71,7 +71,7 @@ describe("two lanes that make the same turn side by side", () => {
         (one) => one.turn === "uturn" && one.fromLane === 1,
       ),
     );
-    expect(back.length).toBeGreaterThan(2);
+    let pairs = 0;
     for (const outer of back) {
       const inner = town.junctions
         .flatMap((junction) => junction.connectors)
@@ -79,14 +79,16 @@ describe("two lanes that make the same turn side by side", () => {
           (one) =>
             one.turn === "uturn" &&
             one.from === outer.from &&
-            one.fromLane === 0,
+            one.fromLane === 0 &&
+            one.toLane !== outer.toLane,
         );
+      if (!inner) continue;
+      pairs += 1;
       const gaps = outer.shape.map(([x, y]) =>
-        Math.min(
-          ...(inner?.shape ?? []).map(([u, v]) => Math.hypot(x - u, y - v)),
-        ),
+        Math.min(...inner.shape.map(([u, v]) => Math.hypot(x - u, y - v))),
       );
       expect(Math.min(...gaps)).toBeGreaterThan(3_400);
     }
+    expect(pairs).toBeGreaterThan(2);
   });
 });

@@ -20,7 +20,12 @@ import { brakeDistance, kmh, metres, seconds } from "./units";
 
 const town = loadLevel("test-town");
 const BEHIND = 19;
-const THROUGH = connectorOf(junctionOf(town, 12), 3);
+const THROUGH = connectorOf(
+  junctionOf(town, 12),
+  junctionOf(town, 12).connectors.find(
+    (one) => one.from === BEHIND && one.turn !== "uturn",
+  )?.id ?? -1,
+);
 const due: TrafficSpawn = {
   tick: seconds(43),
   segmentId: THROUGH.to,

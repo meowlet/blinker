@@ -11,7 +11,10 @@ const town = loadLevel("test-town");
 const empty: Level = { ...town, traffic: [] };
 const roads = town.guide.filter((id) => !segmentOf(town, id).ring);
 const [, AVENUE = -1, MERGE = -1, HIGHWAY = -1, BEND = -1, MAJOR = -1] = roads;
-const LAST_LIGHT = segmentOf(town, MAJOR).to;
+const LAST_LIGHT =
+  town.guide
+    .map((id) => segmentOf(town, id).to)
+    .findLast((id) => town.junctions[id]?.lights) ?? -1;
 const rings = town.segments.filter((road) => road.ring).map((road) => road.id);
 
 const RING: Habits["curveOverOn"] = Object.fromEntries(

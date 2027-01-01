@@ -18,7 +18,19 @@ function where(npc: RunState["npcs"][number]): string {
     : `junction ${place.junctionId} connector ${place.id}`;
 }
 
-const MOST_AT_ONCE = 30;
+const MOST_AT_ONCE = 55;
+const FEWEST_AT_ONCE = 25;
+const BUSY_FROM = seconds(60);
+const PLANNED = {
+  0: 32,
+  3: 47,
+  5: 2,
+  9: 13,
+  13: 77,
+  15: 16,
+  21: 52,
+  25: 24,
+};
 const END = 2 * town.parTicks;
 
 describe("the traffic of the test town, left alone for twice the par time", () => {
@@ -28,11 +40,13 @@ describe("the traffic of the test town, left alone for twice the par time", () =
   const moved = new Map<number, { pos: number; tick: number }>();
   let state = initialState(town);
   let most = 0;
+  let fewest = Infinity;
   let hardest = 0;
   const speeds = new Map<number, number>();
   while (state.tick < END) {
     state = step(town, state, []);
     most = Math.max(most, state.npcs.length);
+    if (state.tick >= BUSY_FROM) fewest = Math.min(fewest, state.npcs.length);
     state.npcs.forEach((npc, n) => {
       seen.add(npc.spawn);
       hardest = Math.max(hardest, (speeds.get(npc.spawn) ?? 0) - npc.speed);
@@ -62,9 +76,17 @@ describe("the traffic of the test town, left alone for twice the par time", () =
     expect(due.filter((index) => !seen.has(index))).toEqual([]);
   });
 
-  it("never has more than 30 vehicles on the map at once", () => {
-    expect(most).toBeGreaterThan(15);
+  it("never has more than 55 vehicles on the map at once, nor fewer than 25 after the first minute", () => {
+    expect(most).toBeGreaterThan(40);
     expect(most).toBeLessThanOrEqual(MOST_AT_ONCE);
+    expect(fewest).toBeGreaterThanOrEqual(FEWEST_AT_ONCE);
+  });
+
+  it("sends the planned number of vehicles out of every source", () => {
+    const sent = new Map<number, number>();
+    for (const spawn of town.traffic)
+      sent.set(spawn.segmentId, (sent.get(spawn.segmentId) ?? 0) + 1);
+    expect(Object.fromEntries(sent)).toEqual(PLANNED);
   });
 
   it("never has a vehicle brake harder than a full brake", () => {

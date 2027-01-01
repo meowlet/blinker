@@ -73,7 +73,7 @@ const approaches = [
 
 describe("a vehicle that meets a yellow light", { timeout: 30_000 }, () => {
   it("is tried on every lit approach", () => {
-    expect(approaches).toHaveLength(26);
+    expect(approaches).toHaveLength(16);
   });
 
   it.each(approaches)(
