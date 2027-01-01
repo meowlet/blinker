@@ -4,6 +4,10 @@ import { fileURLToPath } from "node:url";
 import { loadLevel } from "@/game/levels";
 import type { Replay } from "@/game/sim/commands";
 import { encodeReplay } from "@/game/sim/replay";
+import {
+  RED_MARGIN_TICKS,
+  ticksBeforeGreen,
+} from "@/game/sim/replays/red-margin";
 import { outcomeOf, traceReplay } from "@/game/sim/replays/trace";
 import { scoreRun } from "@/game/sim/score";
 import { LAWFUL, pilot, type Habits } from "@/game/sim/testing-pilot";
@@ -34,6 +38,11 @@ for (const [name, habits] of RUNS) {
   const replay = encodeReplay(town.id, events);
   const { end, trace } = traceReplay(town, replay);
   const { status, ticks, totalMs, stars } = scoreRun(town, end);
+  const early = ticksBeforeGreen(town, end);
+  if (name === "test-town-red" && (early === null || early < RED_MARGIN_TICKS))
+    throw new Error(
+      `${name} must run its red light at least ${RED_MARGIN_TICKS} ticks before green, got ${early}`,
+    );
   writeFileSync(path(name), format(replay));
   writeFileSync(path(`${name}.expected`), `${outcomeOf(town, replay)}\n`);
   console.log(

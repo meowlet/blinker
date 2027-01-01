@@ -7,6 +7,7 @@ import { runReplay } from "../replay";
 import { scoreRun } from "../score";
 
 import { SAMPLES, type Sample } from "./index";
+import { RED_MARGIN_TICKS, ticksBeforeGreen } from "./red-margin";
 import { outcomeOf } from "./trace";
 
 const town = loadLevel("test-town");
@@ -82,6 +83,14 @@ describe("the stored sample replays", () => {
     expect(scoreRun(town, ran).totalMs).toBeGreaterThan(
       scoreRun(town, end).totalMs,
     );
+  });
+
+  it("runs its red light at least 1.5 seconds before it turns green", () => {
+    const before = ticksBeforeGreen(town, ran) ?? -1;
+    expect(
+      before,
+      `test-town-red crossed ${before} ticks before green: a small retiming of the town would lose its RED_LIGHT`,
+    ).toBeGreaterThanOrEqual(RED_MARGIN_TICKS);
   });
 
   it("keeps the runs apart", () => {
