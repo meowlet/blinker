@@ -4,16 +4,18 @@ type Listener = () => void;
 
 export type FakeParam = {
   value: number;
-  setValueAtTime(value: number): void;
-  linearRampToValueAtTime(value: number): void;
-  exponentialRampToValueAtTime(value: number): void;
-  setTargetAtTime(value: number): void;
-  cancelScheduledValues(): void;
+  times: number[];
+  setValueAtTime(value: number, at: number): void;
+  linearRampToValueAtTime(value: number, at: number): void;
+  exponentialRampToValueAtTime(value: number, at: number): void;
+  setTargetAtTime(value: number, at: number): void;
+  cancelScheduledValues(at: number): void;
 };
 
 export type FakeNode = {
   kind: string;
   started: boolean;
+  startedAt: number | null;
   stopped: boolean;
   gain: FakeParam;
   frequency: FakeParam;
@@ -29,7 +31,7 @@ export type FakeNode = {
   fftSize: number;
   connect(): void;
   disconnect(): void;
-  start(): void;
+  start(when?: number): void;
   stop(when?: number): void;
   addEventListener(name: string, listener: Listener): void;
   end(): void;
@@ -91,26 +93,25 @@ export function fakeAudio(): FakeAudio {
   }
 
   function param(value = 0): FakeParam {
+    function set(next: number, at: number): void {
+      guard();
+      made.value = next;
+      made.times.push(at);
+    }
     const made: FakeParam = {
       value,
-      setValueAtTime: (next) => {
-        guard();
-        made.value = next;
-      },
-      linearRampToValueAtTime: (next) => {
-        guard();
-        made.value = next;
-      },
-      exponentialRampToValueAtTime: (next) => {
-        guard();
+      times: [],
+      setValueAtTime: set,
+      linearRampToValueAtTime: set,
+      exponentialRampToValueAtTime: (next, at) => {
         if (!(next > 0)) throw new RangeError("the target must be positive");
-        made.value = next;
+        set(next, at);
       },
-      setTargetAtTime: (next) => {
+      setTargetAtTime: set,
+      cancelScheduledValues: (at) => {
         guard();
-        made.value = next;
+        made.times.push(at);
       },
-      cancelScheduledValues: guard,
     };
     return made;
   }
@@ -121,6 +122,7 @@ export function fakeAudio(): FakeAudio {
     const made: FakeNode = {
       kind,
       started: false,
+      startedAt: null,
       stopped: false,
       gain: param(1),
       frequency: param(440),
@@ -136,9 +138,10 @@ export function fakeAudio(): FakeAudio {
       fftSize: 2048,
       connect: guard,
       disconnect: guard,
-      start() {
+      start(when) {
         guard();
         made.started = true;
+        made.startedAt = when ?? null;
       },
       stop(when) {
         guard();

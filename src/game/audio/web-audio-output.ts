@@ -2,7 +2,7 @@ import { createAudioGate } from "./audio-gate";
 import type { BedLevels, SoundOutput, SoundStatus } from "./cues";
 import { limiterInto } from "./limiter";
 import { BEDS, RECIPES } from "./sound-recipes";
-import { playRecipe, startBed, type BedVoice } from "./voice";
+import { playRecipe, soon, startBed, type BedVoice } from "./voice";
 
 export const MASTER_GAIN = 0.8;
 export const MAX_VOICES = 8;
@@ -64,7 +64,7 @@ function quietly(work: () => void): void {
 }
 
 function glide(graph: Graph, node: GainNode, to: number, over: number): void {
-  const now = graph.context.currentTime;
+  const now = soon(graph.context);
   node.gain.cancelScheduledValues(now);
   node.gain.setValueAtTime(node.gain.value, now);
   node.gain.linearRampToValueAtTime(to, now + over);
@@ -159,7 +159,7 @@ export function createWebAudioOutput(
       guarded(({ context, ui, sfx }) => {
         if (context.state !== "running") return;
         const to = cue.id.startsWith("ui") ? ui : sfx;
-        const at = context.currentTime + cue.delayMs / 1000;
+        const at = soon(context) + Math.max(0, cue.delayMs) / 1000;
         for (const oldest of voices.splice(0, voices.length + 1 - MAX_VOICES))
           silence(oldest);
         const voice = new Set(playRecipe(context, to, RECIPES[cue.id], at));
@@ -177,7 +177,7 @@ export function createWebAudioOutput(
     },
     duck(ms) {
       guarded(({ context, bedDuck }) => {
-        const now = context.currentTime;
+        const now = soon(context);
         bedDuck.gain.cancelScheduledValues(now);
         bedDuck.gain.setTargetAtTime(DUCKED, now, DUCK_IN_S);
         bedDuck.gain.setTargetAtTime(1, now + ms / 1000, DUCK_OUT_S);

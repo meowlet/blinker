@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { SoundStatus } from "./cues";
 import { limiterTrim } from "./limiter";
 import { fakeAudio, type FakeAudio } from "./testing-audio";
+import { LEAD_S, leadOf } from "./voice";
 import { createWebAudioOutput, MAX_VOICES } from "./web-audio-output";
 
 let audio: FakeAudio;
@@ -50,6 +51,71 @@ describe("the web audio output", () => {
     output.play({ id: "fineLarge", delayMs: 0 });
     expect(audio.sources().length).toBe(5);
     expect(audio.sources().every(({ started }) => started)).toBe(true);
+  });
+
+  it("starts a cue one lead after the context clock, later by its delay, never earlier", async () => {
+    const { output } = rig();
+    audio.press();
+    await settled();
+    const context = audio.contexts[0];
+    if (!context) throw new Error("no context");
+    const starts = () =>
+      audio
+        .sources()
+        .slice(2)
+        .map(({ startedAt }) => startedAt);
+    const lead = leadOf(context.sampleRate);
+    context.currentTime = 3;
+    output.play({ id: "signalTick", delayMs: 0 });
+    expect(lead).toBeGreaterThanOrEqual(LEAD_S);
+    expect(starts()).toEqual([3 + lead, 3 + lead]);
+    context.currentTime = 5;
+    output.play({ id: "signalTick", delayMs: 50 });
+    output.play({ id: "signalTick", delayMs: -400 });
+    expect(starts().slice(2)).toEqual([
+      5 + lead + 0.05,
+      5 + lead + 0.05,
+      5 + lead,
+      5 + lead,
+    ]);
+  });
+
+  it("the lead is 45 ms rounded up to whole render quanta of the context", () => {
+    expect(LEAD_S).toBe(0.045);
+    expect(leadOf(48_000)).toBeCloseTo((17 * 128) / 48_000, 12);
+    expect(leadOf(44_100)).toBeCloseTo((16 * 128) / 44_100, 12);
+    expect(leadOf(96_000)).toBeCloseTo((34 * 128) / 96_000, 12);
+  });
+
+  it("schedules every mute, hold, duck and bed change one lead ahead or later", async () => {
+    const { output } = rig();
+    audio.press();
+    await settled();
+    const context = audio.contexts[0];
+    if (!context) throw new Error("no context");
+    const params = context.nodes.flatMap(({ gain, frequency }) => [
+      gain,
+      frequency,
+    ]);
+    const had = params.map(({ times }) => times.length);
+    const made = () =>
+      params.flatMap(({ times }, index) => times.slice(had[index]));
+    context.currentTime = 7;
+    const calls = [
+      () => output.setMuted(true),
+      () => output.setWorldHeld(true),
+      () => output.duck(600),
+      () => output.setBeds({ road: 1, brake: 0.5 }),
+    ];
+    const counts = calls.map((call) => {
+      const before = made().length;
+      call();
+      return made().length - before;
+    });
+    expect(counts).toEqual([3, 3, 3, 4]);
+    const lead = leadOf(context.sampleRate);
+    expect(Math.min(...made())).toBe(7 + lead);
+    expect(Math.max(...made())).toBeCloseTo(7 + lead + 0.6, 12);
   });
 
   it("keeps at most eight cues sounding and stops the oldest first", async () => {

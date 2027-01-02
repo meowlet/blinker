@@ -8,6 +8,18 @@ const FLOOR = 0.001;
 const TAIL_S = 0.01;
 const BED_GLIDE_S = 0.08;
 
+export const LEAD_S = 0.045;
+const QUANTUM_FRAMES = 128;
+
+export function leadOf(sampleRate: number): number {
+  const quantum = QUANTUM_FRAMES / sampleRate;
+  return Math.ceil(LEAD_S / quantum) * quantum;
+}
+
+export function soon(context: BaseAudioContext): number {
+  return context.currentTime + leadOf(context.sampleRate);
+}
+
 const noises = new WeakMap<BaseAudioContext, AudioBuffer>();
 
 function noiseOf(context: BaseAudioContext): AudioBuffer {
@@ -117,7 +129,7 @@ export function startBed(
   return {
     set(share) {
       const amount = Math.min(1, Math.max(0, share));
-      const now = context.currentTime;
+      const now = soon(context);
       level.gain.setTargetAtTime(amount * bed.gain, now, BED_GLIDE_S);
       filter.frequency.setTargetAtTime(
         bed.lowHz + (bed.highHz - bed.lowHz) * amount,
