@@ -2,13 +2,21 @@ import { vi } from "vitest";
 
 type Listener = () => void;
 
+export type FakeEvent = {
+  kind: "set" | "linear" | "exponential" | "target" | "cancel";
+  at: number;
+  value?: number;
+  constant?: number;
+};
+
 export type FakeParam = {
   value: number;
   times: number[];
+  events: FakeEvent[];
   setValueAtTime(value: number, at: number): void;
   linearRampToValueAtTime(value: number, at: number): void;
   exponentialRampToValueAtTime(value: number, at: number): void;
-  setTargetAtTime(value: number, at: number): void;
+  setTargetAtTime(value: number, at: number, constant: number): void;
   cancelScheduledValues(at: number): void;
 };
 
@@ -93,25 +101,26 @@ export function fakeAudio(): FakeAudio {
   }
 
   function param(value = 0): FakeParam {
-    function set(next: number, at: number): void {
+    function note(event: FakeEvent): void {
       guard();
-      made.value = next;
-      made.times.push(at);
+      if (event.value !== undefined) made.value = event.value;
+      made.times.push(event.at);
+      made.events.push(event);
     }
     const made: FakeParam = {
       value,
       times: [],
-      setValueAtTime: set,
-      linearRampToValueAtTime: set,
+      events: [],
+      setValueAtTime: (next, at) => note({ kind: "set", at, value: next }),
+      linearRampToValueAtTime: (next, at) =>
+        note({ kind: "linear", at, value: next }),
       exponentialRampToValueAtTime: (next, at) => {
         if (!(next > 0)) throw new RangeError("the target must be positive");
-        set(next, at);
+        note({ kind: "exponential", at, value: next });
       },
-      setTargetAtTime: set,
-      cancelScheduledValues: (at) => {
-        guard();
-        made.times.push(at);
-      },
+      setTargetAtTime: (next, at, constant) =>
+        note({ kind: "target", at, value: next, constant }),
+      cancelScheduledValues: (at) => note({ kind: "cancel", at }),
     };
     return made;
   }

@@ -9,6 +9,7 @@ export const MAX_VOICES = 8;
 const DUCKED = 0.3;
 const HOLD_S = 0.05;
 const MUTE_S = 0.01;
+const GLIDE_CONSTANTS = 4;
 const DUCK_IN_S = 0.02;
 const DUCK_OUT_S = 0.1;
 const METER_SAMPLES = 16_384;
@@ -66,8 +67,7 @@ function quietly(work: () => void): void {
 function glide(graph: Graph, node: GainNode, to: number, over: number): void {
   const now = soon(graph.context);
   node.gain.cancelScheduledValues(now);
-  node.gain.setValueAtTime(node.gain.value, now);
-  node.gain.linearRampToValueAtTime(to, now + over);
+  node.gain.setTargetAtTime(to, now, over / GLIDE_CONSTANTS);
 }
 
 export function createWebAudioOutput(

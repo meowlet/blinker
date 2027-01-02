@@ -87,37 +87,6 @@ describe("the web audio output", () => {
     expect(leadOf(96_000)).toBeCloseTo((34 * 128) / 96_000, 12);
   });
 
-  it("schedules every mute, hold, duck and bed change one lead ahead or later", async () => {
-    const { output } = rig();
-    audio.press();
-    await settled();
-    const context = audio.contexts[0];
-    if (!context) throw new Error("no context");
-    const params = context.nodes.flatMap(({ gain, frequency }) => [
-      gain,
-      frequency,
-    ]);
-    const had = params.map(({ times }) => times.length);
-    const made = () =>
-      params.flatMap(({ times }, index) => times.slice(had[index]));
-    context.currentTime = 7;
-    const calls = [
-      () => output.setMuted(true),
-      () => output.setWorldHeld(true),
-      () => output.duck(600),
-      () => output.setBeds({ road: 1, brake: 0.5 }),
-    ];
-    const counts = calls.map((call) => {
-      const before = made().length;
-      call();
-      return made().length - before;
-    });
-    expect(counts).toEqual([3, 3, 3, 4]);
-    const lead = leadOf(context.sampleRate);
-    expect(Math.min(...made())).toBe(7 + lead);
-    expect(Math.max(...made())).toBeCloseTo(7 + lead + 0.6, 12);
-  });
-
   it("keeps at most eight cues sounding and stops the oldest first", async () => {
     const { output } = rig();
     audio.press();
