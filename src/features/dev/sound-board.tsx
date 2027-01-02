@@ -58,6 +58,7 @@ export function SoundBoard() {
   const [muted, setMuted] = useState(false);
   const [held, setHeld] = useState(false);
   const [signal, setSignal] = useState(false);
+  const [heard, setHeard] = useState(0);
   const [started, setStarted] = useState(0);
   const [finished, setFinished] = useState(0);
   const [beds, setBeds] = useState<BedLevels>({ road: 0, brake: 0 });
@@ -69,7 +70,9 @@ export function SoundBoard() {
     const pending = timers.current;
     output.current = made;
     let frame = requestAnimationFrame(function poll() {
-      if (made.level() > SIGNAL_FLOOR) setSignal(true);
+      const level = made.level();
+      if (level > SIGNAL_FLOOR) setSignal(true);
+      setHeard((peak) => Math.max(peak, level));
       frame = requestAnimationFrame(poll);
     });
     return () => {
@@ -106,6 +109,7 @@ export function SoundBoard() {
 
   function listen(id: CueId): void {
     setSignal(false);
+    setHeard(0);
     setStarted((count) => count + 1);
     output.current?.play({ id, delayMs: 0 });
     after(recipeMs(RECIPES[id]) + SETTLE_MS, () =>
@@ -146,6 +150,10 @@ export function SoundBoard() {
         </strong>
         {" · Tín hiệu sau bus master: "}
         <output data-testid="signal">{signal ? "có" : "không"}</output>
+        {" · đỉnh từ lần bấm nghe gần nhất: "}
+        <output data-testid="heard" data-peak={heard.toFixed(4)}>
+          {heard.toFixed(3)}
+        </output>
         {" · "}
         <span data-testid="plays" data-finished={finished}>
           đã bấm nghe {started}, đã xong {finished}
