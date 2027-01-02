@@ -49,6 +49,11 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
       - run: bunx playwright install --with-deps chromium firefox webkit
+      - name: Start a sound server with a null sink, which Firefox needs to run an AudioContext
+        run: |
+          sudo apt-get install -y pulseaudio
+          pulseaudio --start --exit-idle-time=-1
+          pactl info
       - run: bun run test:e2e
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
