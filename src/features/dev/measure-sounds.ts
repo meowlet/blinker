@@ -2,7 +2,7 @@ import { CUE_IDS, type CueId } from "@/game/audio/cues";
 import { limiterInto } from "@/game/audio/limiter";
 import { BEDS, RECIPES, recipeMs } from "@/game/audio/sound-recipes";
 import { playRecipe, startBed } from "@/game/audio/voice";
-import { MASTER_GAIN } from "@/game/audio/web-audio-output";
+import { CUE_GAIN, MASTER_GAIN } from "@/game/audio/web-audio-output";
 
 export type Measured = { peak: number; rms: number; ms: number };
 export type BedName = keyof typeof BEDS;
@@ -60,8 +60,10 @@ async function measureLimited(name: LimitedName): Promise<Measured> {
   const master = context.createGain();
   master.gain.value = MASTER_GAIN;
   master.connect(limiterInto(context, context.destination));
-  for (let n = 0; n < LIMITED[name]; n++)
-    playRecipe(context, master, recipe, 0);
+  const sfx = context.createGain();
+  sfx.gain.value = CUE_GAIN;
+  sfx.connect(master);
+  for (let n = 0; n < LIMITED[name]; n++) playRecipe(context, sfx, recipe, 0);
   return measure((await context.startRendering()).getChannelData(0));
 }
 

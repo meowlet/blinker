@@ -131,7 +131,8 @@ describe("the sound recipes", () => {
   });
 
   it("the beds stay under their own ceilings", () => {
-    expect(BEDS.road.gain).toBeLessThanOrEqual(0.05);
+    expect(BEDS.road.gain).toBeGreaterThanOrEqual(0.15);
+    expect(BEDS.road.gain).toBeLessThanOrEqual(0.2);
     expect(BEDS.brake.gain).toBeLessThanOrEqual(0.06);
     expect(BEDS.road.highHz).toBeGreaterThan(BEDS.road.lowHz);
   });

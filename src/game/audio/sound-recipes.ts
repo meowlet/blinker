@@ -111,7 +111,7 @@ export const RECIPES: Record<CueId, Recipe> = {
 };
 
 export const BEDS: Record<"road" | "brake", Bed> = {
-  road: { filter: "lowpass", lowHz: 180, highHz: 900, q: 0.7, gain: 0.05 },
+  road: { filter: "lowpass", lowHz: 180, highHz: 900, q: 0.7, gain: 0.2 },
   brake: { filter: "bandpass", lowHz: 700, highHz: 700, q: 2, gain: 0.06 },
 };
 

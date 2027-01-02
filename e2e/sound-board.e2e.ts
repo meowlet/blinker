@@ -5,6 +5,8 @@ const PEAK_FLOOR = 0.02;
 const PEAK_CEILING = 0.5;
 const LONGEST_MS = 1300;
 const MASTER_GAIN = 0.8;
+const CUE_GAIN = 2.5;
+const BED_CEILING = 0.2;
 const UNITY_SHARE = 0.1;
 const BUSY_MS = 50;
 const FULL_WITHIN_DB = 3;
@@ -60,7 +62,7 @@ test("every cue renders a signal under the ceiling", async ({ page }) => {
   const road = page.locator('tr[data-bed="road"]');
   await expect(road).toHaveAttribute("data-peak", /\d/);
   expect(await numberOf(road, "data-peak")).toBeGreaterThan(0.001);
-  expect(await numberOf(road, "data-peak")).toBeLessThanOrEqual(0.05);
+  expect(await numberOf(road, "data-peak")).toBeLessThanOrEqual(BED_CEILING);
   expect(errors).toEqual([]);
 });
 
@@ -70,7 +72,7 @@ test("twenty large fines at once stay under full scale after the limiter", async
   await open(page);
   const peak = (selector: string) =>
     numberOf(page.locator(selector), "data-peak");
-  const dry = (await peak('tr[data-cue="fineLarge"]')) * MASTER_GAIN;
+  const dry = (await peak('tr[data-cue="fineLarge"]')) * MASTER_GAIN * CUE_GAIN;
   const one = await peak('tr[data-limited="one"]');
   const stack = await peak('tr[data-limited="stack"]');
 
@@ -133,7 +135,8 @@ test("an indicator tick played after 50 ms of busy main thread arrives at full l
   await expect(page.getByTestId("sound-status")).toHaveText("Tiếng bật");
   const dry =
     (await numberOf(page.locator('tr[data-cue="signalTick"]'), "data-peak")) *
-    MASTER_GAIN;
+    MASTER_GAIN *
+    CUE_GAIN;
   await page.evaluate((busy) => {
     document.addEventListener(
       "click",

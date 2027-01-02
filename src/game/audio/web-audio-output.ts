@@ -12,6 +12,8 @@ import {
 } from "./voice";
 
 export const MASTER_GAIN = 0.8;
+export const CUE_GAIN = 2.5;
+export const UI_GAIN = 1.75;
 export const MAX_VOICES = 8;
 const DUCKED = 0.3;
 const HOLD_S = 0.05;
@@ -51,8 +53,8 @@ function build(context: AudioContext, muted: boolean, held: boolean): Graph {
   const bedDuck = gainOf(context, world);
   return {
     context,
-    sfx: gainOf(context, world),
-    ui: gainOf(context, master),
+    sfx: gainOf(context, world, CUE_GAIN),
+    ui: gainOf(context, master, UI_GAIN),
     world,
     bedDuck,
     master,
