@@ -18,9 +18,7 @@ function junctionsAt(level: Level, body: Body | undefined): readonly number[] {
 function list(near: ByJunction, junction: number, n: number): void {
   if (junction < 0) return;
   const at = (near[junction] ??= []);
-  if (at.includes(n)) return;
-  const after = at.findIndex((other) => other > n);
-  at.splice(after < 0 ? at.length : after, 0, n);
+  if (!at.includes(n)) at.push(n);
 }
 
 function unlist(near: ByJunction, junction: number, n: number): void {
