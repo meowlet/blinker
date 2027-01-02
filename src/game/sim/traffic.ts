@@ -41,6 +41,8 @@ function fullBrakeTravel(speed: number, brake: number): number {
 
 type Near = number[][];
 
+export type Lookup = (...looked: Parameters<typeof gapAhead>) => void;
+
 function junctionsBy(level: Level, body: Body | undefined): [number, number] {
   if (!body) return [-1, -1];
   const { place } = body;
@@ -98,6 +100,7 @@ function moved(
   self: number,
   tick: number,
   near: Near,
+  seen: Lookup | undefined,
 ): Npc | null {
   const spawn = level.traffic[was.spawn];
   if (!spawn) return null;
@@ -130,6 +133,7 @@ function moved(
       const walkers = walkersAhead(level, place, tick);
       if (walkers !== null) gate = Math.min(gate, gone + walkers);
       const among = nearTo(level, place, near);
+      seen?.(level, npc, place, others, self, among);
       return gapAhead(level, npc, place, others, self, among);
     },
     closed(ahead, toLine) {
@@ -189,6 +193,7 @@ export function moveTraffic(
   state: Pick<RunState, "npcs" | "waiting">,
   car: Body,
   tick: number,
+  seen?: Lookup,
 ): Pick<RunState, "npcs" | "waiting"> {
   const { npcs, waiting } = state;
   const due = level.traffic.some((spawn) => spawn.tick === tick);
@@ -202,7 +207,7 @@ export function moveTraffic(
   others.forEach((body, n) => placed(level, near, n, undefined, body));
   const next: Npc[] = [];
   npcs.forEach((npc, n) => {
-    const after = moved(level, npc, others, n + 1, tick, near);
+    const after = moved(level, npc, others, n + 1, tick, near, seen);
     if (after) next.push(after);
     if (after === npc) return;
     const body = after ? routed(after) : undefined;
