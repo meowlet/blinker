@@ -321,7 +321,8 @@ Lượt ẩu dừng ở −27,8 LUFS, chưa tới đích −24 ±2: muốn tới
 | Rủi ro | Xử lý |
 |---|---|
 | Tiếng tổng hợp nghe rẻ hoặc khó chịu; agent không nghe được | Hai cổng nghe duyệt (Task 3, Task 5); đổi nguồn chỉ đụng ba file |
-| Firefox hoặc WebKit không màn hình không đưa context sang `running` | Chrome và Firefox tới `running` sau một phím chữ (đã kiểm); WebKit chỉ chạy trên CI, chưa kiểm |
+| Firefox hoặc WebKit không màn hình không đưa context sang `running` | Chrome và Firefox tới `running` sau một phím chữ (đã kiểm); WebKit chạy được trên CI (lượt 53243352997) |
+| Máy không có thiết bị hay máy chủ âm thanh (runner của CI, máy chủ không loa) | Đo 2027-01-02 trong container Debian không có PulseAudio/PipeWire và trên máy này với `media.cubeb.force_null_context`: ở Firefox `resume()` không bao giờ xong, `state` đứng ở `suspended`, `currentTime` đứng 0, không có `statechange`; Chrome và WebKit vẫn chạy bằng đầu ra giả. Game chơi bình thường, nút vẫn ghi "Tiếng: bấm phím bất kỳ để bật" (không nói là đã bật), không lỗi; mỗi lần bấm phím (không tính phím giữ lặp) gọi `resume()` lại một lần, nên cắm loa rồi bấm là có tiếng. Không có pref nào của Firefox cho context chạy không cần backend (đã thử `media.cubeb.force_null_context`, `force_mock_context`, `media.cubeb.backend`, `dom.audiocontext.testing`). CI vì thế khởi động PulseAudio với sink rỗng trước e2e (`.github/workflows/ci.yml`): trong cùng container, 4 test tiếng của Firefox trượt khi không có nó và qua khi có |
 | Tiếng phạt lặp mỗi 2 giây gây bực | Đúng ý (đang phạm luật liên tục); nếu chơi thử thấy quá, giảm mức từ lần lặp thứ ba, không bỏ |
 | Tiếng "trợ lái" làm người chơi nghe thay vì nhìn | D7 im lặng; D8 chỉ báo điều đã hiện trên HUD |
 | `page.clock.install()` trong e2e ảnh hưởng đồng hồ của `AudioContext` | Chưa xác minh; các test tiếng không cài đồng hồ giả |
