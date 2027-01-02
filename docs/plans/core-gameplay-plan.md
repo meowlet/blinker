@@ -890,3 +890,11 @@ CI chưa từng chạy trên nhánh này (workflow chỉ chạy khi push lên `m
 - Còn hở: dòng "xếp lại xe vừa di chuyển trong cùng bước" chưa có test ghim (bỏ dòng đó thì vết không đổi trên 193 lượt; chỉ phép kiểm chéo bắt được, và nó không nằm trong repo).
 - Người điều phối tự chạy lại ở `1b2d5d5`: typecheck, lint, prettier sạch; 205 file, 1971 test qua, 5 trượt có chủ đích, 106 s; `replays:build` không lệch; e2e 44 qua.
 - Bước kế nếu muốn nhanh nữa (cần plan, đụng 4 file): `shut` chiếm 18–22% lượt chạy; ước lượng chưa đo thêm 8–10% thời gian bộ test.
+
+### Ghim và soát bản tăng tốc (2027-01-02)
+
+- `734589f`: `moveTraffic` nhận tham số tuỳ chọn thứ năm để người gọi xem từng lần tra xe phía trước (`step` không truyền; vết 193 lượt vẫn trùng `base.txt`, giá mỗi bước không đổi). `06cd745`: 15 test ở `sim/traffic-lookup*.spec.ts` so từng lần tra với quét toàn bộ — cả lượt lái đúng luật (7.811 bước, 340.269 lần tra), 30 s thị trấn có xe con, 10 ca dựng tay, 3 ca dự phòng.
+- Đột biến: bỏ xếp lại sau khi di chuyển, chỉ xếp theo nút giao phía trước, không xếp xe trong nút giao, bỏ các điều kiện dự phòng, không xếp xe người chơi, danh sách rỗng khi đổi làn — đều đỏ. Thứ tự danh sách không ghim vì không ảnh hưởng kết quả.
+- Soát: không tìm thấy trạng thái nào danh sách bỏ sót xe phía trước (vòng xuyến 32.452 lần tra, 0 lệch). Rác mỗi bước giảm từ khoảng 275 kB xuống 147 kB.
+- Còn lại: `traffic.ts` 249 dòng, sát giới hạn; phần chèn có sắp xếp trong `listed` là việc thừa.
+- Người điều phối tự chạy lại ở `06cd745`: typecheck, lint, prettier sạch; 208 file, 1986 test qua, 5 trượt có chủ đích, 108 s; `replays:build` không lệch; e2e 44 qua.
