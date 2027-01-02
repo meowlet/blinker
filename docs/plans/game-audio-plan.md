@@ -371,3 +371,9 @@ Một agent khác soát chỉ đọc (skill `audio-design`, `web-security-review
 - Không đổi: mức của mọi công thức, tiếng đường, âm lượng tổng (chờ chủ dự án nghe).
 - Đã kiểm lại (2027-01-02), không phải lỗi của lớp phát: số "tiếng xi nhan −28,7 dBFS so với −21,9 ở Firefox sau khoảng im" là của đồ thị đo riêng (bộ nén không có nền nào được `set()`), ở đó bộ nén của Firefox khởi động lạnh vì nó không xử lý khối im; độ dài khoảng im không liên quan, và qua khoảng 0,2 giây tín hiệu là hết hẳn, không lặp lại. `createWebAudioOutput` không bị, cả với context thật: hai nền được `set()` lúc dựng giữ bộ nén chạy (xem đoạn "Mức" ở mục Kiến trúc). Không đổi mã.
 - Người điều phối tự chạy lại ở `1f8d805`: typecheck, lint, prettier sạch; 202 file, 1958 test qua, 5 trượt có chủ đích; `replays:build` không lệch; e2e 42 qua.
+
+### Kiểm "tiếng nhỏ sau khoảng im trên Firefox" (2027-01-02)
+
+- Không có thật trong đầu ra của game (`2f48182`, chỉ sửa plan): hiện tượng đến từ đồ thị thử, không đi qua `createWebAudioOutput`. Bộ nén khởi động "nguội" ở cả hai trình duyệt (khoảng 0,2 s đầu bị giảm); Firefox bỏ qua bộ nén khi đầu vào im hẳn nên phần khởi động rơi vào tiếng đầu tiên. Đầu ra thật đặt lịch cho hai tiếng nền ngay khi dựng, nên bộ nén chạy từ đầu: tiếng xi nhan đầu tiên sau 0,5 / 2 / 10 s im đều −21,92 dBFS trên Firefox.
+- Lỗi thật mới thấy, chưa sửa: trên Firefox, tiếng ngắn phát với `delayMs: 0` bị mất gần hết khi luồng chính bận trước lúc `play()` (bận 10 ms: cả năm lần −57,55 dBFS thay vì −21,92; không bận: một trên năm lần). Với `delayMs: 30` thì đủ cả cho tới 20 ms bận. Chrome không bị. Nguyên nhân khả dĩ (chưa xác nhận trong mã Firefox): `currentTime` ở luồng chính chậm hơn luồng âm thanh, nên tiếng đặt lịch "ngay bây giờ" có phần đầu nằm trong quá khứ; tiếng xi nhan dài 12 ms, đỉnh trong 2,4 ms đầu.
+- Người điều phối chạy lại ở `2f48182`: chỉ có plan đổi so với `c3fc8bf` (đã xanh).
