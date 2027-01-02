@@ -907,3 +907,10 @@ CI chưa từng chạy trên nhánh này (workflow chỉ chạy khi push lên `m
 ### Chủ dự án duyệt (2027-01-02)
 
 "Duyệt hết" trước bảng các việc chờ quyết. Phần thuộc plan này, theo cách hiểu của người điều phối: mở PR nháp để có một lượt CI thật; thời gian CI thì tách workflow thành hai job song song sau khi có số đo thật (không bỏ test nào); lỗ cảnh báo 10–16 m ở lối ra làn trong của vòng xuyến được sửa. Plan "đi làn phải" và âm thanh: xem quyết định ghi ở hai plan đó.
+
+### Lượt CI thật đầu tiên (2027-01-02, PR nháp số 1, lượt 53243352997)
+
+- Tổng 12 phút 52 giây (thời hạn job 40 phút). Bộ test 5 phút 5 giây; bước kiểu dữ liệu Supabase 1 phút, qua; cài trình duyệt 35 giây; e2e 5 phút 41 giây.
+- Qua: cài đặt, typecheck, lint, prettier, bộ test, màn / lượt chạy mẫu / asset / kiểu dữ liệu không lệch. WebKit chạy được.
+- e2e: 61 qua, 1 chập chờn (WebKit, `delivery.e2e.ts:85`, qua khi thử lại), 4 trượt — cả bốn là test âm thanh trên Firefox (`sound-board.e2e.ts:83`, `:112`, `:125`, `sound-gate.e2e.ts:8`): sau khi bấm phím trạng thái vẫn là "bấm phím bất kỳ để bật", tức `AudioContext` của Firefox không chạy trên máy không có thiết bị âm thanh. Chromium và WebKit qua. Đã giao agent âm thanh tìm nguyên nhân và sửa.
+- Với 13 phút một lượt, chưa cần tách workflow thành hai job.
