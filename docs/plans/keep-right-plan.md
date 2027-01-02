@@ -244,14 +244,15 @@ export type Habits = { /* như cũ */ keepsLeftUntilM?: number };
 // testing-route.ts
 export function lanesFor(level: Level, segmentId: number, pos: number, habits: Pick<Habits, "keepsLeftUntilM">): number[];
 // testing-lanes-town.ts
-export type LaneRun = { flight: Flight; changes: number; leftShare: Record<Leg, number>; leftWhileRightFree: number[] };
+export type LeftSpell = { leg: Leg; ticks: number };
+export type LaneRun = { flight: Flight; changes: number; leftShare: Record<Leg, number>; leftWhileRightFree: LeftSpell[] };
 export function laneRun(level: Level, habits: Habits): LaneRun;
 ```
 - `keepsLeftUntilM`: trên đoạn nhiều làn của tuyến, ở làn 0 cho tới khi còn chừng ấy mét trước vạch liền dẫn tới làn lối rẽ cần; không đặt thì như `lanesToTake`. `testing-pilot.ts` chỉ đổi lời gọi `lanesToTake` thành `lanesFor` (không thêm logic).
-- `leftWhileRightFree`: độ dài (bước) từng đoạn xe ở làn không phải ngoài cùng bên phải trong khi làn phải không có xe từ 25 m sau tới 240 bước chạy phía trước, không đổi làn, lối rẽ chưa cần làn đó.
+- `leftWhileRightFree`: chặng và độ dài (bước) từng đoạn xe ở làn không phải ngoài cùng bên phải trong khi làn phải không có xe từ 25 m sau tới 240 bước chạy phía trước (ít nhất 40 m), không đổi làn, lối rẽ ở cuối đoạn đường chưa cần làn đó (còn hơn 100 m tới vạch liền).
 
-- [ ] `test-town-lanes.spec.ts`, 21 ca lệch, số hôm nay làm sàn: `"is driven by the pilot that sits left no more than 1 s slower than by the model pilot"` (hôm nay hai người là một: chênh 0); `"changes lane 5 times on a lawful run"`; `"sits left with the right lane free for 5 s or more on the highway in some runs"` (đo 0,57 lần mỗi lượt; khẳng định `> 0`, để Task 3 lật lại).
-- [ ] Đích dạng `it.fails`: `"target not reached yet: sitting left gains nothing over the model pilot that passes"` (`mean(left) ≥ mean(PASSING) − seconds(1)`).
+- [ ] `test-town-lanes.spec.ts`, 21 ca lệch, số hôm nay làm sàn: `"is driven by the pilot that sits left no more than 1 s slower than by the model pilot"` (hôm nay hai người là một: chênh 0); `"changes lane 5 times on a lawful run"`; `"sits left with the right lane free for 5 s or more on the highway in 12 or more of the 21 runs"` (đo 12 trên 21 lượt, tức 0,57 lần mỗi lượt; khẳng định `≥ 12` vì với `> 0` đột biến 25 m → 250 m vẫn xanh, còn 2 lượt; để Task 3 lật lại).
+- [ ] Test thường, không phải `it.fails`: `"gains nothing by sitting left over the model pilot that passes, on average over the 21 runs"` (`mean(left) ≥ mean(PASSING) − seconds(1)`). Trên thị trấn hôm nay nó đúng sẵn (ba người lái về cùng lúc, 131,3 s), nên không để dạng `it.fails` được; nó chỉ có nghĩa từ Task 3.
 - [ ] Test đối chứng: đường trống (`traffic: []`) thì ba người lái về cùng lúc trong 1 s.
 - [ ] `bun run typecheck`, `lint`, `test`. Commit `test(levels): measure what sitting in the left lane gains in the test town`.
 
