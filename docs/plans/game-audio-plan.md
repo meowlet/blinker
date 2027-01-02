@@ -399,3 +399,11 @@ Một agent khác soát chỉ đọc 12 commit sửa (skill `audio-design`). Kh�
 - Ổn: mọi thời điểm đặt lịch đều từ `currentTime + lead`; khoảng cách 150 ms giữ đúng; mức Chrome của bảy công thức không đổi so với trước khoảng trễ; đường hỏng im và vô hại trên trình duyệt thật; số tiếng trên ba lượt chạy mẫu không đổi.
 - Ý kiến người soát về lựa chọn để ngỏ: dựng sẵn tiếng thành `AudioBuffer` (Firefox đủ mức 24/24 ở 0–100 ms bận, Chrome không trễ, khoảng 60–80 dòng, dựng 22 tiếng mất 8–38 ms), chỉ giữ khoảng trễ cho thay đổi âm lượng. Chủ dự án quyết.
 - Kịch bản và số liệu: `/tmp/claude-1000/s/210277610991/scratchpad/audio-rev2/`.
+
+### Sửa sau bản soát thứ hai (2027-01-02)
+
+- `79e2a10`: thay đổi âm lượng dùng `setTargetAtTime` tại thời điểm đã cộng khoảng trễ (hằng số 2,5 ms cho tắt tiếng, 12,5 ms cho giữ thế giới). Tắt rồi bật lại sau 20 ms: bước nhảy 0,8 → 0,0066; giữ rồi nhả sau 70 ms: 0,331 → 0,0013 (Chrome và Firefox như nhau). Tới −60 dB chậm hơn: tắt tiếng 55,3 → 62,6 ms, giữ 95,3 → 131,7 ms.
+- `af72915`: tiếng bị dừng hoặc bị trần 8 tiếng thay thế thì tắt dần (hằng số 3 ms, dừng nguồn sau 20 ms); `destroy()` và đường hỏng cắt ngay. Bước mẫu lớn nhất sau khi dừng: `uiPause` 0,119 → 0,010, `fineMedium` 0,073–0,079 → 0,005.
+- `c9d05b6`: e2e "trang bận" phát ba tiếng sau 36 ms bận; đặt khoảng trễ 40 ms thì Firefox trượt 20/20. Trên CI test vẫn dùng 20 ms bận (vách mới chỉ đo trên máy này): chủ dự án quyết có bỏ điều kiện đó không.
+- `96dd5db`, `e63be1b`: test cho việc bỏ qua khi context không chạy và cho bus `ui*`; bỏ cờ `broken` thừa. `04eee69`: luật lint thêm `**/audio`, `react/**`, `react-dom/**`. `be9dfb9`: plan.
+- Người điều phối tự chạy lại ở `be9dfb9`: typecheck, lint, prettier sạch; 205 file, 1971 test qua, 5 trượt có chủ đích; `replays:build` không lệch; e2e 44 qua (lượt e2e đầu không in kết quả, chạy lại riêng thì qua).
