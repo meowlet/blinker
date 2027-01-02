@@ -881,3 +881,12 @@ CI chưa từng chạy trên nhánh này (workflow chỉ chạy khi push lên `m
 - Chưa kiểm được nếu không có một lượt CI thật: WebKit (21 test), bước `supabase db start` + `db:types`, bước cài trình duyệt Playwright, build khi không có `.env.local`, tổng thời gian job.
 - Để chủ dự án quyết: bộ test có thể mất 7–11 phút trên runner; các lựa chọn là tách workflow thành hai job song song, chia Vitest thành hai phần, hoặc đưa các họ test quét thị trấn sang job chạy đêm.
 - Người điều phối chạy lại ở `932a27d`: typecheck, lint, prettier sạch; e2e 42 qua (bộ test không đổi so với `13d48fe`).
+
+### Mô phỏng nhanh hơn, hành vi không đổi (2027-01-02)
+
+- `1b2d5d5` (`SIM_VERSION` giữ 25): xe khác tìm xe phía trước trong danh sách các xe ở nút giao phía trước thay vì quét mọi xe (`sim/traffic.ts`, `sim/npc-lanes.ts`). Danh sách giữ thứ tự chỉ số tăng dần nên phép tính và thứ tự xét không đổi.
+- Số đo của agent: mỗi bước 77,9 → 44,5 µs (thị trấn đứng yên), lượt lái đúng luật 59,9 → 39,0 µs; `bun run test` khoảng 145–153 s → 112 s, ở 4 CPU 325,5 → 251,1 s.
+- Bằng chứng không đổi hành vi: 193 lượt (3 lượt chạy mẫu, 8 kiểu người lái × 21 ca lệch, người chơi đứng yên × 21 ca, thị trấn có xe con), 1.772.178 bước, băm trạng thái sau mỗi bước trùng khớp hết; kiểm chéo tạm thời 82.696.283 lần tra, 0 lệch.
+- Còn hở: dòng "xếp lại xe vừa di chuyển trong cùng bước" chưa có test ghim (bỏ dòng đó thì vết không đổi trên 193 lượt; chỉ phép kiểm chéo bắt được, và nó không nằm trong repo).
+- Người điều phối tự chạy lại ở `1b2d5d5`: typecheck, lint, prettier sạch; 205 file, 1971 test qua, 5 trượt có chủ đích, 106 s; `replays:build` không lệch; e2e 44 qua.
+- Bước kế nếu muốn nhanh nữa (cần plan, đụng 4 file): `shut` chiếm 18–22% lượt chạy; ước lượng chưa đo thêm 8–10% thời gian bộ test.
