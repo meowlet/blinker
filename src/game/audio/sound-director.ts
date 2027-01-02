@@ -49,6 +49,7 @@ export function createSoundDirector(output: SoundOutput): SoundDirector {
   let muted = false;
   let destroyed = false;
   let turnKnown = false;
+  let restarting = false;
   let beds = SILENT;
 
   function queue(cues: readonly Cue[]): void {
@@ -91,7 +92,9 @@ export function createSoundDirector(output: SoundOutput): SoundDirector {
   return {
     tick(prev, next) {
       now = next.state.tick;
-      queue(tickCues(prev, next));
+      const cues = tickCues(prev, next);
+      queue(restarting ? cues.filter(({ id }) => id !== "laneBarred") : cues);
+      restarting = false;
     },
     hud(prev, next) {
       if (turnKnown && prev !== null) queue(turnCues(prev.turn, next.turn));
@@ -123,6 +126,7 @@ export function createSoundDirector(output: SoundOutput): SoundDirector {
       lastAt.clear();
       now = 0;
       turnKnown = false;
+      restarting = true;
       sendBeds(SILENT);
       play({ id: "uiRestart", delayMs: 0 });
     },

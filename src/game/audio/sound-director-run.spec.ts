@@ -2,7 +2,16 @@ import { describe, expect, it } from "vitest";
 
 import { MAX_SPEED } from "@/game/sim/tuning";
 
-import { at, base, fine, hud, result, rig, speedUp } from "./testing-director";
+import {
+  at,
+  base,
+  BUSY,
+  fine,
+  hud,
+  result,
+  rig,
+  speedUp,
+} from "./testing-director";
 
 describe("the sound director over a run", () => {
   it("restart stops everything and plays only the restart cue", () => {
@@ -22,6 +31,31 @@ describe("the sound director over a run", () => {
     speedUp(director, 0);
     director.frame(at(1, { speed: 0 }).state);
     expect(calls.at(-1)).toEqual(["play", "overLimit", 0]);
+  });
+
+  it("a lane key held through a restart does not warn of a barred lane on the first tick, a later press does", () => {
+    const { director, played } = rig();
+    const clear = at(0, { speed: 0 });
+    const keyed = at(1, { speed: 0 });
+    const pressed = {
+      state: { ...keyed.state, held: ["laneRight" as const] },
+      laneBusy: BUSY,
+    };
+    director.tick({ ...clear, laneBusy: BUSY }, pressed);
+    director.frame(pressed.state);
+    expect(played()).toEqual(["laneBarred"]);
+    director.restarted();
+    director.tick({ ...clear, laneBusy: BUSY }, pressed);
+    director.frame(pressed.state);
+    expect(played()).toEqual(["laneBarred", "uiRestart"]);
+    const released = { ...at(2, { speed: 0 }), laneBusy: BUSY };
+    director.tick(pressed, released);
+    director.tick(released, {
+      state: { ...at(3, { speed: 0 }).state, held: ["laneRight" as const] },
+      laneBusy: BUSY,
+    });
+    director.frame(released.state);
+    expect(played()).toEqual(["laneBarred", "uiRestart", "laneBarred"]);
   });
 
   it("the turn plate dings when it reaches the turn, never on the first plate of a run", () => {
