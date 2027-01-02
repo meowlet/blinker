@@ -153,6 +153,8 @@ Shown in the DOM as plain images (`<img>` from `public/assets/ui/`), so their me
 - Write coordinates as whole centimetres. Draw mirrored parts twice instead of using `transform`.
 - `bun run assets:build` checks all of this, optimises into `public/assets/` and regenerates
   `src/game/assets/asset-ids.ts`. Never edit those outputs by hand.
+- The build writes `width` and `height` equal to the viewBox size on the root of every built file: without them Firefox
+  draws the drawing into a fraction of its texture. A source file never carries them.
 
 ## Road signs (third-party)
 

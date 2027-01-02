@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import { format } from "prettier";
 
 import { checkManifest, checkSvg, parseManifest } from "./asset-checks";
+import { withDimensions } from "./asset-dimensions";
 import { renderAssetIds } from "./asset-ids";
 import { normaliseSvg } from "./asset-normalise";
 import { optimiseSvg } from "./asset-optimise";
@@ -64,7 +65,8 @@ for (const entry of manifest.entries) {
   const optimised = optimiseSvg(text);
   const after = checkSvg(entry.file, optimised, entry);
   errors.push(...after.map((problem) => `${problem} (after svgo)`));
-  outputs.push({ file: entry.file, text: optimised });
+  if (after.length > 0) continue;
+  outputs.push({ file: entry.file, text: withDimensions(optimised) });
 }
 if (errors.length > 0) fail(errors);
 
