@@ -898,3 +898,8 @@ CI chưa từng chạy trên nhánh này (workflow chỉ chạy khi push lên `m
 - Soát: không tìm thấy trạng thái nào danh sách bỏ sót xe phía trước (vòng xuyến 32.452 lần tra, 0 lệch). Rác mỗi bước giảm từ khoảng 275 kB xuống 147 kB.
 - Còn lại: `traffic.ts` 249 dòng, sát giới hạn; phần chèn có sắp xếp trong `listed` là việc thừa.
 - Người điều phối tự chạy lại ở `06cd745`: typecheck, lint, prettier sạch; 208 file, 1986 test qua, 5 trượt có chủ đích, 108 s; `replays:build` không lệch; e2e 44 qua.
+
+### Dọn phần danh sách tra xe phía trước (2027-01-02)
+
+- `c98643a`: danh sách xe theo nút giao chuyển sang `sim/traffic-near.ts` (69 dòng); `traffic.ts` 249 → 202 dòng. `f4fe128`: thêm vào cuối danh sách thay vì chèn có sắp xếp (thứ tự chỉ chọn tốc độ của xe thắng khi cách đều, giá trị mà `gapAhead` bỏ đi; vết 193 lượt trùng khớp kể cả khi đảo ngược danh sách). `9a85466`: 12 test trực tiếp ở `sim/traffic-near.spec.ts`.
+- Người điều phối tự chạy lại ở `9a85466`: typecheck, lint, prettier sạch; 209 file, 1998 test qua, 5 trượt có chủ đích, 105 s; `replays:build` không lệch; e2e 44 qua. `SIM_VERSION` 25.
