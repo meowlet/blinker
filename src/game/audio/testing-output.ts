@@ -21,3 +21,9 @@ export function levelOf(context: FakeContext, source: FakeNode): FakeNode {
   if (!next) throw new Error("the source goes nowhere");
   return next.kind === "gain" ? next : levelOf(context, next);
 }
+
+export function reach(context: FakeContext, from: FakeNode): number {
+  const next = context.nodes.find((node) => node === from.into[0]);
+  const own = from.kind === "gain" ? from.gain.value : 1;
+  return next ? own * reach(context, next) : own;
+}
