@@ -6,8 +6,9 @@ const PEAK_CEILING = 0.5;
 const LONGEST_MS = 1300;
 const MASTER_GAIN = 0.8;
 const UNITY_SHARE = 0.1;
-const BUSY_MS = 20;
+const BUSY_MS = process.env.CI ? 20 : 36;
 const FULL_WITHIN_DB = 3;
+const PRESSES = [1, 2, 3];
 
 function collectErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -144,8 +145,16 @@ test("an indicator tick played after a busy main thread arrives at full level", 
     );
   }, BUSY_MS);
 
-  await listen.click();
-  await expect(plays).toHaveAttribute("data-finished", "1");
-  const lost = 20 * Math.log10((await numberOf(heard, "data-peak")) / dry);
-  expect(Math.abs(lost)).toBeLessThan(FULL_WITHIN_DB);
+  const lostAfter = async (press: number): Promise<number> => {
+    await listen.click();
+    await expect(plays).toHaveAttribute("data-finished", String(press));
+    return 20 * Math.log10((await numberOf(heard, "data-peak")) / dry);
+  };
+  const lost = await PRESSES.reduce<Promise<number[]>>(
+    async (before, press) => [...(await before), await lostAfter(press)],
+    Promise.resolve([]),
+  );
+  expect(lost.map((db) => Math.abs(db) < FULL_WITHIN_DB)).toEqual(
+    PRESSES.map(() => true),
+  );
 });
