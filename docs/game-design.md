@@ -94,6 +94,8 @@ Số đang dùng trong bản thử, đều là số tạm:
 | Vượt đèn đỏ | +30 giây |
 | Va chạm | Hủy lượt |
 
+Không phạt (2027-01-02, luật ở mục 9): nằm làn trái khi làn phải trống; đi lên trước xe khác bằng làn phải trên đường có từ hai làn cùng chiều.
+
 Chỉ phải nhường xe ở làn được phép đi cắt đường mình (2027-01-01, `SIM_VERSION` 18, chờ duyệt): xe ở làn chỉ được rẽ phải thì không tính, với người chơi lẫn xe khác. Trước đó mọi xe trên đường ưu tiên đều chặn lối, kể cả xe không thể cắt ngang.
 
 Dự kiến thêm: ngược chiều (hủy lượt).
@@ -156,6 +158,45 @@ Cần kiểm tra bằng văn bản luật trước khi code thành lỗi phạt:
 - Điều 6, Bảng 2 — ngoài khu đông dân cư, đường đôi / đường hai chiều: ô tô con, ô tô tới 28 chỗ (trừ xe buýt), xe tải tới 3,5 tấn **90 / 80 km/h**; ô tô trên 28 chỗ, xe tải trên 3,5 tấn 80 / 70; xe buýt, đầu kéo sơ mi rơ moóc, mô tô, ô tô chuyên dùng 70 / 60; ô tô kéo rơ moóc, xe bồn, xe trộn 60 / 50.
 - Điều 7: xe máy chuyên dùng, xe gắn máy 40 km/h.
 - Áp vào thị trấn thử (xe giao hàng là ô tô tải nhẹ): đại lộ và đường giao hàng có dải phân cách, trong khu dân cư → 60 km/h; quốc lộ hai chiều ngoài khu dân cư → 80 km/h (50 km/h trên 60 m cuối và trong khúc cua, theo biển); các đường hai chiều còn lại trong khu dân cư giữ 50 km/h hoặc thấp hơn theo biển.
+
+Đã kiểm tra (2027-01-02) — sử dụng làn đường:
+
+| Văn bản | Nguồn đã đọc |
+|---|---|
+| Luật Trật tự, an toàn giao thông đường bộ 36/2024/QH15, bản hợp nhất 55/VBHN-VPQH ngày 23/3/2026 | `https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/3/55-vbhn-vpqh.pdf` |
+| Nghị định 168/2024/NĐ-CP (xử phạt), bản ký, đăng trên cổng một tỉnh | `https://storage-vnportal.vnpt.vn/gov-tha/6443/FileQuanTriTinTuc/NĐ So 168_2024 XU PHAT VPHC GTĐB638714994106201900.pdf` |
+| Nghị định 238/2026/NĐ-CP ngày 26/6/2026 (sửa Nghị định 168, hiệu lực 15/8/2026), Công báo số 391 | `https://congbaocdn.chinhphu.vn/180507251028987904/2026/7/13/469913-1783914973_v1_1783915444_signed.pdf` |
+
+Luật, trích nguyên văn:
+
+- Điều 10 khoản 1: "Người tham gia giao thông đường bộ phải đi bên phải theo chiều đi của mình, đi đúng làn đường, phần đường quy định, chấp hành báo hiệu đường bộ và các quy tắc giao thông đường bộ khác."
+- Điều 13 khoản 1: "Phương tiện tham gia giao thông đường bộ di chuyển với tốc độ thấp hơn phải đi về bên phải theo chiều đi của mình."
+- Điều 13 khoản 2: "Trên đường có nhiều làn đường cho xe đi cùng chiều được phân biệt bằng vạch kẻ phân làn đường, người điều khiển phương tiện tham gia giao thông đường bộ phải cho xe đi trong một làn đường và chỉ được chuyển làn đường ở những nơi cho phép; mỗi lần chuyển làn đường chỉ được phép chuyển sang một làn đường liền kề; khi chuyển làn đường phải có tín hiệu báo trước; phải quan sát bảo đảm khoảng cách an toàn với xe phía trước, phía sau và hai bên mới được chuyển làn."
+- Điều 13 khoản 3: "Trên một chiều đường có vạch kẻ phân làn đường, xe thô sơ phải đi trên làn đường bên phải trong cùng, xe cơ giới, xe máy chuyên dùng đi trên làn đường bên trái."
+- Điều 14 khoản 1, đoạn 2: "Trên đường có từ hai làn đường dành cho xe cơ giới cùng chiều trở lên được phân biệt bằng vạch kẻ đường, xe đi phía sau di chuyển lên trước xe phía trước thì áp dụng quy tắc sử dụng làn đường quy định tại Điều 13 của Luật này."
+- Điều 15 khoản 2 (phần về làn): trước khi chuyển hướng phải "...chuyển dần sang làn gần nhất với hướng rẽ."
+
+Nghị định 168/2024, Điều 6 (ô tô). **Trích từ bản quét** có nhận dạng chữ, đã sửa dấu lỗi rõ ràng, không đổi từ nào; ngày 2027-01-02 chưa so được với một bản chữ sạch (hai trang thử mở đều không đọc được nội dung):
+
+| Điểm | Mức phạt (đồng) | Nội dung |
+|---|---|---|
+| khoản 2 điểm a | 600.000–800.000 | "Chuyển làn đường không đúng nơi cho phép hoặc không có tín hiệu báo trước hoặc chuyển làn đường không đúng quy định "mỗi lần chuyển làn đường chỉ được phép chuyển sang một làn đường liền kề"..." Nghị định 238/2026 Điều 19 khoản 2 thêm: "hoặc chuyển làn đường không bảo đảm khoảng cách an toàn với xe phía trước, xe phía sau, xe hai bên" |
+| khoản 3 điểm p | 800.000–1.000.000 | "Điều khiển xe chạy tốc độ thấp hơn các xe khác đi cùng chiều mà không đi về làn đường bên phải chiều đi của mình, trừ trường hợp các xe khác đi cùng chiều chạy quá tốc độ quy định." |
+| khoản 5 điểm b | 4.000.000–6.000.000, trừ 2 điểm | "Điều khiển xe không đi bên phải theo chiều đi của mình; đi không đúng phần đường hoặc làn đường quy định (làn cùng chiều hoặc làn ngược chiều)..." |
+
+Áp vào game:
+
+- **Không có điều nào buộc ô tô chạy đúng giới hạn phải về làn phải khi làn phải trống.** Nghĩa vụ về bên phải (Điều 13 khoản 1) và mức phạt của nó (khoản 3 điểm p) chỉ áp cho xe chậm hơn xe cùng chiều, và mức phạt không áp khi các xe kia chạy quá tốc độ. Game vì thế không phạt việc nằm làn trái (mục 5).
+- Đi lên trước xe khác bằng làn nào trên đường có từ hai làn cùng chiều cũng theo quy tắc sử dụng làn (Điều 14 khoản 1), không phải lỗi.
+- Rẽ phải thì vào làn phải trước: Điều 15 khoản 2 và mũi tên làn; đi sai là "không đúng làn đường quy định", game đã có lỗi đi sai làn (+3 giây).
+
+Chưa xác minh về sử dụng làn:
+
+- [ ] Có văn bản sửa Luật sau bản hợp nhất 55/VBHN-VPQH hay không (một lần tìm không thấy); có nghị định nào khác sửa Nghị định 168 ngoài 238/2026 hay không.
+- [ ] Chưa có bản hợp nhất chính thức của Nghị định 168 và 238; câu chữ sau sửa đổi là ghép từ hai văn bản.
+- [ ] Nghĩa chính thức của "làn đường quy định" ở khoản 5 điểm b: ở đây đọc là làn do biển, vạch, mũi tên hoặc làn dành riêng ấn định, không phải nghĩa vụ chung "đi làn phải"; chưa tìm được hướng dẫn của cơ quan nhà nước. Kết luận "chạy đúng giới hạn ở làn trái không phạm luật" là cách đọc này.
+- [ ] Ba đoạn trích Nghị định 168 ở trên chưa so với bản chữ sạch.
+- [ ] QCVN 41:2024/BGTVT và Thông tư 38/2024 (bản hợp nhất 74/2026/VBHN-TT-BXD): chưa đọc văn bản gốc về làn; chưa thấy quy định tốc độ theo làn.
 
 ## 11. Câu hỏi còn mở
 
