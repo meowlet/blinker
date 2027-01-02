@@ -42,7 +42,7 @@ async function measureCue(id: CueId): Promise<Measured> {
   const recipe = RECIPES[id];
   const length = Math.ceil((RATE * (recipeMs(recipe) + TAIL_MS)) / 1000);
   const context = new OfflineAudioContext(1, length, RATE);
-  playRecipe(context, context.destination, recipe, 0, 0);
+  playRecipe(context, context.destination, recipe, 0);
   return measure((await context.startRendering()).getChannelData(0));
 }
 
@@ -61,7 +61,7 @@ async function measureLimited(name: LimitedName): Promise<Measured> {
   master.gain.value = MASTER_GAIN;
   master.connect(limiterInto(context, context.destination));
   for (let n = 0; n < LIMITED[name]; n++)
-    playRecipe(context, master, recipe, 0, 0);
+    playRecipe(context, master, recipe, 0);
   return measure((await context.startRendering()).getChannelData(0));
 }
 

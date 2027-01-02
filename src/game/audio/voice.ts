@@ -1,4 +1,5 @@
-import type { Bed, Recipe, Tone } from "./sound-recipes";
+import { CUE_IDS, type CueId } from "./cues";
+import { recipeMs, type Bed, type Recipe, type Tone } from "./sound-recipes";
 
 const NOISE_SECONDS = 2;
 const NOISE_SEED = 0x2f6e2b1;
@@ -49,41 +50,35 @@ function noiseSource(context: BaseAudioContext): AudioBufferSourceNode {
 function sourceOf(
   context: BaseAudioContext,
   tone: Tone,
-  tune: number,
   start: number,
   end: number,
 ): AudioScheduledSourceNode {
   if (tone.wave === "noise") return noiseSource(context);
   const source = context.createOscillator();
   source.type = tone.wave;
-  source.frequency.setValueAtTime(tone.fromHz * tune, start);
+  source.frequency.setValueAtTime(tone.fromHz, start);
   if (tone.toHz !== tone.fromHz)
-    source.frequency.exponentialRampToValueAtTime(tone.toHz * tune, end);
+    source.frequency.exponentialRampToValueAtTime(tone.toHz, end);
   return source;
 }
-
-export type ToneVoice = {
-  source: AudioScheduledSourceNode;
-  release(at: number): void;
-};
 
 function playTone(
   context: BaseAudioContext,
   to: AudioNode,
   tone: Tone,
-  tune: number,
   at: number,
-): ToneVoice {
+): void {
   const start = at + tone.startMs / 1000;
   const length = tone.lengthMs / 1000;
-  const peaked = start + Math.min(MAX_ATTACK_S, length * ATTACK_SHARE);
   const end = start + length;
-  const source = sourceOf(context, tone, tune, start, end);
+  const source = sourceOf(context, tone, start, end);
   const level = context.createGain();
   level.gain.setValueAtTime(0, start);
-  level.gain.linearRampToValueAtTime(tone.peak, peaked);
+  level.gain.linearRampToValueAtTime(
+    tone.peak,
+    start + Math.min(MAX_ATTACK_S, length * ATTACK_SHARE),
+  );
   level.gain.exponentialRampToValueAtTime(FLOOR, end);
-  const nodes: AudioNode[] = [source, level];
   if (tone.filter) {
     const filter = context.createBiquadFilter();
     filter.type = tone.filter.type;
@@ -91,38 +86,10 @@ function playTone(
     filter.Q.value = tone.filter.q;
     source.connect(filter);
     filter.connect(level);
-    nodes.push(filter);
   } else source.connect(level);
   level.connect(to);
-  source.addEventListener("ended", () => {
-    for (const node of nodes) node.disconnect();
-  });
   source.start(start);
   source.stop(end + TAIL_S);
-  return {
-    source,
-    release(from) {
-      level.gain.cancelScheduledValues(from);
-      if (from <= start) {
-        level.gain.setValueAtTime(0, from);
-        source.stop(from);
-        return;
-      }
-      if (from < peaked)
-        level.gain.linearRampToValueAtTime(
-          (tone.peak * (from - start)) / (peaked - start),
-          from,
-        );
-      else if (from < end)
-        level.gain.exponentialRampToValueAtTime(
-          tone.peak *
-            Math.pow(FLOOR / tone.peak, (from - peaked) / (end - peaked)),
-          from,
-        );
-      level.gain.setTargetAtTime(0, from, RELEASE_S);
-      source.stop(Math.min(from + RELEASE_STOP_S, end + TAIL_S));
-    },
-  };
 }
 
 export function playRecipe(
@@ -130,10 +97,70 @@ export function playRecipe(
   to: AudioNode,
   recipe: Recipe,
   at: number,
+): void {
+  for (const tone of recipe.tones) playTone(context, to, tone, at);
+}
+
+export function renderRecipe(
+  recipe: Recipe,
+  sampleRate: number,
+): Promise<AudioBuffer> {
+  const frames = Math.ceil((recipeMs(recipe) / 1000 + TAIL_S) * sampleRate);
+  const context = new OfflineAudioContext(1, frames, sampleRate);
+  playRecipe(context, context.destination, recipe, 0);
+  return context.startRendering();
+}
+
+export async function renderCues(
+  recipes: Record<CueId, Recipe>,
+  sampleRate: number,
+): Promise<Map<CueId, AudioBuffer>> {
+  return new Map(
+    await Promise.all(
+      CUE_IDS.map(
+        async (id) =>
+          [id, await renderRecipe(recipes[id], sampleRate)] as const,
+      ),
+    ),
+  );
+}
+
+export type CueVoice = {
+  source: AudioBufferSourceNode;
+  release(from: number): void;
+};
+
+export function playBuffer(
+  context: BaseAudioContext,
+  to: AudioNode,
+  buffer: AudioBuffer,
+  detune: number,
+  delayS: number,
   spread: number = Math.random() * 2 - 1,
-): ToneVoice[] {
-  const tune = 1 + spread * recipe.detune;
-  return recipe.tones.map((tone) => playTone(context, to, tone, tune, at));
+): CueVoice {
+  const source = context.createBufferSource();
+  const level = context.createGain();
+  const start = delayS > 0 ? context.currentTime + delayS : 0;
+  source.buffer = buffer;
+  source.playbackRate.value = 1 + spread * detune;
+  source.connect(level);
+  level.connect(to);
+  source.addEventListener("ended", () => {
+    source.disconnect();
+    level.disconnect();
+  });
+  source.start(start);
+  return {
+    source,
+    release(from) {
+      if (from <= start) {
+        source.stop(from);
+        return;
+      }
+      level.gain.setTargetAtTime(0, from, RELEASE_S);
+      source.stop(from + RELEASE_STOP_S);
+    },
+  };
 }
 
 export type BedVoice = { set(level: number): void; stop(): void };

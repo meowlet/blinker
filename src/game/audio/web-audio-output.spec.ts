@@ -49,11 +49,11 @@ describe("the web audio output", () => {
     expect(audio.contexts.length).toBe(1);
     expect(audio.sources().length).toBe(2);
     output.play({ id: "fineLarge", delayMs: 0 });
-    expect(audio.sources().length).toBe(5);
+    expect(audio.sources().length).toBe(3);
     expect(audio.sources().every(({ started }) => started)).toBe(true);
   });
 
-  it("starts a cue one lead after the context clock, later by its delay, never earlier", async () => {
+  it("starts a cue at once, or after its delay on the context clock, with no lead", async () => {
     const { output } = rig();
     audio.press();
     await settled();
@@ -64,20 +64,13 @@ describe("the web audio output", () => {
         .sources()
         .slice(2)
         .map(({ startedAt }) => startedAt);
-    const lead = leadOf(context.sampleRate);
     context.currentTime = 3;
     output.play({ id: "signalTick", delayMs: 0 });
-    expect(lead).toBeGreaterThanOrEqual(LEAD_S);
-    expect(starts()).toEqual([3 + lead, 3 + lead]);
+    expect(starts()).toEqual([0]);
     context.currentTime = 5;
     output.play({ id: "signalTick", delayMs: 50 });
     output.play({ id: "signalTick", delayMs: -400 });
-    expect(starts().slice(2)).toEqual([
-      5 + lead + 0.05,
-      5 + lead + 0.05,
-      5 + lead,
-      5 + lead,
-    ]);
+    expect(starts().slice(1)).toEqual([5.05, 0]);
   });
 
   it("the lead is 45 ms rounded up to whole render quanta of the context", () => {
@@ -95,8 +88,8 @@ describe("the web audio output", () => {
     for (let n = 0; n < 20; n++) output.play({ id: "fineLarge", delayMs: 0 });
     expect(MAX_VOICES).toBe(8);
     expect(cues().map(({ stopped }) => stopped)).toEqual([
-      ...Array.from({ length: 36 }, () => true),
-      ...Array.from({ length: 24 }, () => false),
+      ...Array.from({ length: 12 }, () => true),
+      ...Array.from({ length: 8 }, () => false),
     ]);
     expect(audio.sources()[0]?.stopped).toBe(false);
   });
@@ -108,7 +101,7 @@ describe("the web audio output", () => {
     const cues = () => audio.sources().slice(2);
     for (let n = 0; n < MAX_VOICES; n++)
       output.play({ id: "fineLarge", delayMs: 0 });
-    for (const source of cues().slice(0, 12)) source.end();
+    for (const source of cues().slice(0, 4)) source.end();
     for (let n = 0; n < 4; n++) output.play({ id: "uiPause", delayMs: 0 });
     expect(cues().filter(({ stopped }) => stopped)).toEqual([]);
     output.play({ id: "uiPause", delayMs: 0 });
@@ -116,14 +109,14 @@ describe("the web audio output", () => {
       cues()
         .map(({ stopped }) => stopped)
         .indexOf(true),
-    ).toBe(12);
-    expect(cues().filter(({ stopped }) => stopped).length).toBe(3);
+    ).toBe(4);
+    expect(cues().filter(({ stopped }) => stopped).length).toBe(1);
     output.stopAll();
     expect(
       cues()
         .map(({ stopped }) => stopped)
         .lastIndexOf(false),
-    ).toBe(11);
+    ).toBe(3);
   });
 
   it("the last stage is a hard-knee limiter trimmed back to unity", async () => {
@@ -149,11 +142,11 @@ describe("the web audio output", () => {
     await settled();
     output.setBeds({ road: 1, brake: 0.5 });
     output.play({ id: "fineLarge", delayMs: 0 });
-    audio.faults.oscillator = true;
+    audio.faults.source = true;
     output.play({ id: "fineSmall", delayMs: 0 });
     output.play({ id: "fineSmall", delayMs: 0 });
     expect(statuses).toEqual(["on", "failed"]);
-    expect(audio.sources().length).toBe(5);
+    expect(audio.sources().length).toBe(3);
     expect(audio.sources().map(({ stopped }) => stopped)).toEqual(
       audio.sources().map(() => true),
     );
@@ -165,9 +158,9 @@ describe("the web audio output", () => {
     const { output, statuses } = rig();
     audio.press();
     await settled();
-    audio.faults.oscillator = true;
+    audio.faults.source = true;
     output.play({ id: "fineSmall", delayMs: 0 });
-    audio.faults.oscillator = false;
+    audio.faults.source = false;
     audio.faults.everything = true;
     const nodes = audio.contexts[0]?.nodes.length;
     expect(() => everyCall(output)).not.toThrow();

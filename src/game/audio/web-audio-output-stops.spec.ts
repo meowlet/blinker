@@ -16,58 +16,36 @@ afterEach(() => {
 });
 
 describe("a cue of the web audio output that is stopped", () => {
-  it("fades from where its envelope is, one lead ahead, and ends 20 ms later", async () => {
+  it("fades one lead ahead and ends 20 ms later", async () => {
     const { output, context } = await openOutput(audio);
     const lead = leadOf(context.sampleRate);
     output.play({ id: "fineLarge", delayMs: 0 });
-    const [first, second, third] = audio.sources().slice(2);
-    if (!first || !second || !third) throw new Error("no cue");
-    const had = levelOf(context, first).gain.events.length;
+    const source = audio.sources()[2];
+    if (!source) throw new Error("no cue");
+    expect(source.stopAt).toBeNull();
     context.currentTime = 0.104;
     const from = 0.104 + lead;
     output.stopAll();
 
-    expect(levelOf(context, first).gain.events.slice(had)).toEqual([
-      { kind: "cancel", at: from },
-      { kind: "exponential", at: from, value: expect.closeTo(0.012649, 6) },
+    expect(levelOf(context, source).gain.events).toEqual([
       { kind: "target", at: from, value: 0, constant: 0.003 },
     ]);
-    expect(first.stopAt).toBeCloseTo(from + 0.02, 12);
-    for (const unheard of [second, third]) {
-      expect(levelOf(context, unheard).gain.events.slice(had)).toEqual([
-        { kind: "cancel", at: from },
-        { kind: "set", at: from, value: 0 },
-      ]);
-      expect(unheard.stopAt).toBe(from);
-    }
+    expect(source.stopAt).toBeCloseTo(from + 0.02, 12);
   });
 
-  it("fades from the height its attack has reached", async () => {
+  it("is cancelled, not faded, when it has not started by then", async () => {
     const { output, context } = await openOutput(audio);
     const lead = leadOf(context.sampleRate);
-    output.play({ id: "uiPause", delayMs: 0 });
-    const source = audio.sources()[2];
-    if (!source) throw new Error("no cue");
-    context.currentTime = 0.004;
+    output.play({ id: "fineSmall", delayMs: 1000 * lead + 150 });
+    output.play({ id: "fineSmall", delayMs: 1000 * lead + 50 });
+    const [late, onTime] = audio.sources().slice(2);
+    if (!late || !onTime) throw new Error("no cue");
+    context.currentTime = 0.1;
     output.stopAll();
-    expect(levelOf(context, source).gain.events.slice(3)).toEqual([
-      { kind: "cancel", at: 0.004 + lead },
-      { kind: "linear", at: 0.004 + lead, value: expect.closeTo(0.075, 9) },
-      { kind: "target", at: 0.004 + lead, value: 0, constant: 0.003 },
-    ]);
-  });
-
-  it("never ends later than it would have by itself", async () => {
-    const { output, context } = await openOutput(audio);
-    const lead = leadOf(context.sampleRate);
-    output.play({ id: "uiPause", delayMs: 0 });
-    const source = audio.sources()[2];
-    if (!source) throw new Error("no cue");
-    const natural = source.stopAt;
-    expect(natural).toBeCloseTo(lead + 0.09 + 0.01, 12);
-    context.currentTime = 0.085;
-    output.stopAll();
-    expect(source.stopAt).toBe(natural);
+    expect(levelOf(context, late).gain.events).toEqual([]);
+    expect(late.stopAt).toBe(0.1 + lead);
+    expect(levelOf(context, onTime).gain.events.length).toBe(1);
+    expect(onTime.stopAt).toBeCloseTo(0.1 + lead + 0.02, 12);
   });
 
   it("is faded, not cut, when a ninth cue takes its place", async () => {
@@ -80,13 +58,11 @@ describe("a cue of the web audio output that is stopped", () => {
     const cues = audio.sources().slice(2);
     expect(cues.map(({ stopAt }) => stopAt)).toEqual([
       expect.closeTo(0.03 + lead + 0.02, 12),
-      ...Array.from({ length: MAX_VOICES }, (_, n) =>
-        expect.closeTo((n === 7 ? 0.03 : 0) + lead + 0.1, 12),
-      ),
+      ...Array.from({ length: MAX_VOICES }, () => null),
     ]);
     expect(
       cues.map((source) => levelOf(context, source).gain.events.length),
-    ).toEqual([6, ...Array.from({ length: MAX_VOICES }, () => 3)]);
+    ).toEqual([1, ...Array.from({ length: MAX_VOICES }, () => 0)]);
   });
 
   it("is cut at once by destroy, also while it fades", async () => {
@@ -95,12 +71,14 @@ describe("a cue of the web audio output that is stopped", () => {
     output.stopAll();
     output.play({ id: "uiPause", delayMs: 0 });
     const cues = audio.sources().slice(2);
-    expect(cues.map(({ stopAt }) => stopAt === null)).toEqual(
-      cues.map(() => false),
-    );
+    expect(cues.map(({ stopAt }) => stopAt === null)).toEqual([false, true]);
+    expect(cues.map(({ stopped }) => stopped)).toEqual([true, false]);
     output.destroy();
     expect(audio.sources().map(({ stopAt }) => stopAt)).toEqual(
       audio.sources().map(() => null),
+    );
+    expect(audio.sources().map(({ stopped }) => stopped)).toEqual(
+      audio.sources().map(() => true),
     );
   });
 

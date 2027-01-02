@@ -22,7 +22,7 @@ describe("where a cue of the web audio output goes", () => {
     expect(audio.sources().length).toBe(2);
     context.state = "running";
     output.play({ id: "fineSmall", delayMs: 0 });
-    expect(audio.sources().length).toBe(4);
+    expect(audio.sources().length).toBe(3);
   });
 
   it("past the world bus when it is a ui cue, so it is heard while the world is held", async () => {
@@ -36,9 +36,9 @@ describe("where a cue of the web audio output goes", () => {
         .map((source) => reach(context, source) > 0);
     };
     expect(heard("uiPause")).toEqual([true]);
-    expect(heard("fineSmall")).toEqual([true, true]);
+    expect(heard("fineSmall")).toEqual([true]);
     output.setWorldHeld(true);
-    expect(heard("fineSmall")).toEqual([false, false]);
+    expect(heard("fineSmall")).toEqual([false]);
     for (const id of CUE_IDS)
       expect([id, heard(id).every(Boolean)]).toEqual([id, id.startsWith("ui")]);
     output.setMuted(true);

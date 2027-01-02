@@ -1,78 +1,24 @@
 import { vi } from "vitest";
 
-type Listener = () => void;
+import type {
+  FakeContext,
+  FakeEvent,
+  FakeNode,
+  FakeParam,
+  Listener,
+} from "./testing-audio-fakes";
 
-export type FakeEvent = {
-  kind: "set" | "linear" | "exponential" | "target" | "cancel";
-  at: number;
-  value?: number;
-  constant?: number;
-};
-
-export type FakeParam = {
-  value: number;
-  times: number[];
-  events: FakeEvent[];
-  setValueAtTime(value: number, at: number): void;
-  linearRampToValueAtTime(value: number, at: number): void;
-  exponentialRampToValueAtTime(value: number, at: number): void;
-  setTargetAtTime(value: number, at: number, constant: number): void;
-  cancelScheduledValues(at: number): void;
-};
-
-export type FakeNode = {
-  kind: string;
-  started: boolean;
-  startedAt: number | null;
-  stopped: boolean;
-  stopAt: number | null;
-  into: unknown[];
-  gain: FakeParam;
-  frequency: FakeParam;
-  Q: FakeParam;
-  threshold: FakeParam;
-  knee: FakeParam;
-  ratio: FakeParam;
-  attack: FakeParam;
-  release: FakeParam;
-  type: string;
-  buffer: unknown;
-  loop: boolean;
-  fftSize: number;
-  connect(to: unknown): void;
-  disconnect(): void;
-  start(when?: number): void;
-  stop(when?: number): void;
-  addEventListener(name: string, listener: Listener): void;
-  end(): void;
-  getFloatTimeDomainData(samples: Float32Array): void;
-};
-
-export type FakeContext = {
-  state: AudioContextState;
-  currentTime: number;
-  sampleRate: number;
-  destination: object;
-  nodes: FakeNode[];
-  closes: number;
-  resume(): Promise<void>;
-  suspend(): Promise<void>;
-  close(): Promise<void>;
-  createGain(): FakeNode;
-  createOscillator(): FakeNode;
-  createBufferSource(): FakeNode;
-  createBiquadFilter(): FakeNode;
-  createDynamicsCompressor(): FakeNode;
-  createAnalyser(): FakeNode;
-  createBuffer(
-    channels: number,
-    length: number,
-  ): { getChannelData(): Float32Array };
-};
+export type { FakeContext, FakeEvent, FakeNode, FakeParam };
 
 export type FakeAudio = {
   contexts: FakeContext[];
-  faults: { oscillator: boolean; everything: boolean };
+  renders: FakeContext[];
+  faults: {
+    source: boolean;
+    render: boolean;
+    offline: boolean;
+    everything: boolean;
+  };
   listeners(): number;
   press(): void;
   sources(): FakeNode[];
@@ -94,7 +40,13 @@ function target() {
 
 export function fakeAudio(): FakeAudio {
   const contexts: FakeContext[] = [];
-  const faults = { oscillator: false, everything: false };
+  const renders: FakeContext[] = [];
+  const faults = {
+    source: false,
+    render: false,
+    offline: false,
+    everything: false,
+  };
   const page = target();
   const doc = { ...target(), hidden: false };
 
@@ -139,6 +91,7 @@ export function fakeAudio(): FakeAudio {
       into: [],
       gain: param(1),
       frequency: param(440),
+      playbackRate: param(1),
       Q: param(1),
       threshold: param(-24),
       knee: param(30),
@@ -161,7 +114,7 @@ export function fakeAudio(): FakeAudio {
       },
       stop(when) {
         guard();
-        if (when === undefined || made.stopAt !== null) made.stopped = true;
+        made.stopped = true;
         made.stopAt = when ?? null;
       },
       addEventListener: (_name, listener) => void ended.add(listener),
@@ -173,14 +126,21 @@ export function fakeAudio(): FakeAudio {
     return made;
   }
 
-  function context(): FakeContext {
+  function context(list: FakeContext[], frames = 0, rate = 100): FakeContext {
     const made: FakeContext = {
       state: "suspended",
       currentTime: 0,
-      sampleRate: 100,
+      sampleRate: rate,
       destination: {},
       nodes: [],
       closes: 0,
+      length: frames,
+      rendered: null,
+      startRendering() {
+        if (faults.render) return Promise.reject(new Error("no rendering"));
+        made.rendered = { of: made };
+        return Promise.resolve(made.rendered);
+      },
       resume() {
         made.state = "running";
         return Promise.resolve();
@@ -195,11 +155,11 @@ export function fakeAudio(): FakeAudio {
         return Promise.resolve();
       },
       createGain: () => keep(node("gain")),
-      createOscillator() {
-        if (faults.oscillator) throw new Error("no oscillator");
-        return keep(node("oscillator"));
+      createOscillator: () => keep(node("oscillator")),
+      createBufferSource() {
+        if (faults.source) throw new Error("no source");
+        return keep(node("buffer"));
       },
-      createBufferSource: () => keep(node("buffer")),
       createBiquadFilter: () => keep(node("filter")),
       createDynamicsCompressor: () => keep(node("compressor")),
       createAnalyser: () => keep(node("analyser")),
@@ -212,18 +172,30 @@ export function fakeAudio(): FakeAudio {
       made.nodes.push(made_);
       return made_;
     }
-    contexts.push(made);
+    list.push(made);
     return made;
   }
 
   vi.stubGlobal("window", page);
   vi.stubGlobal("document", doc);
   vi.stubGlobal("AudioContext", function AudioContext() {
-    return context();
+    return context(contexts);
   });
+  vi.stubGlobal(
+    "OfflineAudioContext",
+    function OfflineAudioContext(
+      _channels: number,
+      length: number,
+      rate: number,
+    ) {
+      if (faults.offline) throw new Error("no offline context");
+      return context(renders, length, rate);
+    },
+  );
 
   return {
     contexts,
+    renders,
     faults,
     listeners: () =>
       [...page.heard.values(), ...doc.heard.values()].reduce(

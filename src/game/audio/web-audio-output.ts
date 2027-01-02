@@ -1,13 +1,14 @@
 import { createAudioGate } from "./audio-gate";
-import type { BedLevels, SoundOutput, SoundStatus } from "./cues";
+import type { BedLevels, CueId, SoundOutput, SoundStatus } from "./cues";
 import { limiterInto } from "./limiter";
 import { BEDS, RECIPES } from "./sound-recipes";
 import {
-  playRecipe,
+  playBuffer,
+  renderCues,
   soon,
   startBed,
   type BedVoice,
-  type ToneVoice,
+  type CueVoice,
 } from "./voice";
 
 export const MASTER_GAIN = 0.8;
@@ -79,9 +80,11 @@ function glide(graph: Graph, node: GainNode, to: number, over: number): void {
 export function createWebAudioOutput(
   onStatus: (status: SoundStatus) => void,
 ): SoundOutput & { level(): number } {
-  const voices: Set<ToneVoice>[] = [];
-  const fading = new Set<ToneVoice>();
+  const voices: CueVoice[] = [];
+  const fading = new Set<CueVoice>();
   let graph: Graph | null = null;
+  let buffers: Map<CueId, AudioBuffer> | null = null;
+  let running = false;
   let muted = false;
   let held = false;
   let beds: BedLevels = { road: 0, brake: 0 };
@@ -95,9 +98,25 @@ export function createWebAudioOutput(
     () => new AudioContext({ latencyHint: "interactive" }),
     (status) => {
       if (status === "failed") fail();
-      else onStatus(status);
+      else if (status === "on") {
+        running = true;
+        if (buffers !== null) onStatus("on");
+      } else onStatus(status);
     },
   );
+
+  function render(made: Graph): void {
+    renderCues(RECIPES, made.context.sampleRate).then(
+      (rendered) => {
+        if (graph !== made) return;
+        buffers = rendered;
+        if (running) onStatus("on");
+      },
+      () => {
+        if (graph === made) fail();
+      },
+    );
+  }
 
   function guarded(work: (graph: Graph) => void): void {
     if (graph === null) return;
@@ -116,6 +135,7 @@ export function createWebAudioOutput(
       graph = build(context, muted, held);
       graph.road.set(beds.road);
       graph.brake.set(beds.brake);
+      render(graph);
     } catch {
       fail();
     }
@@ -126,12 +146,9 @@ export function createWebAudioOutput(
   window.addEventListener("pointerdown", gesture);
   document.addEventListener("visibilitychange", onVisibility);
 
-  function silence(context: AudioContext, voice: Set<ToneVoice>): void {
-    const from = soon(context);
-    for (const tone of voice) {
-      fading.add(tone);
-      tone.release(from);
-    }
+  function silence(context: AudioContext, voice: CueVoice): void {
+    fading.add(voice);
+    voice.release(soon(context));
   }
 
   function fadeAll({ context }: Graph): void {
@@ -139,16 +156,14 @@ export function createWebAudioOutput(
   }
 
   function cutAll(): void {
-    for (const voice of voices.splice(0))
-      for (const tone of voice) fading.add(tone);
+    for (const voice of voices.splice(0)) fading.add(voice);
     for (const { source } of fading) quietly(() => source.stop());
     fading.clear();
   }
 
-  function ended(voice: Set<ToneVoice>, tone: ToneVoice): void {
-    voice.delete(tone);
-    fading.delete(tone);
-    const index = voice.size === 0 ? voices.indexOf(voice) : -1;
+  function ended(voice: CueVoice): void {
+    fading.delete(voice);
+    const index = voices.indexOf(voice);
     if (index !== -1) voices.splice(index, 1);
   }
 
@@ -158,6 +173,7 @@ export function createWebAudioOutput(
     document.removeEventListener("visibilitychange", onVisibility);
     const made = graph;
     graph = null;
+    buffers = null;
     cutAll();
     if (made !== null) {
       quietly(() => made.road.stop());
@@ -169,15 +185,19 @@ export function createWebAudioOutput(
   return {
     play(cue) {
       guarded(({ context, ui, sfx }) => {
-        if (context.state !== "running") return;
-        const to = cue.id.startsWith("ui") ? ui : sfx;
-        const at = soon(context) + Math.max(0, cue.delayMs) / 1000;
+        const buffer = buffers?.get(cue.id);
+        if (context.state !== "running" || buffer === undefined) return;
         for (const oldest of voices.splice(0, voices.length + 1 - MAX_VOICES))
           silence(context, oldest);
-        const voice = new Set(playRecipe(context, to, RECIPES[cue.id], at));
+        const voice = playBuffer(
+          context,
+          cue.id.startsWith("ui") ? ui : sfx,
+          buffer,
+          RECIPES[cue.id].detune,
+          cue.delayMs / 1000,
+        );
         voices.push(voice);
-        for (const tone of voice)
-          tone.source.addEventListener("ended", () => ended(voice, tone));
+        voice.source.addEventListener("ended", () => ended(voice));
       });
     },
     setBeds(levels) {
