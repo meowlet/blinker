@@ -926,3 +926,11 @@ Agent chỉ đọc, skill `web-game-playtest`. Lượt đúng luật về đích
 - Mũi tên phải báo trống khi còn xe bên cạnh ở chỗ vạch liền bắt đầu; thưởng xi nhan vòng xuyến trả cả lúc vào và lúc ra (−4 s, bản thiết kế ghi −2 s); biển rẽ ghi "Lối ra 3 · NGAY" 5,9 s từ lúc còn qua lối ra 2; lúc quay đầu màn hình gần như trống; màn dọc 390×844 bảng phím che HUD; người đi bộ khoảng 12 px.
 - Mũi tên cảnh báo mới: ba đợt bật trong lượt đúng luật (2,9 / 3,8 / 4,9 s), không nhấp nháy, xe gây cảnh báo luôn trên màn hình nhưng ở hai đợt cách khoảng 300 px phía trước.
 - Chưa kết luận: nhịp khung hình (máy bận lúc đo); xe khác đổi làn (không xảy ra); mất tiêu điểm và ẩn tab thật; WebKit.
+
+### Sửa hình bị bóp dẹt trên Firefox (2027-01-02)
+
+- Nguyên nhân đã đo: SVG dựng trong `public/assets/` có `viewBox` mà không có `width`/`height`; Firefox vẽ SVG không kích thước vào chỉ một phần khung (xe 214×450: phần có mực rộng 52 px thay vì 214). Bộ nạp và kích thước theo mét không sai.
+- `8e1ed8e`: bước dựng asset ghi `width`/`height` bằng `viewBox` lên mọi SVG (`scripts/asset-dimensions.ts`), 67 file dựng lại, 10 test đơn vị. `ea9ed63`: e2e `sprite-shape.e2e.ts` đo tỉ lệ thân xe người chơi trên ảnh chụp (bản trước sửa: Firefox trượt 3/3; sau sửa 20/20 ở hai trình duyệt).
+- Chrome không trùng từng điểm ảnh nhưng nhìn như cũ (168–436 điểm ảnh lệch tối đa 5/255 ở mép hình).
+- Ghi nhận, không sửa: "WebGL context was lost" trên Firefox là PixiJS tự huỷ một context thử lúc khởi tạo; 10 cảnh báo phông `.woff2` nạp trước mà chưa dùng đến từ cấu hình phông ở `layout.tsx`.
+- Người điều phối: xem ảnh trước/sau của Firefox ở vòng xuyến (xe và biển hết dẹt); chạy lại ở `ea9ed63` trong worktree sạch: typecheck, lint, prettier sạch; 212 file, 2024 test qua, 5 trượt có chủ đích; `assets:build` và `replays:build` không lệch. e2e là số của agent (58 qua), người điều phối chưa tự chạy ở commit này.
