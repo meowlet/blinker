@@ -2,12 +2,15 @@
 
 Read this file before doing anything. Keep it under 200 lines; longer material lives in `docs/`.
 Top-down 2D: drive to the goal fast while breaking as few traffic rules as possible; score = run time + penalty seconds, lower is better.
-The design is `docs/game-design.md` (controls, penalties, levels, signs); the technical plan and its steps are `docs/plans/v1-plan.md`. Read both
-before a gameplay task. The code is still a skeleton whose only content is a blinking square: Step 1 of the plan has not started.
+The design is `docs/game-design.md` (controls, penalties, levels, signs); the technical plan and its steps are `docs/plans/v1-plan.md`; the plan that
+built the core is `docs/plans/core-gameplay-plan.md` (its "Tiến độ" section lists what differs from the task text). Read them before a gameplay task.
+What exists: one playable level, the test town (11 stations, lights, other vehicles, walkers, kerb delivery), with HUD, pause and result panel.
+No server, leaderboard or sound yet.
 
 ## Stack
 
-- Next.js 16 (App Router, `src/`, Cache Components + Partial Prefetching) · React 19 with React Compiler · TypeScript 7 (`strict`, `noUncheckedIndexedAccess`, `verbatimModuleSyntax`)
+- Next.js 16 (App Router, `src/`, Cache Components + Partial Prefetching) · React 19 with React Compiler · TypeScript 7 (`strict`, `noUncheckedIndexedAccess`,
+  `verbatimModuleSyntax`)
 - **PixiJS 8**, used imperatively (no `@pixi/react`): React mounts one host element, the game owns everything inside it
 - **Supabase**: `@supabase/ssr` + `supabase-js`, local stack through the Supabase CLI (Docker), SQL migrations in `supabase/migrations/`
 - Package manager: **Bun** (`bun install`, `bun run <script>`). Never npm/pnpm/yarn. Tool versions (bun, node, supabase CLI) are pinned in `mise.toml`
@@ -26,13 +29,17 @@ bun run lint / lint:fix / format  # oxlint --type-aware src/ e2e/ · prettier --
 bun run test                      # vitest
 bun run test:e2e                  # playwright: builds, serves on :3211; Chromium + Firefox here, WebKit too on CI
                                   # (PLAYWRIGHT_CHANNEL=chrome uses installed Chrome for the chromium project)
+bun run levels:build              # src/game/levels/src/*.ts → *.level.json (committed; CI fails when they differ)
+bun run replays:build             # drive the test town again and rewrite src/game/sim/replays/*.json
+bun run assets:build              # assets/ (svg + manifest.json) → public/assets/ and src/game/assets/asset-ids.ts
+                                  # (bun run signs:fetch first downloads the road sign svgs from Wikimedia Commons into assets/signs/)
 bun run db:start / db:stop / db:status   # local Supabase: API :54321, Postgres :54322, Studio :54323
 bun run db:new <name>             # new empty migration in supabase/migrations/
 bun run db:reset                  # rebuild the local database from the migrations (wipes local data)
 bun run db:types                  # regenerate src/lib/supabase/database.types.ts from the local database
 ```
 
-CI: `.github/workflows/ci.yml` (typecheck, lint, prettier check, unit tests, generated types in sync, end-to-end).
+CI: `.github/workflows/ci.yml` (typecheck, lint, prettier check, unit tests, built levels, replays, assets and generated types in sync, end-to-end).
 
 Env: see `.env.example` (copy to `.env.local`; the local keys come from `bun run db:status`).
 Never edit real env files (`.env`, `.env.local`, …) or `bun.lock` (blocked in `.claude/settings.json`); `.env.example` is editable.
@@ -42,26 +49,31 @@ A new env var is added to its schema first, `src/lib/env.ts` (public) or `src/li
 
 ```
 src/
-├── app/                    # layout.tsx, routes, error pages — routes only, no logic
+├── app/                    # layout.tsx and the routes (/, /dev/parity) — routes only, no logic
 ├── styles/                 # base.css (tokens, reset), one file per area
-├── features/<name>/        # React UI of one feature (play/ mounts the game and draws the HUD)
+├── features/<name>/        # React UI of one feature (play/ mounts the game and draws the HUD; dev/ is the parity check)
 ├── game/                   # the game itself; nothing in here imports React or Next
 │   ├── sim/                # rules and state: plain TypeScript, deterministic, unit-tested (*.spec.ts); also run by the server
+│   │   ├── replays/        # stored sample replays with their end, trace and score (index.ts lists them, trace.ts hashes)
+│   │   └── testing*.ts     # test helpers: scripted drives, and a pilot that drives a level by the rules
 │   ├── loop/               # fixed-step clock (at most 5 steps a frame)
-│   ├── render/             # PixiJS views that draw a SimState; no rules
-│   ├── input/              # (planned) keys → sim commands
-│   ├── levels/             # (planned) *.json and the code that reads and checks a level
-│   └── create-game.ts      # builds the Application, wires sim → render, returns destroy()
+│   ├── render/             # PixiJS views that draw a RunState; no rules
+│   ├── input/              # keymap, recorder (keys → events per tick), keyboard.ts wires the DOM
+│   ├── levels/             # src/ (level sources), build/ (source → Level, may use trigonometry; never imported at run time),
+│   │                       # checks/ + schema.ts (validateLevel), *.level.json (built), index.ts (loadLevel)
+│   ├── assets/             # asset-ids.ts (generated by assets:build)
+│   └── create-game.ts      # builds the Application, wires sim → render, returns destroy() · hud.ts: the values the HUD shows
 └── lib/
     ├── env.ts              # zod-validated public env · env.server.ts: server-only env (the secret key)
     └── supabase/           # client.ts (browser), server.ts (caller's session), admin.ts (secret key), database.types.ts (generated)
 e2e/                        # *.e2e.ts
+scripts/ · assets/          # build-levels, build-replays, build-assets, fetch-signs · source art (svg, manifest.json, art-direction.md)
 supabase/                   # config.jsonc, migrations/
 docs/                       # game-design.md · plans/<slug>-plan.md
 ```
 
 ```
-keys ──► [tick, command, press|release] ──► sim.step(state) ──► SimState ──► render.draw(state) ──► canvas
+keys ──► [tick, command, press|release] ──► step(level, state) ──► RunState ──► render.draw(state) ──► canvas
               │  = the replay                  ▲ one integer tick, 60 a second       once per frame
               │                                └── loop/fixed-step             └──► events ──► React UI (DOM)
               └─► POST /api/submit (planned): the server reruns the replay with the same sim and writes the score
@@ -76,13 +88,18 @@ keys ──► [tick, command, press|release] ──► sim.step(state) ──�
   `performance` or `Math.random` (randomness comes from a seed kept in the state), and none of `Math.sin/cos/tan/atan2/hypot/pow/exp/log…` or `**`,
   whose results may differ between engines: use lookup tables, basic arithmetic and `Math.sqrt`. oxlint and `sim/determinism.spec.ts` enforce it.
   `render/` may use any math.
-- **`SIM_VERSION`** (to be added with the first real rule) goes up whenever the simulation's behaviour changes; stored sample replays with their expected
-  final state are the test that tells you it did.
-- **Render draws, it never decides.** A view reads `SimState` and sets PixiJS properties. It keeps no game state of its own beyond what animation needs.
+- **`SIM_VERSION`** (`sim/commands.ts`) goes up whenever the simulation's behaviour changes. `sim/replays/replays.spec.ts` reruns three stored
+  runs of the test town (lawful, reckless, red-light runner) and compares the end state, an FNV-1a trace of the state after every tick, and the score. It
+  catches any change to what those three runs exercise, and nothing else: the unit specs carry the rest (the yield gaps, the reaction ticks at a
+  crossing, the spawn clearance and more are not pinned by a replay). Red on purpose: raise `SIM_VERSION`, run `bun run replays:build`, read the
+  diff, commit together. CI rebuilds the replays and fails on a diff; `e2e/parity.e2e.ts` runs them in each browser through `/dev/parity`.
+- **Render draws, it never decides.** A view reads `RunState` and sets PixiJS properties. It keeps no game state of its own beyond what animation needs.
 - **Time**: rules advance only in fixed steps through `createFixedStep`. Never multiply a rule by the frame's `deltaTime`.
-- **PixiJS lives behind one dynamic import**: only `features/play/game-stage.tsx` loads `@/game/create-game`, inside an effect. No other React file imports `pixi.js`,
+- **PixiJS lives behind one dynamic import**: only `features/play/game-stage.tsx` loads `@/game/create-game`, inside an effect. No other React file imports
+  `pixi.js`,
   so it stays out of the server render and of the first bundle.
-- **Teardown**: everything `createGame` creates (observers, listeners, tickers) is released in its `destroy()`. React StrictMode mounts twice in dev; one canvas must remain.
+- **Teardown**: everything `createGame` creates (observers, listeners, tickers) is released in its `destroy()`. React StrictMode mounts twice in dev; one
+  canvas must remain.
 - **Screens are DOM, world labels are canvas.** Menus, pause, results and the leaderboard are React + CSS over the canvas; the game tells React through
   the `GameEvents` callbacks, only when a shown value changes (never every frame). Text that follows the car or the road (speed, lane arrows) is drawn
   in PixiJS, as `BitmapText` when it changes every frame.
@@ -104,7 +121,8 @@ keys ──► [tick, command, press|release] ──► sim.step(state) ──�
 - Naming: files `kebab-case.ts(x)`, components `PascalCase`, hooks `useX`, constants `UPPER_SNAKE`, DB tables and columns `snake_case`.
 - **Generic only on second use**: no base class, entity framework, event bus or helper for a single caller. Add structure when the second case arrives.
 - **Small files**: a file stays under about 250 lines.
-- **Latest versions**: add and upgrade packages at their latest stable release; look up their current API before using it (the skills below, Context7, `node_modules/next/dist/docs/`).
+- **Latest versions**: add and upgrade packages at their latest stable release; look up their current API before using it (the skills below, Context7,
+  `node_modules/next/dist/docs/`).
 
 ## Workflow
 
@@ -140,15 +158,18 @@ Personal project: `pgg-standards` (the org plugin) does not apply here. Ignore t
 In `.claude/skills/`, pinned in `skills-lock.json` (`bunx skills update` to refresh). Invoke the skill before the step and say which ran.
 **This file wins where a skill differs from it.**
 
-- any PixiJS code, from one line up → `pixijs` (open every topic file it lists for the task); a blank canvas, dead clicks → `pixijs-rendering`; sound → `pixijs-sound`
+- any PixiJS code, from one line up → `pixijs` (open every topic file it lists for the task); a blank canvas, dead clicks → `pixijs-rendering`; sound →
+  `pixijs-sound`
 - a gameplay task with no obvious skill → `router` (only the skills listed here are installed; no genre skill covers a driving-rules game)
 - a mechanic that feels flat → `game-feel` · camera → `camera-systems` · keyboard, pointer, gamepad, rebinding → `input-systems`
-- save data, its versioning and migration → `save-systems` · HUD, menus, readability → `game-ui-ux` · look and art direction → `game-visuals` · sound design → `audio-design`
+- save data, its versioning and migration → `save-systems` · HUD, menus, readability → `game-ui-ux` · look and art direction → `game-visuals` · sound design →
+  `audio-design` · new or edited art in `assets/` → `create-game-assets`
 - low FPS, stutter, memory → `performance-optimization` (measure first), then `pixijs` performance
 - a quick throwaway test of one idea → `prototype-fast` · rounds of build-play-polish → `game-loop` · a change to `docs/game-design.md` → `game-docs`
 - anything a player can see is done → `web-game-playtest`; writing or fixing `e2e/` → `playwright-best-practices`
 - any Supabase work (auth, client, CLI, RLS, Realtime, Storage) → `supabase` · a table, column, index, policy or migration → `supabase-postgres-best-practices`
-- React or Next code → `vercel-react-best-practices`, `vercel-composition-patterns`; after an edit to app code → `next-dev-loop`; a slow or heavy route → `next-performance`, `next-bundle-optimizer`
+- React or Next code → `vercel-react-best-practices`, `vercel-composition-patterns`; after an edit to app code → `next-dev-loop`; a slow or heavy route →
+  `next-performance`, `next-bundle-optimizer`
 - auth, a server action, a route handler or anything that takes user input, and before a PR → `web-security-review`
 - before a PR: `/code-review`; fix findings that affect correctness
 
@@ -164,8 +185,14 @@ MCP (`.mcp.json`): `next-devtools` (the running dev server) and `supabase-local`
 - Cache Components is on: a page that reads cookies or other request data must do it inside `<Suspense>`, or the build fails.
 - Anonymous sign-in is on in `supabase/config.jsonc` (30 an hour per IP locally); a hosted project needs it switched on in its Auth settings too.
 - `env.server.ts` and `admin.ts` start with `import "server-only"`: importing either from a client component fails the build, and Vitest cannot load them.
-- Playwright's WebKit does not start on this machine (CachyOS lacks the Ubuntu libraries it is built against), so the `webkit` project exists only when `CI` is set.
-- The traffic rules in the design are not all checked against the law yet (`docs/game-design.md` section 9): check the listed ones before turning them into penalties.
+- Playwright's WebKit does not start on this machine (CachyOS lacks the Ubuntu libraries it is built against), so the `webkit` project exists only when `CI`
+  is set.
+- The traffic rules in the design are not all checked against the law yet (`docs/game-design.md` section 9): check the listed ones before turning them into
+  penalties.
+- A level's JSON is built, never edited: change `levels/src/<id>.ts`, run `bun run levels:build`, then `bun run replays:build` (any change to the
+  test town, even a spawn time, changes the stored runs), and keep `test-town-run.spec.ts` and `test-town-meetings.spec.ts` green.
+- `/dev/parity` is 404 in a production build unless `NEXT_PUBLIC_DEV_PAGES=1` at build time (the e2e build sets it): never set it when deploying.
+  In an e2e test `getByRole("alert")` also matches Next's route announcer: scope it to `main`.
 - The local Supabase keys in `.env.local` are the CLI's fixed development keys; a hosted project has its own. `db:types` reads the local database,
   so run `db:reset` first when migrations changed.
 - Playwright's webServer builds with placeholder Supabase values: an e2e test that needs Supabase must start the local stack and pass the real local keys.

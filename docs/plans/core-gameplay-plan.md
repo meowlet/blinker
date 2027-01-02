@@ -12,9 +12,155 @@
 
 **Ngoài phạm vi:** server chấm điểm, leaderboard, đăng nhập, chương và nhiều màn, biển SVG thật, còi, âm thanh, điện thoại, mưa (chỉ có thông số `grip`).
 
+## Tiến độ (cập nhật 2026-12-31)
+
+Nhánh `feat/core-gameplay`, push lên `origin` sau mỗi task. Cách làm đã chọn: **subagent**. Mỗi task một agent làm, rồi một agent khác soát (chỉ đọc), rồi sửa theo kết quả soát; xong mới sang task kế.
+
+| Task | Trạng thái | Commit |
+|---|---|---|
+| 1 | xong, đã soát | `7feba3d`, `67021ca` |
+| 2 | xong, đã soát hai vòng, đã sửa | `19309e8`, `7820862`, `4d2abe9`, `ff35727` |
+| 3 | xong, đã soát, đã sửa | `80713dd`, `5fecb47` |
+| 4 | xong, đã soát, đã sửa | `62902cd`, `563c2a8` |
+| 5 | xong, đã soát, đã sửa | `86f3860`, `20171c1`, `7a86e0d`, `ec741b8` |
+| 6 | xong, đã soát, đã sửa | `b769596`, `e82fd16`, `aad58cb` |
+| 7 | xong, đã soát, đã sửa | `12e8205`, `c343800` |
+| 8 | xong, đã soát, đã sửa | `39e1a94`, `5b4059b`, `7120bf2`, `b8dc84d` |
+| 9 | xong, đã soát, đã sửa | `0b3320e`, `59141fa`, `05da73e`, `63f2024`, `6f2ea70` |
+| 10 | xong, đã soát, đã sửa | `1688b07`, `67962b1`, `488302b`, `00756f4`, `7523e95`, `354c6fd`, `156b357` |
+| 8–10, lượt sửa gộp sau ba vòng soát | xong (typecheck, lint sạch; 92 file / 996 test; e2e 14 qua) | `9f7a391`, `12be8f9`, `329acca`, `7652c51`, `dbc49a3`, `648e705`, `f095958`, `595dd77`, `d881786`, `5d56538`, `703062a`, `c047fd6`, `40af6ba` |
+| 11 | xong, đã soát, đã sửa | `5735b7c`, `4f10cad` |
+| 12 | xong, đã soát, đã sửa | `9ab29b8`, `40f2db3` |
+| 13 | xong, đã soát, đã sửa; đèn đã sáng, xe khác đã có chỗ vẽ, chưa vẽ người đi bộ | `ebb7abd`, `09024ee`, `79eb76c` |
+| 14 | xong, đã soát, đã sửa | `99fa026`, `7c4e2b2` |
+| 15 | xong, đã soát, đã sửa (typecheck, lint sạch; 107 file / 1111 test; e2e 20 qua) | `8731979`, `b09e06c`, `5834459`, `e10186a`, `46c13a1`, `7b1ce1b`; sửa sau soát: `3392928`, `d6e9939`, `b606701`, `207f8bc`, `3897ac5`, `a998f1e`, `a9b872b`, `f61b4f0` |
+
+### Task 9–10 và lượt sửa gộp: điều cần biết
+
+Đã đổi so với mô tả task:
+
+- `sim/crossings.ts` (pha `clear | waiting | crossing`), `sim/kerb.ts`, `sim/spawns.ts`, `levels/checks/{crossings,kerbs,lights}.ts`, `render/{walkers-view,walker-look,sign-places}.ts`; trình dựng ném đúng lỗi của `validateLevel`.
+- Giao hàng: tốc độ 0, không đang chuyển làn, ở làn lề của đoạn đích, `goal.from <= pos <= goal.to`. Thứ tự kết thúc: hủy đơn → va chạm → đã giao → hết giờ. Trên lề tốc độ bị chặn ở 20 km/h.
+- Nút N10 đổi giờ đèn: xanh 3 s, vàng 3 s (chu kỳ vẫn 1440 bước). Bản đồ bị từ chối nếu đèn vàng ngắn hơn quãng cần để xe không kịp dừng đi qua vạch (166 bước ở 50 km/h).
+- Lượt chạy đúng luật trên thị trấn thử: 18555 bước (309,25 s), 0 lỗi, thưởng −4 s, tổng 305,25 s, 3 sao. Mọi kiểu phạm luật đã thử đều cho tổng xấu hơn (326–456 s).
+- `SIM_VERSION` vẫn là 1 dù luật đã đổi; bắt đầu đếm ở Task 15.
+
+**Cần duyệt (khác plan hoặc tự quyết):**
+
+- `SPEEDING` lặp lại mỗi `SPEEDING_REPEAT_TICKS = 300` bước khi vẫn còn quá tốc độ. Không lặp thì chạy quá 30–40 km/h cho tổng tốt hơn chạy đúng luật.
+- `NO_YIELD` ở vạch sang đường: miễn khi xe không thể dừng kịp (xét ở tốc độ không quá giới hạn cộng biên); chỉ xét lúc đi vào vạch; va chạm khi đi vào lúc có người đang sang.
+- Luật nhường đường ở vạch sang đường chưa đối chiếu văn bản luật (mục 9 của bản thiết kế) nhưng đã thành lỗi phạt.
+- Lối rẽ trái và quay đầu nhường lối đi thẳng, rẽ phải từ nhánh khác (39 trên 104 lối nối của thị trấn có `yieldTo`).
+- Xe khác: chỉ qua đèn vàng khi không dừng kịp và tới vạch trước khi đèn đỏ; nhường xe đứng đầu ở vạch đèn không đỏ (`standsFirst`, chỉ ở nút có đèn); xe mới bị giữ lại khi có xe phía sau quá gần (khoảng 79 m ở 60 km/h).
+- Biển nhường đường chỉ vẽ ở nhánh không đèn có lối đi thẳng hoặc rẽ phải phải nhường (thị trấn: đoạn 10, 13, 15, 17, 18). Người đi bộ vẽ bán kính 0,95 m, lớn hơn thật.
+
+**Còn tồn, xem khi chơi thử:**
+
+- Vào vòng xuyến ở 20 km/h sát xe đang trong vòng vẫn va chạm theo hình học, không có `NO_YIELD`.
+- Rời lề cách cuối lề cấm dừng dưới khoảng 0,2 m vẫn bị `BAD_STOP`; hủy rời lề sau nửa đường mà không nhích xe thì bị `BAD_STOP` lần hai.
+- Xe người chơi đỗ ở vạch đèn xanh giữ chân xe ngược chiều rẽ trái suốt pha xanh đó.
+- Khe nhường `NPC_YIELD_GAP_TICKS = 300` có thể làm xe nhường chờ rất lâu khi dòng xe dày; không có pha đỏ toàn bộ.
+- Nhường ở vạch sang đường gần như không lợi về điểm; tốc độ trên lề là trượt dần về 20 km/h.
+- `scoreRun` vẫn cho tổng với lượt không giao được: route nộp điểm chỉ được xếp hạng lượt `delivered`.
+- Hình xe đang xoay quanh mũi xe; bảng kết quả làm tròn tới phần mười trong khi đồng hồ làm tròn xuống.
+
+### Task 15: điều cần biết
+
+- Replay mẫu sinh bằng `bun run replays:build` (`scripts/build-replays.ts`, lái bằng pilot), lưu ở `src/game/sim/replays/`. Mỗi `*.expected.json` là `{ end, trace, score }`: trạng thái cuối, mã băm FNV-1a của trạng thái ở mọi bước (`replays/trace.ts`), và kết quả `scoreRun`. `replays.spec.ts` đỏ nghĩa là hành vi `sim` đổi: tăng `SIM_VERSION` và dựng lại replay trong cùng commit. CI dựng lại và báo lỗi nếu khác.
+- Hai replay mẫu chỉ bắt được thay đổi ở những gì hai lượt đó chạm tới; các luật khác do unit spec giữ.
+- `SIM_VERSION` là 2 (lần ghim đầu là 1, lên 2 khi đổi mức phạt đèn đỏ).
+- `readReplay(value, maxEvents?)` kiểm tra hình dạng, từ chối theo độ dài trước khi đọc từng dòng, ném `ReplayError`. `runReplay(level, replay, watch?)` có thêm hàm theo dõi từng bước. Replay chưa mang mã phiên bản bản đồ: route nộp điểm sẽ cần.
+- `/dev/parity` chạy lại hai replay mẫu trong trình duyệt và so `{ end, trace, score }` với file đã lưu; bản production trả 404 trừ khi build với `NEXT_PUBLIC_DEV_PAGES=1`.
+- Lịch xe thị trấn thử đã canh lại (không đổi hình đường). Lượt đúng luật: dừng cho người sang đường, gặp xe buýt và đổi làn, đứng sau xe quay đầu ở đèn N4, nhường ở vòng xuyến, bám xe tải, nhường 9,9 s ở N9, chờ 14,4 s đèn đỏ N10. Thời gian chạy 333,25 s, 0 lỗi, thưởng −4 s, tổng 329,25 s, 3 sao.
+- `checks/lights.ts` từ chối nút có chu kỳ đèn không ngắn hơn mức phạt đèn đỏ (thay cho kiểm tra cũ "pha đỏ dài hơn mức phạt").
+
+**Cần duyệt (tôi tự quyết để không dừng việc):**
+
+- `RED_LIGHT` tăng từ 20 lên 30 s. Lý do: với 20 s và chu kỳ 24 s ở N10, vượt một đèn đỏ trên bản đồ không xe cho 300,77 s, tốt hơn chạy đúng luật 305,25 s. Bản thiết kế đã sửa theo.
+- Mốc giờ thị trấn thử từ 330 lên 360 s: đủ để lỡ thêm một pha N10 (333,25 + 24 = 357,25 s) mà vẫn 3 sao.
+- Xe tải chạy 40 km/h thay vì 30 như plan.
+- Replay phạm luật vượt đèn đỏ ở N10, không phải ở trạm 4 như plan ghi.
+- Chưa có người chơi thử cả thị trấn; các câu hỏi về cảm giác ở mục 11 của bản thiết kế còn mở.
+
+### Sau Task 15: phần vẽ (ngoài plan, theo yêu cầu khi chơi thử)
+
+- Đường vẽ lại: dải phân cách có bó vỉa và mũi bo tròn, miệng nút bo cong, bầu quay đầu, đảo vòng xuyến, mũi tên gọn trong làn (`799d5a8` … `02d2778`). Bỏ vạch mép sát lề (chỉ còn ở đoạn giới hạn từ 80 km/h); vạch dừng chỉ vẽ ở nút có đèn, bỏ vạch nhường đường đứt (`24b16f8`).
+- Camera: khoảng 11,5 px/m tới 52 km/h, nới dần theo tốc độ để luôn thấy quãng dừng cộng 2 s chạy; biển và cột đèn giữ 14–20 px trên màn hình (`7035f00`). Bản thiết kế mục 6 còn ghi nhìn trước 5 s, camera cho khoảng 4 s.
+- Cần dữ liệu bản đồ mới làm tiếp được: dải phân cách rộng hơn 2 m, vị trí dừng trước vạch sang đường, cửa vòng xuyến loe, góc nút 45°.
+
+**Ghi cho Task 15:** replay mẫu lấy từ `fly(town, (s) => pilot(town, s, LAWFUL)).events` qua `encodeReplay`; bản phạm luật `{ lights: false, signals: false, overKmh: 20 }`; trong lượt đúng luật không xe nào của thị trấn gặp vạch sang đường và nhiều điểm xung đột không có xe tranh, nên cần canh lại giờ xe; chưa có cách đưa replay vào trang.
+
+Thứ tự làm đã đổi để chơi thử được sớm: sau Task 6 làm Task 11, 12, 13, rồi quay lại Task 7–10 (và bổ sung phần vẽ đèn, xe khác, người đi bộ vào Task 13), sau đó Task 14, 15.
+
+Khác với phần mô tả task bên dưới, cần biết trước khi làm tiếp:
+
+- Trình dựng có thêm file ngoài danh sách: `build/{geometry,arc,paths,placement,lights,check,testing}.ts`, `levels/layout.ts` (`LANE_WIDTH_MM`, `MEDIAN_WIDTH_MM`: render cần), `levels/checks/` (các luật của `validateLevel`).
+- Hình của một đoạn (`shape`) là tim đường theo chiều đi; làn `l` lệch sang phải `(có dải phân cách ? 1 m : 0) + (l + 0,5) × 3,5 m`.
+- `id` của đoạn, nút và lối nối bằng chỉ số trong mảng; `yieldTo` và `conflicts` chứa id lối nối trong cùng nút.
+- Đường một làn vào vòng xuyến ở làn ngoài (làn 1).
+- `centreSolidM` có điểm cuối vượt quá đoạn thì được cắt về cuối đoạn (không ném lỗi), để nguồn viết được "liền tới cuối"; điểm đầu ngoài đoạn vẫn ném lỗi.
+- Task 3 đã làm luôn hai luật của Task 10: `tick >= parTicks * 4` → `timedOut`, và `step` trả lại đúng đối tượng cũ khi lượt đã kết thúc. Vì vậy `runReplay` trả về trạng thái `timedOut` thay vì ném lỗi sau `parTicks * 4` bước.
+- `initialState` đặt xe trên lề tại `level.start`; test dùng `startInLane` trong `sim/testing.ts` để đặt xe vào làn.
+- `step` không đọc `event.tick`: nó áp mọi sự kiện được đưa vào, theo thứ tự; người gọi chỉ đưa sự kiện của bước đó.
+- Cuối đoạn hiện là vật cản (`roomAhead` trong `path.ts`); `capBeforeObstacle` trong `speed.ts` là chỗ chặn tốc độ dùng chung. Xe trên lối nối đứng yên cho tới Task 6.
+- Schema: `grip` 100–1000, `parTicks` dương. `runReplay` từ chối danh sách sự kiện dài hơn `parTicks * 4 * 9 * 2`.
+- Lỗi phạt ghi `tick` là số bước đang chạy (`state.tick` trước khi cộng 1). `checkRules` trong `rules.ts` nhận xe sau khi tiến và trả về `{ car, codes }`.
+- `SPEEDING`: giới hạn lấy tại đầu xe sau khi tiến; bộ đếm giữ nguyên khi đổi giới hạn mà vẫn quá, và không đếm cũng không về 0 khi xe ở trên lối nối.
+- **Khác luật trong plan, cần duyệt:** được bắt đầu chuyển làn khi đứng yên nếu làn đang đi hết ở phía trước (có `laneEnds` phía trước, hoặc xe đang ở trên lề). Không có ngoại lệ này thì xe dừng sát chỗ hết làn sẽ kẹt tới hết giờ. Hệ quả: xe rời lề được từ lúc đứng yên.
+- Cuối khoảng `kerb` là vật cản như chỗ hết làn; các khoảng `kerb` chạm hoặc chồng nhau tính là một lề. Không tấp vào lề được nếu lề không phủ tới `pos + speed * 90`.
+- Chuyển làn: bước nhấn phím là bước 1 trên 90. Khi hủy, hai làn đổi chỗ: `place.lane` là làn đang rời, `laneChange.to` là làn đang tới, xe ở cách `to` một phần `ticksLeft / 90`. `laneChange` có thêm `solidCrossed`. Chuyển làn vẫn tiến theo bước khi xe đứng yên.
+- `solid[].boundary` b là vạch giữa làn b-1 và làn b (0 là vạch tim). `SOLID_LINE` xét cả vị trí lúc nhấn phím.
+- `applyEvents` trả về `{ held, presses }`; `signalPenalty(car, side)` trong `rules.ts` là hàm xét xi nhan dùng lại cho Task 6. `signalTicks` về 0 mỗi lần bật hoặc đổi bên.
+- **Khác luật trong plan, cần duyệt:** `CARGO_CURVE` có biên: ngưỡng là `floor(safeMkmh * grip / 1000) + SPEEDING_MARGIN`. Không có biên thì đi thẳng qua ngã tư ở 51–54 km/h trên đường 50 bị phạt.
+- **Khác luật trong plan, cần duyệt:** `CARGO_CURVE` tính một lỗi cho mỗi quãng chạy quá ngưỡng liên tục (không phải mỗi lối nối hoặc mỗi khoảng). Lỗi mới chỉ tính sau khi xe đã về không quá ngưỡng, hoặc đã ra khỏi mọi khúc cua và lối nối. Theo plan thì một lần qua vòng xuyến ở 26 km/h tốn 5 lỗi.
+- Từ `exit === null`, `exitLeft` chọn lối quay đầu nếu đó là lối duy nhất.
+- Nút giao: `travel` trong `path.ts` trả về `{ car, events, voided }`; mỗi lần qua vạch dừng là một `JunctionEvent` kiểu `"enter"`. Xe chỉ qua vạch khi đi quá `length`; đứng đúng tại vạch thì chưa qua. Chọn lối ra nằm ở `exits.ts`.
+- `roomAhead(level, car, reach)` nhìn trước theo quãng đường `max(speed, stopDistance + 1)`, qua cả lối nối, theo làn sẽ tới và lối ra mặc định của đoạn kế.
+- Xi nhan còn bật suốt lối nối, tắt khi sang đoạn mới. Xe trên lề tới cuối đoạn thì cuối đoạn là vật cản. Ở làn `-1`, lượt bị hủy khi qua vạch hoặc khi đứng ở cuối đoạn mà không đang chuyển làn.
+- `car.curveFault` là boolean: đang quá ngưỡng khúc cua và đã bị tính lỗi.
+- **Khác luật trong plan, cần duyệt:** phép thử "dừng kịp" khi đèn vàng có thêm thời gian phản xạ: `stopDistance + speed * YELLOW_REACTION_TICKS (45) <= length - pos`. Không có thì ở 5–24 km/h xe ở đúng ngưỡng không dừng nổi bằng phanh thường mà vẫn bị phạt.
+- Đèn: `watchYellow` chạy đầu `step` trên xe trước khi tiến; cờ đặt ở bước vàng đầu tiên (hoặc bước đầu tiên xe ở trên đoạn nếu đèn đã vàng), giữ qua đỏ, về `null` khi xanh hoặc khi vào lối nối. Qua vạch được xét theo màu đèn tại `state.tick`. `judgeCrossing(level, event, tick)`.
+- Render (Task 13): thứ tự vẽ là mặt đường, vạch dẫn, vạch kẻ, mũi tên lối ra, xe, biển. Tỉ lệ tối thiểu 5 px mỗi mét. `WorldView.drawLights(tick)` tô đèn theo `lightAt`. Xe khác được nội suy, ghép theo `spawn`. Biển được suy ra từ dữ liệu màn (giới hạn, cấm vào, nhường đường, cấm dừng). `Hud` và `hudOf` ở `src/game/hud.ts`; nối DOM với recorder ở `src/game/input/keyboard.ts` (bỏ qua phím khi đang gõ trong ô nhập).
+- Xe khác và va chạm (Task 8), khác với mô tả task:
+  - File thêm: `sim/traffic.ts`, `sim/collision.ts`, `sim/gates.ts` (`mustYield(level, junction, connector, others, self, gapTicks = YIELD_GAP_TICKS)`), `levels/checks/spawns.ts`.
+  - State: mọi xe có `via` (lối nối vừa rời, để đuôi còn trong nút vẫn được tính); xe khác có `couldStopOnYellow`; `RunState.waiting` giữ xe tới giờ xuất hiện nhưng chỗ còn bị chiếm.
+  - Thứ tự trong `step`: người chơi đi trước, rồi từng xe khác theo thứ tự mảng. Trạng thái: voided → crashed → timedOut.
+  - Va chạm chặt (chạm cản không tính). Hai lối nối khác nhau trong một nút: thử hình học bằng 4 điểm dọc `shape`, ngưỡng `CAR_CLEARANCE_MM = 2200`; sim vì thế đọc `shape`.
+  - Xe khác: phanh không quá `BRAKE_MAX * grip / 1000` mỗi bước; cổng đóng muộn mà không kịp dừng thì đi luôn; quyết định đèn vàng chốt lúc đèn chuyển vàng; khe nhường riêng `NPC_YIELD_GAP_TICKS = 300`; bỏ qua giới hạn tốc độ và tốc độ cua; không đổi làn.
+  - **Cần duyệt:** trình dựng cho lối rẽ trái và quay đầu ở nút thường nhường lối đi thẳng/rẽ phải từ nhánh khác (39 trên 104 lối nối của thị trấn thử có thêm `yieldTo`). Plan chỉ đặt nhường ở nút ưu tiên và vòng xuyến. Người chơi rẽ trái cắt mặt xe ngược chiều sẽ bị `NO_YIELD` (Task 9).
+  - Để lại: cả hai làn bị chiếm suốt 90 bước đổi làn (va chạm oan khi về làn sau khi vượt); nút không đèn không biển (N1, N12) ai tới trước đi trước; xe khác chờ vô hạn sau người chơi đứng yên; rẽ trái ở đèn xanh 4 giây thoát chậm khi rất đông; `SIM_VERSION` vẫn là 1.
+- Giao diện (Task 14): `GameEvents` là `onHud`, `onEnd(end: RunEnd)` với `RunEnd = { result, replay, penalties, bonuses }`, `onPause(paused)`, `onRestart()`. `Hud` có thêm `penaltyCount`, `bonusCount`, `lastBonus`. Tab ẩn hoặc cửa sổ mất focus thì tự tạm dừng (và thả phím); Esc tạm dừng thì giữ nguyên phím đang đè. Game nuốt phím Tab khi đang chơi. `.stage` có `data-ready="true"` khi game đã gắn xong; e2e chờ dấu này. Lượt không giao được hàng hiện "Không tính điểm" thay cho tổng. File thêm ngoài danh sách: `keys-legend.tsx`, `format.ts`, `result.css`.
+- `bun run test:e2e` cần `PLAYWRIGHT_CHANNEL=chrome` trên máy này cho tới khi chạy `bunx playwright install chromium` (Playwright 1.66.1 cần bản 1260, máy có 1255).
+- Thị trấn thử: 36 đoạn (4 cung vòng, id 32–35), 20 nút, 104 lối nối, tuyến 3438 m theo lối nối hợp lệ; N4 có 2 nhóm đèn (8/3/11 giây), N10 có 4 nhóm (4/2/18 giây). Lối ra tại N10 từ `major-w`: quay đầu, `delivery`, `x10c`, `x10a` (thẳng), `x10b`. Một kịch bản lái đúng luật đi trọn tuyến trong 271,6 giây khi chưa có đèn và xe khác.
+- `loadLevel` kiểm bằng zod mỗi lần gọi: gọi một lần rồi giữ kết quả.
+- Recorder (Task 12) có thêm `reset()`: khi chơi lại thì gọi `reset()` trên cùng recorder, không tạo mới; nó giữ các phím đang đè và phát lại `press` ở `drain` đầu tiên. Chỉ gọi `drain(state.tick)` một lần mỗi bước, ngay trước `step`, và chỉ khi lượt còn `running`. `.oxlintrc.json` cấm `src/game/input/` import React, Next, PixiJS.
+
+Việc để lại cho task sau:
+
+- **Task 3, 7:** `brakeDistance` là công thức liên tục. Chạy từng bước thì xe lố khoảng `speed / 2` đơn vị (0,12 m ở 50 km/h) nếu cộng vị trí trước khi giảm tốc. Chốt thứ tự trong `step` (giảm tốc rồi mới tiến) và có test xe không vượt vật cản.
+- Quy tắc cạnh nhấn (đã làm ở Task 5): một lần nhấn là sự kiện `press` của lệnh chưa được giữ tại thời điểm đó trong danh sách sự kiện, kể cả khi lệnh được thả ngay trong cùng bước.
+- **Task 6:** `settleAtEnd` đang chạy mỗi bước khi `pos >= length`; chuyển nó tới lúc xe chọn lối nối. Chuyển làn xong sát nút thì xi nhan tắt, người chơi phải bật lại trước khi rẽ. Xe trên lề tới cuối đoạn không có lối nối.
+- **Task 6, 8:** luật nào dựa vào `place.lane` (hủy lượt ở làn `-1`, va chạm) phải chạy sau `settleAtEnd` hoặc xét cả hai làn khi đang chuyển.
+- **Task 7, 9:** xét đèn và nhường đường trên `events` kiểu `"enter"` của `travel`. Đèn đỏ chặn xe khác là thêm một điều kiện "đóng" trong `roomFrom`.
+- **Mưa (plan sau):** khi `grip` thấp, đi thẳng qua ngã tư đúng giới hạn vẫn bị `CARGO_CURVE` (35 + 4 < 50). Lúc đó cho lối nối `straight` ở nút thường một `safeMkmh` không bao giờ chạm.
+- **Server (plan sau):** route nhận replay phải kiểm dạng của cả đối tượng `Replay` trước khi gọi `runReplay`.
+- **Mỗi task từ 5 tới 10:** luật nào đọc dữ liệu nào của màn thì thêm kiểm tra cho dữ liệu đó vào `levels/checks/`. Hiện chưa kiểm: `curves` chồng nhau hoặc `safeMkmh <= 0` (Task 6), `safeMkmh` của lối nối (Task 6), `kerb` chồng nhau khác `noStopping` (Task 10), nhiều `laneEnds` cùng làn (Task 5), `mkmh` của xe khác (Task 8), `period`/`wait`/`cross` của vạch đi bộ (Task 9).
+- **Task 8:** ở làn `-1`, giới hạn tốc độ phải lấy từ đoạn `oppositeId` tại `length - pos`.
+- **Chơi thử (cần quyết):** nhấp ga rồi phanh quanh ngưỡng `SPEEDING` cho trung bình 56,4 km/h trên đường 50 mà không bị phạt (chạy đều hợp lệ tối đa 54). Muốn đóng thì đổi luật: bộ đếm giảm dần thay vì về 0.
+- **Task 8:** "hai xe cùng ở trên hai lối nối xung đột là va chạm" còn thô, nay `conflicts` rộng hơn (dưới 2 m). Cần xét thêm vị trí trên lối nối, và hai xe nối đuôi trên cùng một lối nối phải xét như cùng làn.
+- **Task 8, 9:** xe rẽ trái trên đường ưu tiên không có `yieldTo` với xe đi thẳng ngược chiều.
+- **Cần quyết (mức phạt đèn):** với `YELLOW_LIGHT` 10 giây và `RED_LIGHT` 20 giây, vượt đèn có lợi hơn dừng. Ở 50 km/h: vượt vàng lợi 4,6 giây (đèn 8/3/11) và 11,6 giây (đèn N10 4/2/18); vượt đỏ ở N10 lợi 1,5 giây, vì dừng rồi tăng tốc lại tốn thêm khoảng 5 giây (9,4 giây từ 90 km/h). Đề xuất: `RED_LIGHT` 30 giây với kiểm tra `red <= RED_LIGHT - 10`, `YELLOW_LIGHT` khoảng 25 giây. Đổi thì sửa cả `docs/game-design.md` và test điểm ở Task 4.
+- **Task 8:** xe khác dừng trước đèn không xanh: thêm `tick` và cờ "dừng trước đèn" vào `roomFrom`/`roomAhead` (xe người chơi thì không). Không nút nào có bước toàn đỏ: xe qua vạch ở bước vàng cuối vẫn còn trên lối nối khi nhánh cắt ngang xanh.
+- **Vẽ đèn:** mỗi cột đèn gọi `lightAt(junction, phase.segmentId, state.tick)`; `createWorldView(...).lightPosts` đã có sẵn các bóng đèn để đổi `tint`.
+- **U-turn (trình dựng):** hình lối nối quay đầu gãy khúc ở đỉnh (các mẩu 0,23 m lệch nhau 32°), nên xe quay khoảng 17° mỗi bước ở 30 km/h. Muốn mượt thì đổi đường cong quay đầu trong `levels/build`.
+- **Cần quyết (thiết kế thị trấn):** người lái đúng luật không gặp trạm "làn hết" trên `merge`: theo mũi tên làn của `avenue`, chỉ làn 0 được rẽ trái và nó vào làn 0 của `merge`; làn 1 (làn hết ở 200 m) chỉ tới được từ lối sai. Chọn một: cho làn 1 của `avenue` cũng rẽ trái; cho làn 0 của `merge` hết thay vì làn 1; hoặc chấp nhận.
+- **Task 15:** ba trong bốn loại xe khác không gặp người chơi vì lệch giờ (xe buýt tới N4 lúc 76 giây khi người chơi ở làn 0; xe tải rời `highway` lúc 41 giây, người chơi vào lúc 136 giây; xe ngược chiều hết lúc 134 giây). Gợi ý: xe tải xuất hiện ở giây 125–130, xe ngược chiều ở 140/150/165. Chỉnh lại sau khi có đèn.
+- **Task 13:** `merge` chiều đi giữ `lanes: 2` suốt đoạn, có `laneEnds` ở 200 m: hình vẽ phải thu làn. Vạch đi bộ có hai bản, mỗi chiều của `depot` một bản. Phải `preventDefault` cho Space và phím mũi tên; R và Esc xử lý ngoài `KEYMAP`.
+- **Task 13:** quãng đường trên cung vòng xuyến đo theo mép trong, nên xe ở làn ngoài trông nhanh hơn thật (khoảng 17% ở bán kính 30 m). Chấp nhận, xem lại khi chơi thử.
+
 ## Ràng buộc chung
 
-- `src/game/sim/` chỉ dùng số nguyên. Không `Math.sin/cos/atan2/hypot/pow`, không `**`, không `Date`, `performance`, `Math.random`. Được dùng `Math.sqrt`, `Math.floor`, `Math.trunc`, `Math.min`, `Math.max`, `Math.abs`.
+- `src/game/sim/` chỉ dùng số nguyên. Không `Math.sin/cos/atan2/hypot/pow`, không `**`, không `Date`, `performance`, `Math.random`. Được dùng `Math.sqrt`, `Math.floor`, `Math.round`, `Math.trunc`, `Math.min`, `Math.max`, `Math.abs`.
 - `step` tiến đúng 1 bước, 60 bước mỗi giây, không nhận thời gian.
 - Đầu vào của `sim` chỉ là `press`/`release` của một lệnh tại một bước.
 - `sim` và `loop` không import PixiJS, React, Next, Supabase. `levels/build/` chỉ chạy lúc dựng màn và trong test, không được import từ code chạy trong trình duyệt hay server.
@@ -108,7 +254,7 @@ export type Turn = "left" | "straight" | "right" | "uturn";
 export type Range = { from: number; to: number };
 export type Segment = {
   id: number; length: number; lanes: number; from: number; to: number; // junction id
-  oppositeId: number | null; median: boolean; noEntry: boolean;
+  oppositeId: number | null; median: boolean; noEntry: boolean; ring: boolean; // ring = cung của vòng xuyến
   limits: { from: number; mkmh: number }[];
   solid: (Range & { boundary: number })[];   // boundary b ngăn làn b-1 và b; 0 = vạch tim đường
   laneEnds: { lane: number; at: number }[];
@@ -121,10 +267,10 @@ export type Connector = {
   length: number; turn: Turn; legal: boolean; safeMkmh: number;
   yieldTo: number[]; conflicts: number[]; shape: [number, number][];
 };
-export type LightPhase = { segmentId: number; green: number; yellow: number; red: number }; // số bước, theo thứ tự xanh→vàng→đỏ
+export type LightPhase = { segmentId: number; offset: number; green: number; yellow: number; red: number }; // số bước, theo thứ tự xanh→vàng→đỏ; offset = bước mà pha xanh của đoạn này bắt đầu
 export type Junction = {
   id: number; roundabout: boolean; connectors: Connector[];
-  exits: { from: number; to: number[] }[];   // lối ra của từng đoạn vào, trái → phải
+  exits: { from: number; to: number[]; straight: number | null }[]; // lối ra của từng đoạn vào, trái → phải; straight = chỉ số trong `to` của lối mặc định (lệch hướng ít nhất trong các lối `straight`), null nếu không có
   lights: { offset: number; phases: LightPhase[] } | null;
 };
 export type Crossing = Range & { segmentId: number; period: number; offset: number; wait: number; cross: number };
@@ -173,7 +319,7 @@ export type NodeSource = { id: string; at: [number, number];
   control: "none" | "lights" | "priority" | "roundabout" | "turnaround";
   radiusM?: number;                      // roundabout
   priorityRoad?: [string, string];       // hai đường được ưu tiên tại nút "priority"
-  lightSeconds?: { green: number; yellow: number; red: number } };
+  lightSeconds?: { green: number; yellow: number } };   // đỏ do trình dựng tính
 export type RoadSource = { id: string; from: string; to: string;
   lanes: [number, number];               // [chiều from→to, chiều ngược lại]; 0 = một chiều
   median?: boolean; limitKmh: number; noEntryFrom?: "from" | "to";
@@ -202,7 +348,7 @@ export function teeJunction(): LevelSource;                          // xe đi v
 export function roundabout(): LevelSource;                           // 4 nhánh, bán kính 20 m, 2 làn
 ```
 
-Quy tắc dựng (trình dựng quyết định, sim không biết):
+Quy tắc dựng (trình dựng quyết định, sim không biết). Mọi khoảng cách `…M` trong nguồn đo dọc theo đoạn, tính từ đầu đoạn (sau vạch dừng), không phải từ tâm nút. Nguồn sai (id lạ, khoảng ngược, vị trí ngoài đoạn, làn không có) thì trình dựng ném lỗi.
 
 - Mỗi chiều của một đường là một `Segment`. Đoạn kết thúc ở vạch dừng, cách tâm nút 12 m (vòng xuyến: tại mép vòng).
 - Lối nối là cung Bézier bậc hai giữa cuối làn vào và đầu làn ra; `length` = độ dài đường gấp khúc 16 đoạn, làm tròn về số nguyên.
@@ -210,11 +356,11 @@ Quy tắc dựng (trình dựng quyết định, sim không biết):
 - `turn` theo góc lệch giữa hướng vào và hướng ra: dưới 30° là `straight`, trên 150° là `uturn`, còn lại `left` hoặc `right`.
 - `exits` xếp theo góc, từ trái sang phải; `uturn` (nếu đường có hai chiều và không phải vòng xuyến) nằm ngoài cùng bên trái.
 - `safeMkmh` của lối nối: `straight` = giới hạn của đoạn vào; `left`/`right` = 30 km/h; `uturn` = 15 km/h.
-- `conflicts`: hai lối nối có đường gấp khúc cắt nhau hoặc cùng đích làn. `yieldTo`: tại nút `priority`, lối nối từ đường phụ nhường mọi lối nối xung đột từ đường ưu tiên; tại vòng xuyến, lối vào nhường lối nối chạy trên vòng.
-- Vòng xuyến = các `Segment` cung tròn giữa hai nhánh liên tiếp (ngược chiều kim đồng hồ), 2 làn, `curves` phủ cả cung với `safeMkmh` = 25 km/h, cộng một nút nhỏ ở mỗi nhánh. Tại nút nhỏ, từ cung vòng: lối ra `straight` là chạy tiếp trên vòng, `right` là rời vòng. Rời vòng chỉ có lối nối từ làn ngoài (làn 1). Mọi nút nhỏ có `roundabout: true`.
+- `conflicts`: hai lối nối có đường gấp khúc cách nhau dưới 2 m ở điểm gần nhất, hoặc cùng đích làn. Hai lối nối đi từ cùng một làn của cùng một đoạn không bao giờ xung đột. `yieldTo`: tại nút `priority`, lối nối từ đường phụ nhường mọi lối nối xung đột từ đường ưu tiên; tại vòng xuyến, lối vào nhường lối nối chạy trên vòng.
+- Vòng xuyến = các `Segment` cung tròn giữa hai nhánh liên tiếp (ngược chiều kim đồng hồ), 2 làn, `curves` phủ cả cung với `safeMkmh` = 25 km/h, cộng một nút nhỏ ở mỗi nhánh. Tại nút nhỏ, từ cung vòng: lối ra `straight` là chạy tiếp trên vòng, `right` là rời vòng. Rời vòng chỉ có lối nối từ làn ngoài (làn 1). Lối nối từ nhánh vào vòng có `turn: "straight"`, để xe mặc định đi vào vòng. Mọi lối nối ở nút nhỏ có `safeMkmh` = 25 km/h. Mọi nút nhỏ có `roundabout: true`.
 - `turnaround`: nút một nhánh, chỉ có lối nối `uturn`.
-- Đèn: các nhánh chia hai nhóm theo góc. Nhánh lệch dưới 45° so với trục của nhánh khai báo đầu tiên vào nhóm 1, còn lại nhóm 2 (ngã năm cũng vậy). Nhóm 2 lệch `green + yellow` so với nhóm 1, nên pha đỏ luôn bằng `green + yellow` của nhóm kia.
-- `validateLevel` báo lỗi khi: độ dài lệch hình quá 0,5 m; có (làn, lối ra) thiếu lối nối ngoài vòng xuyến; từ một đoạn nào đó không tới được `goal`; pha đỏ dài hơn `PENALTY_SECONDS.RED_LIGHT` giây; có số không nguyên.
+- Đèn: các nhánh chia nhóm theo thứ tự khai báo. Một nhánh vào nhóm đầu tiên mà mọi nhánh trong đó lệch nó hơn 150° (đối diện); không có thì mở nhóm mới. Với N nhóm, nhóm thứ k có `offset = k * (green + yellow)` và `red = (N - 1) * (green + yellow)`. Mặc định 8 giây xanh, 3 giây vàng.
+- `validateLevel` báo lỗi khi: độ dài lệch hình quá 0,5 m; có (làn, lối ra) thiếu lối nối ngoài vòng xuyến; từ một đoạn nào đó không tới được `goal`; pha đỏ dài hơn `PENALTY_SECONDS.RED_LIGHT` giây; có số không nguyên; đoạn và đoạn `oppositeId` của nó khác độ dài; `exits` của một xe khác trỏ tới lối ra không tồn tại; id, làn hoặc khoảng trỏ ra ngoài dữ liệu; các nhánh của một nút có chu kỳ đèn khác nhau; hai lối nối xung đột từ hai nhánh không đối diện cùng không đỏ ở một bước; `start` hoặc `goal` không nằm trên lề; hai đoạn liên tiếp của `guide` không có lối nối; từ `start` không tới được `goal` chỉ bằng lối nối `legal` và đoạn không `noEntry`.
 
 - [ ] **Bước 1: viết test** `build.spec.ts`
 
@@ -384,11 +530,11 @@ expect(driveIntoLaneEnd().car.place.pos).toBeLessThanOrEqual(laneEndAt);
 
 **Files:** sửa `path.ts`, `rules.ts`, `step.ts`; tạo `junction.spec.ts`.
 
-- Vào một đoạn mới: `car.exit` = chỉ số lối ra `straight` trong `exits` của đoạn đó tại nút phía trước, hoặc `null` nếu không có.
+- Vào một đoạn mới: `car.exit` = `straight` của mục `exits` ứng với đoạn đó tại nút phía trước (có thể là `null`).
 - `exitLeft`/`exitRight` khi nhấn, lúc đang ở trên đoạn: dịch `exit` một nấc, không vượt ra ngoài danh sách; từ `null`, `exitLeft` chọn lối ngoài cùng bên trái không phải `uturn`, `exitRight` chọn lối ngoài cùng bên phải.
 - Tới cuối đoạn: `exit === null` → cuối đoạn là vật cản (xe tự dừng trước vạch). Có lối nối cho (làn, lối ra) → vào lối nối đó. Không có (vòng xuyến, làn trong) → dùng lối ra `straight`.
 - Ở làn `-1` khi tới cuối đoạn → `status: "voided"`.
-- Vào lối nối: `legal === false` → `WRONG_LANE`. `turn` cần xi nhan (`left` và `uturn` cần trái, `right` cần phải) thì xét như chuyển làn: `NO_SIGNAL`, `WRONG_SIGNAL` hoặc `LATE_SIGNAL`. `turn === "straight"` mà xi nhan đang bật → `SIGNAL_NO_TURN`. Ở nút `roundabout` không có lỗi xi nhan nào; đủ xi nhan thì thêm thưởng `ROUNDABOUT_SIGNAL` (trái lúc vào vòng, phải lúc rời vòng).
+- Vào lối nối: `legal === false` → `WRONG_LANE`. `turn` cần xi nhan (`left` và `uturn` cần trái, `right` cần phải) thì xét như chuyển làn: `NO_SIGNAL`, `WRONG_SIGNAL` hoặc `LATE_SIGNAL`. `turn === "straight"` mà xi nhan đang bật → `SIGNAL_NO_TURN`. Ở nút `roundabout` không có lỗi xi nhan nào; đủ xi nhan thì thêm thưởng `ROUNDABOUT_SIGNAL` (trái lúc vào vòng, phải lúc rời vòng). Vào vòng là lối nối đi từ một đoạn không phải cung vòng; rời vòng là lối nối `right` đi từ một cung vòng. Cung vòng là đoạn có `ring: true`.
 - Ra khỏi lối nối: `signal` tắt, xe sang đoạn `to`, làn `toLane`. Đoạn có `noEntry` → `NO_ENTRY`.
 - `CARGO_CURVE`: tốc độ lớn hơn `safeMkmh * grip / 1000` khi đang trên lối nối, hoặc trong một khoảng `curves` của đoạn. Một lỗi mỗi lối nối hoặc mỗi khoảng.
 - Giữ `emergencyBrake` khi `speed > 0` → `CARGO_EMERGENCY`, một lỗi mỗi lần nhấn.
@@ -422,12 +568,12 @@ expect(codes(emergencyStopFrom(kmh(50)))).toEqual(["CARGO_EMERGENCY"]);
 
 **Files:** tạo `src/game/sim/lights.ts`, `lights.spec.ts`; sửa `run-state.ts` (thêm `car.couldStopOnYellow: boolean | null`), `rules.ts`.
 
-**Produces:** `export function lightAt(junction: Junction, segmentId: number, tick: number): "green" | "yellow" | "red" | null;` (`null` khi nút không có đèn).
+**Produces:** `export function lightAt(junction: Junction, segmentId: number, tick: number): "green" | "yellow" | "red" | null;` (`null` khi nút không có đèn). Vị trí trong chu kỳ: `(tick - lights.offset - phase.offset) mod (green + yellow + red)`, luôn không âm.
 
 - Ở bước đèn của đoạn xe đang đi chuyển sang vàng: `couldStopOnYellow = brakeDistance(speed, AUTO_STOP_DECEL * grip / 1000) <= length - pos`. Về `null` khi sang đoạn khác hoặc đèn xanh lại.
 - Qua vạch dừng (vào lối nối) khi vàng và `couldStopOnYellow === true` → `YELLOW_LIGHT`. Khi đỏ → `RED_LIGHT`.
 
-- [ ] **Bước 1: viết test** (`crossroads({ lights: true })`, pha 8 / 3 / 11 giây)
+- [ ] **Bước 1: viết test** (`crossroads({ lights: true })`, xanh 8, vàng 3, đỏ 11 giây)
 
 ```ts
 expect(lightAt(junction, south, 0)).toBe("green");
@@ -538,15 +684,15 @@ Nút (mét, y hướng lên):
 |---|---|---|---|
 | `S0` | (0, -300) | turnaround | sau kho |
 | `N2` | (0, 0) | none | ngã ba: nam, tây, đông |
-| `W2` | (-150, 0) | turnaround | cuối đường cấm |
-| `N4` | (700, 0) | lights 8/3/11 | ngã tư |
+| `W2` | (-80, 0) | turnaround | cuối đường cấm (dời từ (-150, 0) để không cắt ngang `delivery`) |
+| `N4` | (700, 0) | lights 8/3 | ngã tư, 2 nhóm, đỏ 11 giây |
 | `E4` | (850, 0), `S4` (700, -150) | turnaround | lối sai |
-| `N6` | (700, 500) | roundabout, bán kính 20 | 4 nhánh |
+| `N6` | (700, 500) | roundabout, bán kính 30 | 4 nhánh |
 | `E6` | (870, 500), `N6x` (700, 670) | turnaround | lối sai |
 | `C8` | (250, 500) | none | đầu khúc cua |
 | `N9` | (200, 250) | priority, đường ưu tiên `major-e`–`major-w` | ngã ba |
 | `E9` | (350, 250) | turnaround | lối sai, nơi xe cắt ngang xuất phát |
-| `N10` | (-100, 250) | lights 8/3/11 | ngã năm |
+| `N10` | (-100, 250) | lights 4/2 | ngã năm, 4 nhóm, đỏ 18 giây |
 | `X10a` (-250, 250), `X10b` (-206, 356), `X10c` (-206, 144) | | turnaround | ba lối sai |
 | `N11` | (-100, -200) | turnaround | chỗ quay đầu qua dải phân cách |
 
@@ -578,7 +724,7 @@ const town = loadLevel("test-town");
 expect(validateLevel(town)).toEqual([]);
 expect(town).toEqual(buildLevel(testTownSource));                           // JSON đã commit khớp nguồn
 expect(routeLengthM(town, town.guide)).toBeGreaterThan(2_900);
-expect(routeLengthM(town, town.guide)).toBeLessThan(3_300);
+expect(routeLengthM(town, town.guide)).toBeLessThan(3_600);
 expect(exitsAt(town, "N10", "major-w")).toHaveLength(5);                     // 4 lối ra + quay đầu
 expect(town.junctions.filter((j) => j.roundabout)).toHaveLength(4);
 expect(reachesGoalFromEverySegment(town)).toBe(true);                       // lối sai nào cũng quay lại được
@@ -725,3 +871,66 @@ await expect(page.getByTestId("final-state")).toHaveText(JSON.stringify(expected
 ## Sau plan này
 
 Các câu hỏi chơi thử ở mục 11 của thiết kế trả lời được sau Task 15. Bước 4 và 5 của `v1-plan.md` (chương 1, server và leaderboard) cần plan riêng.
+
+### Chạy thử các bước CI ở cỡ máy runner (2027-01-02)
+
+CI chưa từng chạy trên nhánh này (workflow chỉ chạy khi push lên `main` hoặc có PR). Một agent chạy lại từng bước ở 4 CPU (`taskset -c 0-3`):
+
+- Qua hết các bước chạy được: cài đặt, typecheck, lint, prettier; bộ test 202 file, 1958 qua, 5 trượt có chủ đích trong 329 s (2 CPU: 657 s, vẫn qua); `levels:build`, `replays:build`, `assets:build` không lệch; e2e 42 qua với 2 worker.
+- Sửa ba chỗ, không đụng điều kiện kiểm nào: `022bce7` thời hạn e2e đối chiếu lượt chạy mẫu (Firefox cần 16–17 s so với hạn 15 s khi máy bận), `ed40113` thời hạn e2e cảnh báo làn 180 s → 300 s, `932a27d` thời hạn job CI 20 → 40 phút.
+- Chưa kiểm được nếu không có một lượt CI thật: WebKit (21 test), bước `supabase db start` + `db:types`, bước cài trình duyệt Playwright, build khi không có `.env.local`, tổng thời gian job.
+- Để chủ dự án quyết: bộ test có thể mất 7–11 phút trên runner; các lựa chọn là tách workflow thành hai job song song, chia Vitest thành hai phần, hoặc đưa các họ test quét thị trấn sang job chạy đêm.
+- Người điều phối chạy lại ở `932a27d`: typecheck, lint, prettier sạch; e2e 42 qua (bộ test không đổi so với `13d48fe`).
+
+### Mô phỏng nhanh hơn, hành vi không đổi (2027-01-02)
+
+- `1b2d5d5` (`SIM_VERSION` giữ 25): xe khác tìm xe phía trước trong danh sách các xe ở nút giao phía trước thay vì quét mọi xe (`sim/traffic.ts`, `sim/npc-lanes.ts`). Danh sách giữ thứ tự chỉ số tăng dần nên phép tính và thứ tự xét không đổi.
+- Số đo của agent: mỗi bước 77,9 → 44,5 µs (thị trấn đứng yên), lượt lái đúng luật 59,9 → 39,0 µs; `bun run test` khoảng 145–153 s → 112 s, ở 4 CPU 325,5 → 251,1 s.
+- Bằng chứng không đổi hành vi: 193 lượt (3 lượt chạy mẫu, 8 kiểu người lái × 21 ca lệch, người chơi đứng yên × 21 ca, thị trấn có xe con), 1.772.178 bước, băm trạng thái sau mỗi bước trùng khớp hết; kiểm chéo tạm thời 82.696.283 lần tra, 0 lệch.
+- Còn hở: dòng "xếp lại xe vừa di chuyển trong cùng bước" chưa có test ghim (bỏ dòng đó thì vết không đổi trên 193 lượt; chỉ phép kiểm chéo bắt được, và nó không nằm trong repo).
+- Người điều phối tự chạy lại ở `1b2d5d5`: typecheck, lint, prettier sạch; 205 file, 1971 test qua, 5 trượt có chủ đích, 106 s; `replays:build` không lệch; e2e 44 qua.
+- Bước kế nếu muốn nhanh nữa (cần plan, đụng 4 file): `shut` chiếm 18–22% lượt chạy; ước lượng chưa đo thêm 8–10% thời gian bộ test.
+
+### Ghim và soát bản tăng tốc (2027-01-02)
+
+- `734589f`: `moveTraffic` nhận tham số tuỳ chọn thứ năm để người gọi xem từng lần tra xe phía trước (`step` không truyền; vết 193 lượt vẫn trùng `base.txt`, giá mỗi bước không đổi). `06cd745`: 15 test ở `sim/traffic-lookup*.spec.ts` so từng lần tra với quét toàn bộ — cả lượt lái đúng luật (7.811 bước, 340.269 lần tra), 30 s thị trấn có xe con, 10 ca dựng tay, 3 ca dự phòng.
+- Đột biến: bỏ xếp lại sau khi di chuyển, chỉ xếp theo nút giao phía trước, không xếp xe trong nút giao, bỏ các điều kiện dự phòng, không xếp xe người chơi, danh sách rỗng khi đổi làn — đều đỏ. Thứ tự danh sách không ghim vì không ảnh hưởng kết quả.
+- Soát: không tìm thấy trạng thái nào danh sách bỏ sót xe phía trước (vòng xuyến 32.452 lần tra, 0 lệch). Rác mỗi bước giảm từ khoảng 275 kB xuống 147 kB.
+- Còn lại: `traffic.ts` 249 dòng, sát giới hạn; phần chèn có sắp xếp trong `listed` là việc thừa.
+- Người điều phối tự chạy lại ở `06cd745`: typecheck, lint, prettier sạch; 208 file, 1986 test qua, 5 trượt có chủ đích, 108 s; `replays:build` không lệch; e2e 44 qua.
+
+### Dọn phần danh sách tra xe phía trước (2027-01-02)
+
+- `c98643a`: danh sách xe theo nút giao chuyển sang `sim/traffic-near.ts` (69 dòng); `traffic.ts` 249 → 202 dòng. `f4fe128`: thêm vào cuối danh sách thay vì chèn có sắp xếp (thứ tự chỉ chọn tốc độ của xe thắng khi cách đều, giá trị mà `gapAhead` bỏ đi; vết 193 lượt trùng khớp kể cả khi đảo ngược danh sách). `9a85466`: 12 test trực tiếp ở `sim/traffic-near.spec.ts`.
+- Người điều phối tự chạy lại ở `9a85466`: typecheck, lint, prettier sạch; 209 file, 1998 test qua, 5 trượt có chủ đích, 105 s; `replays:build` không lệch; e2e 44 qua. `SIM_VERSION` 25.
+
+### Chủ dự án duyệt (2027-01-02)
+
+"Duyệt hết" trước bảng các việc chờ quyết. Phần thuộc plan này, theo cách hiểu của người điều phối: mở PR nháp để có một lượt CI thật; thời gian CI thì tách workflow thành hai job song song sau khi có số đo thật (không bỏ test nào); lỗ cảnh báo 10–16 m ở lối ra làn trong của vòng xuyến được sửa. Plan "đi làn phải" và âm thanh: xem quyết định ghi ở hai plan đó.
+
+### Lượt CI thật đầu tiên (2027-01-02, PR nháp số 1, lượt 53243352997)
+
+- Tổng 12 phút 52 giây (thời hạn job 40 phút). Bộ test 5 phút 5 giây; bước kiểu dữ liệu Supabase 1 phút, qua; cài trình duyệt 35 giây; e2e 5 phút 41 giây.
+- Qua: cài đặt, typecheck, lint, prettier, bộ test, màn / lượt chạy mẫu / asset / kiểu dữ liệu không lệch. WebKit chạy được.
+- e2e: 61 qua, 1 chập chờn (WebKit, `delivery.e2e.ts:85`, qua khi thử lại), 4 trượt — cả bốn là test âm thanh trên Firefox (`sound-board.e2e.ts:83`, `:112`, `:125`, `sound-gate.e2e.ts:8`): sau khi bấm phím trạng thái vẫn là "bấm phím bất kỳ để bật", tức `AudioContext` của Firefox không chạy trên máy không có thiết bị âm thanh. Chromium và WebKit qua. Đã giao agent âm thanh tìm nguyên nhân và sửa.
+- Với 13 phút một lượt, chưa cần tách workflow thành hai job.
+
+### Chơi thử trên trình duyệt (2027-01-02, ở `50f1d96`, Chrome 159 và Firefox 162)
+
+Agent chỉ đọc, skill `web-game-playtest`. Lượt đúng luật về đích ở cả hai trình duyệt (0 phạt, 126,2 s, 3 sao); không lỗi console. Ảnh và kịch bản: `/tmp/claude-1000/s/210277610991/scratchpad/playtest/`.
+
+- Nặng: trên Firefox mọi hình SVG bị bóp dẹt (xe rộng khoảng 5 px) vì file dựng trong `public/assets/` có `viewBox` mà thiếu `width`/`height`. Đã giao sửa ở bước dựng asset kèm test.
+- Vượt đèn đỏ +30 s nhưng chỉ hiện thông báo "Không xi nhan +3": hai lỗi cùng bước thì chỉ lỗi sau có thông báo.
+- Lối ra làn trong vòng xuyến: phạt +30 s vì xe ngoài màn hình phía sau (16,2 m), mũi tên phải đang trống; khó gặp (901 lượt thử không dính, phải đứng 9,6 s ở lối ra).
+- Phút đầu: giữ W thì xe dừng ở cuối chỗ đỗ, không có chỉ dẫn xi nhan rồi nhập làn; đồng hồ chạy từ lúc tải trang.
+- Mũi tên phải báo trống khi còn xe bên cạnh ở chỗ vạch liền bắt đầu; thưởng xi nhan vòng xuyến trả cả lúc vào và lúc ra (−4 s, bản thiết kế ghi −2 s); biển rẽ ghi "Lối ra 3 · NGAY" 5,9 s từ lúc còn qua lối ra 2; lúc quay đầu màn hình gần như trống; màn dọc 390×844 bảng phím che HUD; người đi bộ khoảng 12 px.
+- Mũi tên cảnh báo mới: ba đợt bật trong lượt đúng luật (2,9 / 3,8 / 4,9 s), không nhấp nháy, xe gây cảnh báo luôn trên màn hình nhưng ở hai đợt cách khoảng 300 px phía trước.
+- Chưa kết luận: nhịp khung hình (máy bận lúc đo); xe khác đổi làn (không xảy ra); mất tiêu điểm và ẩn tab thật; WebKit.
+
+### Sửa hình bị bóp dẹt trên Firefox (2027-01-02)
+
+- Nguyên nhân đã đo: SVG dựng trong `public/assets/` có `viewBox` mà không có `width`/`height`; Firefox vẽ SVG không kích thước vào chỉ một phần khung (xe 214×450: phần có mực rộng 52 px thay vì 214). Bộ nạp và kích thước theo mét không sai.
+- `8e1ed8e`: bước dựng asset ghi `width`/`height` bằng `viewBox` lên mọi SVG (`scripts/asset-dimensions.ts`), 67 file dựng lại, 10 test đơn vị. `ea9ed63`: e2e `sprite-shape.e2e.ts` đo tỉ lệ thân xe người chơi trên ảnh chụp (bản trước sửa: Firefox trượt 3/3; sau sửa 20/20 ở hai trình duyệt).
+- Chrome không trùng từng điểm ảnh nhưng nhìn như cũ (168–436 điểm ảnh lệch tối đa 5/255 ở mép hình).
+- Ghi nhận, không sửa: "WebGL context was lost" trên Firefox là PixiJS tự huỷ một context thử lúc khởi tạo; 10 cảnh báo phông `.woff2` nạp trước mà chưa dùng đến từ cấu hình phông ở `layout.tsx`.
+- Người điều phối: xem ảnh trước/sau của Firefox ở vòng xuyến (xe và biển hết dẹt); chạy lại ở `ea9ed63` trong worktree sạch: typecheck, lint, prettier sạch; 212 file, 2024 test qua, 5 trượt có chủ đích; `assets:build` và `replays:build` không lệch. e2e là số của agent (58 qua), người điều phối chưa tự chạy ở commit này.

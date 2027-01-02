@@ -1,0 +1,50 @@
+[
+  {
+    "code": "P.127",
+    "name": "Tốc độ tối đa cho phép (30 km/h)",
+    "file": "File:Vietnam road sign P127-30.svg",
+    "out": "p-127-30.svg"
+  },
+  {
+    "code": "P.127",
+    "name": "Tốc độ tối đa cho phép (40 km/h)",
+    "file": "File:Vietnam road sign P127-40.svg",
+    "out": "p-127-40.svg"
+  },
+  {
+    "code": "P.127",
+    "name": "Tốc độ tối đa cho phép (50 km/h)",
+    "file": "File:Vietnam road sign P127-50.svg",
+    "out": "p-127-50.svg"
+  },
+  {
+    "code": "P.127",
+    "name": "Tốc độ tối đa cho phép (60 km/h)",
+    "file": "File:Vietnam road sign P127-60.svg",
+    "out": "p-127-60.svg"
+  },
+  {
+    "code": "P.127",
+    "name": "Tốc độ tối đa cho phép (80 km/h)",
+    "file": "File:Vietnam road sign P127-80.svg",
+    "out": "p-127-80.svg"
+  },
+  {
+    "code": "P.102",
+    "name": "Cấm đi ngược chiều",
+    "file": "File:Vietnam road sign P102.svg",
+    "out": "p-102.svg"
+  },
+  {
+    "code": "W.208",
+    "name": "Giao nhau với đường ưu tiên",
+    "file": "File:Vietnam road sign W208.svg",
+    "out": "w-208.svg"
+  },
+  {
+    "code": "P.130",
+    "name": "Cấm dừng xe và đỗ xe",
+    "file": "File:Vietnam road sign P130.svg",
+    "out": "p-130.svg"
+  }
+]

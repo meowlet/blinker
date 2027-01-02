@@ -1,0 +1,70 @@
+.parity {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  height: 100%;
+  padding: 24px;
+  overflow: auto;
+}
+
+.parity h1,
+.parity h2,
+.parity p {
+  margin: 0;
+}
+
+.parity h1 {
+  font-size: 22px;
+}
+
+.parity h2 {
+  font-size: 16px;
+}
+
+.parity section,
+.parity form {
+  display: grid;
+  gap: 8px;
+  max-width: 960px;
+}
+
+.parity pre {
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.parity [data-match="true"] {
+  color: var(--color-good);
+}
+
+.parity [data-match="false"],
+.parity [role="alert"] {
+  color: var(--color-danger);
+}
+
+.parity textarea {
+  padding: 8px;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font:
+    12px ui-monospace,
+    monospace;
+}
+
+.parity button {
+  justify-self: start;
+  padding: 8px 16px;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}

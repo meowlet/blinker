@@ -12,15 +12,26 @@
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "error",
     "react/react-in-jsx-scope": "off",
-    "import/no-unassigned-import": "off"
+    "import/no-unassigned-import": "off",
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "group": ["**/testing", "**/testing-*", "**/testing.*"],
+            "message": "Test helpers (testing*) are for specs and scripts/build-replays.ts only: the game must not depend on them."
+          }
+        ]
+      }
+    ]
   },
-  "ignorePatterns": ["src/lib/supabase/database.types.ts"],
+  "ignorePatterns": ["src/lib/supabase/database.types.ts", "*.level.json"],
   "env": {
     "browser": true
   },
   "overrides": [
     {
-      "files": ["src/game/sim/**", "src/game/loop/**"],
+      "files": ["src/game/sim/**", "src/game/loop/**", "src/game/input/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -29,15 +40,60 @@
               {
                 "group": [
                   "pixi.js",
-                  "pixi.js/*",
+                  "pixi.js/**",
                   "@pixi/*",
                   "react",
+                  "react/**",
                   "react-dom",
+                  "react-dom/**",
                   "next",
                   "next/*",
                   "@supabase/*"
                 ],
-                "message": "The simulation is plain TypeScript: no renderer, UI or network imports."
+                "message": "The simulation and its input are plain TypeScript: no renderer, UI or network imports."
+              },
+              {
+                "group": ["**/audio", "**/audio/**"],
+                "message": "Sound only reads the run state: the simulation, the loop and the input never import it."
+              },
+              {
+                "group": ["**/testing", "**/testing-*", "**/testing.*"],
+                "message": "Test helpers (testing*) are for specs and scripts/build-replays.ts only: the game must not depend on them."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/game/audio/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "pixi.js",
+                  "pixi.js/**",
+                  "@pixi/*",
+                  "react",
+                  "react/**",
+                  "react-dom",
+                  "react-dom/**",
+                  "next",
+                  "next/*",
+                  "@supabase/*"
+                ],
+                "message": "Sound is plain TypeScript over Web Audio: no renderer, UI or network imports."
+              },
+              {
+                "group": ["**/render", "**/render/**"],
+                "message": "Sound reads the run state, never the views that draw it."
+              },
+              {
+                "group": ["**/testing", "**/testing-*", "**/testing.*"],
+                "message": "Test helpers (testing*) are for specs and scripts/build-replays.ts only: the game must not depend on them."
               }
             ]
           }
@@ -174,6 +230,50 @@
           {
             "name": "performance",
             "message": "The simulation has no clock: time is the tick count."
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/*.spec.ts", "**/*.spec.tsx", "**/testing*.ts"],
+      "rules": {
+        "no-restricted-imports": "off"
+      }
+    },
+    {
+      "files": [
+        "src/game/sim/**/*.spec.ts",
+        "src/game/sim/**/testing*.ts",
+        "src/game/loop/**/*.spec.ts",
+        "src/game/loop/**/testing*.ts",
+        "src/game/input/**/*.spec.ts",
+        "src/game/input/**/testing*.ts"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "pixi.js",
+                  "pixi.js/**",
+                  "@pixi/*",
+                  "react",
+                  "react/**",
+                  "react-dom",
+                  "react-dom/**",
+                  "next",
+                  "next/*",
+                  "@supabase/*"
+                ],
+                "message": "The simulation and its input are plain TypeScript: no renderer, UI or network imports."
+              },
+              {
+                "group": ["**/audio", "**/audio/**"],
+                "message": "Sound only reads the run state: the simulation, the loop and the input never import it."
+              }
+            ]
           }
         ]
       }

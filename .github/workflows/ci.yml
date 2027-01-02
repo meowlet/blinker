@@ -12,7 +12,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     env:
       NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-publishable-key
@@ -24,6 +24,21 @@ jobs:
       - run: bun run lint
       - run: bun run format:check
       - run: bun run test
+      - name: Built levels match their sources
+        run: |
+          bun run levels:build
+          git diff --exit-code -- src/game/levels/
+          test -z "$(git status --porcelain -- src/game/levels/)"
+      - name: Stored sample replays match what the build writes
+        run: |
+          bun run replays:build
+          git diff --exit-code -- src/game/sim/replays/
+          test -z "$(git status --porcelain -- src/game/sim/replays/)"
+      - name: Built assets match their sources
+        run: |
+          bun run assets:build
+          git diff --exit-code -- public/assets/ src/game/assets/
+          test -z "$(git status --porcelain -- public/assets/ src/game/assets/)"
       - name: Generated database types match the migrations
         run: |
           mise exec -- supabase db start
@@ -34,6 +49,11 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
       - run: bunx playwright install --with-deps chromium firefox webkit
+      - name: Start a sound server with a null sink, which Firefox needs to run an AudioContext
+        run: |
+          sudo apt-get install -y pulseaudio
+          pulseaudio --start --exit-idle-time=-1
+          pactl info
       - run: bun run test:e2e
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}

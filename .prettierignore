@@ -1,3 +1,5 @@
 src/lib/supabase/database.types.ts
 .claude/skills/
 bun.lock
+*.level.json
+src/game/sim/replays/*.json
