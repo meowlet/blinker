@@ -11,6 +11,12 @@ import type { Npc, Place, RunState } from "./run-state";
 import { spotFree } from "./spawns";
 import { capBeforeObstacle, stopDistance } from "./speed";
 import { shut } from "./traffic-gate";
+import {
+  listByJunction,
+  listedNear,
+  relist,
+  type ByJunction,
+} from "./traffic-near";
 import { ACCEL, BRAKE_MAX, CAR_LENGTH, FOLLOW_GAP } from "./tuning";
 
 export { mustYield } from "./gates";
@@ -39,59 +45,7 @@ function fullBrakeTravel(speed: number, brake: number): number {
   return ticks * speed - (brake * ticks * (ticks + 1)) / 2;
 }
 
-type Near = number[][];
-
 export type Lookup = (...looked: Parameters<typeof gapAhead>) => void;
-
-function junctionsBy(level: Level, body: Body | undefined): [number, number] {
-  if (!body) return [-1, -1];
-  const { place } = body;
-  if (place.kind === "connector") return [place.junctionId, place.junctionId];
-  const road = level.segments[place.id];
-  return road ? [road.from, road.to] : [-1, -1];
-}
-
-function listed(near: Near, junction: number, n: number, on: boolean): void {
-  if (junction < 0) return;
-  const list = (near[junction] ??= []);
-  const at = list.indexOf(n);
-  if (on === at >= 0) return;
-  if (!on) list.splice(at, 1);
-  else {
-    const after = list.findIndex((other) => other > n);
-    list.splice(after < 0 ? list.length : after, 0, n);
-  }
-}
-
-function placed(
-  level: Level,
-  near: Near,
-  n: number,
-  was: Body | undefined,
-  now: Body | undefined,
-): void {
-  const [from, to] = junctionsBy(level, was);
-  const [nextFrom, nextTo] = junctionsBy(level, now);
-  if (from === nextFrom && to === nextTo) return;
-  listed(near, from, n, false);
-  listed(near, to, n, false);
-  listed(near, nextFrom, n, true);
-  listed(near, nextTo, n, true);
-}
-
-function nearTo(level: Level, at: Place, near: Near): number[] | null {
-  if (at.kind === "connector") {
-    const junction = level.junctions[at.junctionId];
-    const onto = level.segments[junction?.connectors[at.id]?.to ?? -1];
-    return onto?.from === at.junctionId ? (near[at.junctionId] ?? []) : null;
-  }
-  const road = level.segments[at.id];
-  if (!road || level.junctions[road.to]?.id !== road.to) return null;
-  const facing =
-    road.oppositeId === null ? road : level.segments[road.oppositeId];
-  const met = facing?.from === road.to || facing?.to === road.to;
-  return met ? (near[road.to] ?? []) : null;
-}
 
 function moved(
   level: Level,
@@ -99,7 +53,7 @@ function moved(
   others: Others,
   self: number,
   tick: number,
-  near: Near,
+  near: ByJunction,
   seen: Lookup | undefined,
 ): Npc | null {
   const spawn = level.traffic[was.spawn];
@@ -132,7 +86,7 @@ function moved(
       pace = Math.min(pace, slows ? before : Math.max(npc.speed, before));
       const walkers = walkersAhead(level, place, tick);
       if (walkers !== null) gate = Math.min(gate, gone + walkers);
-      const among = nearTo(level, place, near);
+      const among = listedNear(level, place, near);
       seen?.(level, npc, place, others, self, among);
       return gapAhead(level, npc, place, others, self, among);
     },
@@ -203,15 +157,14 @@ export function moveTraffic(
     exit: level.traffic[npc.spawn]?.exits[npc.exitIndex] ?? null,
   });
   const others: (Body | undefined)[] = [car, ...npcs.map(routed)];
-  const near: Near = [];
-  others.forEach((body, n) => placed(level, near, n, undefined, body));
+  const near = listByJunction(level, others);
   const next: Npc[] = [];
   npcs.forEach((npc, n) => {
     const after = moved(level, npc, others, n + 1, tick, near, seen);
     if (after) next.push(after);
     if (after === npc) return;
     const body = after ? routed(after) : undefined;
-    placed(level, near, n + 1, others[n + 1], body);
+    relist(level, near, n + 1, others[n + 1], body);
     others[n + 1] = body;
   });
   if (waiting.length === 0 && !due) return { npcs: next, waiting };
