@@ -25,6 +25,8 @@ export type FakeNode = {
   started: boolean;
   startedAt: number | null;
   stopped: boolean;
+  stopAt: number | null;
+  into: unknown[];
   gain: FakeParam;
   frequency: FakeParam;
   Q: FakeParam;
@@ -37,7 +39,7 @@ export type FakeNode = {
   buffer: unknown;
   loop: boolean;
   fftSize: number;
-  connect(): void;
+  connect(to: unknown): void;
   disconnect(): void;
   start(when?: number): void;
   stop(when?: number): void;
@@ -133,6 +135,8 @@ export function fakeAudio(): FakeAudio {
       started: false,
       startedAt: null,
       stopped: false,
+      stopAt: null,
+      into: [],
       gain: param(1),
       frequency: param(440),
       Q: param(1),
@@ -145,7 +149,10 @@ export function fakeAudio(): FakeAudio {
       buffer: null,
       loop: false,
       fftSize: 2048,
-      connect: guard,
+      connect(to) {
+        guard();
+        made.into.push(to);
+      },
       disconnect: guard,
       start(when) {
         guard();
@@ -154,7 +161,8 @@ export function fakeAudio(): FakeAudio {
       },
       stop(when) {
         guard();
-        if (when === undefined) made.stopped = true;
+        if (when === undefined || made.stopAt !== null) made.stopped = true;
+        made.stopAt = when ?? null;
       },
       addEventListener: (_name, listener) => void ended.add(listener),
       end() {

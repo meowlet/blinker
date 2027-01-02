@@ -2,7 +2,13 @@ import { createAudioGate } from "./audio-gate";
 import type { BedLevels, SoundOutput, SoundStatus } from "./cues";
 import { limiterInto } from "./limiter";
 import { BEDS, RECIPES } from "./sound-recipes";
-import { playRecipe, soon, startBed, type BedVoice } from "./voice";
+import {
+  playRecipe,
+  soon,
+  startBed,
+  type BedVoice,
+  type ToneVoice,
+} from "./voice";
 
 export const MASTER_GAIN = 0.8;
 export const MAX_VOICES = 8;
@@ -73,7 +79,8 @@ function glide(graph: Graph, node: GainNode, to: number, over: number): void {
 export function createWebAudioOutput(
   onStatus: (status: SoundStatus) => void,
 ): SoundOutput & { level(): number } {
-  const voices: Set<AudioScheduledSourceNode>[] = [];
+  const voices: Set<ToneVoice>[] = [];
+  const fading = new Set<ToneVoice>();
   let graph: Graph | null = null;
   let muted = false;
   let held = false;
@@ -123,19 +130,28 @@ export function createWebAudioOutput(
   window.addEventListener("pointerdown", gesture);
   document.addEventListener("visibilitychange", onVisibility);
 
-  function silence(voice: Set<AudioScheduledSourceNode>): void {
-    for (const source of voice) quietly(() => source.stop());
+  function silence(context: AudioContext, voice: Set<ToneVoice>): void {
+    const from = soon(context);
+    for (const tone of voice) {
+      fading.add(tone);
+      tone.release(from);
+    }
   }
 
-  function stopAll(): void {
-    for (const voice of voices.splice(0)) silence(voice);
+  function fadeAll({ context }: Graph): void {
+    for (const voice of voices.splice(0)) silence(context, voice);
   }
 
-  function ended(
-    voice: Set<AudioScheduledSourceNode>,
-    source: AudioScheduledSourceNode,
-  ): void {
-    voice.delete(source);
+  function cutAll(): void {
+    for (const voice of voices.splice(0))
+      for (const tone of voice) fading.add(tone);
+    for (const { source } of fading) quietly(() => source.stop());
+    fading.clear();
+  }
+
+  function ended(voice: Set<ToneVoice>, tone: ToneVoice): void {
+    voice.delete(tone);
+    fading.delete(tone);
     const index = voice.size === 0 ? voices.indexOf(voice) : -1;
     if (index !== -1) voices.splice(index, 1);
   }
@@ -146,7 +162,7 @@ export function createWebAudioOutput(
     document.removeEventListener("visibilitychange", onVisibility);
     const made = graph;
     graph = null;
-    stopAll();
+    cutAll();
     if (made !== null) {
       quietly(() => made.road.stop());
       quietly(() => made.brake.stop());
@@ -161,11 +177,11 @@ export function createWebAudioOutput(
         const to = cue.id.startsWith("ui") ? ui : sfx;
         const at = soon(context) + Math.max(0, cue.delayMs) / 1000;
         for (const oldest of voices.splice(0, voices.length + 1 - MAX_VOICES))
-          silence(oldest);
+          silence(context, oldest);
         const voice = new Set(playRecipe(context, to, RECIPES[cue.id], at));
         voices.push(voice);
-        for (const source of voice)
-          source.addEventListener("ended", () => ended(voice, source));
+        for (const tone of voice)
+          tone.source.addEventListener("ended", () => ended(voice, tone));
       });
     },
     setBeds(levels) {
@@ -194,7 +210,7 @@ export function createWebAudioOutput(
       );
     },
     stopAll() {
-      guarded(stopAll);
+      guarded(fadeAll);
     },
     level() {
       let peak = 0;

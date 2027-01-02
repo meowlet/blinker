@@ -1,5 +1,5 @@
 import type { SoundStatus } from "./cues";
-import type { FakeAudio } from "./testing-audio";
+import type { FakeAudio, FakeContext, FakeNode } from "./testing-audio";
 import { createWebAudioOutput } from "./web-audio-output";
 
 export function settled(): Promise<void> {
@@ -14,4 +14,10 @@ export async function openOutput(audio: FakeAudio) {
   const context = audio.contexts[0];
   if (!context) throw new Error("no context");
   return { output, statuses, context };
+}
+
+export function levelOf(context: FakeContext, source: FakeNode): FakeNode {
+  const next = context.nodes.find((node) => node === source.into[0]);
+  if (!next) throw new Error("the source goes nowhere");
+  return next.kind === "gain" ? next : levelOf(context, next);
 }

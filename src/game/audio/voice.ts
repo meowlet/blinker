@@ -7,6 +7,8 @@ const ATTACK_SHARE = 0.2;
 const FLOOR = 0.001;
 const TAIL_S = 0.01;
 const BED_GLIDE_S = 0.08;
+const RELEASE_S = 0.003;
+const RELEASE_STOP_S = 0.02;
 
 export const LEAD_S = 0.045;
 const QUANTUM_FRAMES = 128;
@@ -60,23 +62,26 @@ function sourceOf(
   return source;
 }
 
+export type ToneVoice = {
+  source: AudioScheduledSourceNode;
+  release(at: number): void;
+};
+
 function playTone(
   context: BaseAudioContext,
   to: AudioNode,
   tone: Tone,
   tune: number,
   at: number,
-): AudioScheduledSourceNode {
+): ToneVoice {
   const start = at + tone.startMs / 1000;
   const length = tone.lengthMs / 1000;
+  const peaked = start + Math.min(MAX_ATTACK_S, length * ATTACK_SHARE);
   const end = start + length;
   const source = sourceOf(context, tone, tune, start, end);
   const level = context.createGain();
   level.gain.setValueAtTime(0, start);
-  level.gain.linearRampToValueAtTime(
-    tone.peak,
-    start + Math.min(MAX_ATTACK_S, length * ATTACK_SHARE),
-  );
+  level.gain.linearRampToValueAtTime(tone.peak, peaked);
   level.gain.exponentialRampToValueAtTime(FLOOR, end);
   const nodes: AudioNode[] = [source, level];
   if (tone.filter) {
@@ -94,7 +99,30 @@ function playTone(
   });
   source.start(start);
   source.stop(end + TAIL_S);
-  return source;
+  return {
+    source,
+    release(from) {
+      level.gain.cancelScheduledValues(from);
+      if (from <= start) {
+        level.gain.setValueAtTime(0, from);
+        source.stop(from);
+        return;
+      }
+      if (from < peaked)
+        level.gain.linearRampToValueAtTime(
+          (tone.peak * (from - start)) / (peaked - start),
+          from,
+        );
+      else if (from < end)
+        level.gain.exponentialRampToValueAtTime(
+          tone.peak *
+            Math.pow(FLOOR / tone.peak, (from - peaked) / (end - peaked)),
+          from,
+        );
+      level.gain.setTargetAtTime(0, from, RELEASE_S);
+      source.stop(Math.min(from + RELEASE_STOP_S, end + TAIL_S));
+    },
+  };
 }
 
 export function playRecipe(
@@ -103,7 +131,7 @@ export function playRecipe(
   recipe: Recipe,
   at: number,
   spread: number = Math.random() * 2 - 1,
-): AudioScheduledSourceNode[] {
+): ToneVoice[] {
   const tune = 1 + spread * recipe.detune;
   return recipe.tones.map((tone) => playTone(context, to, tone, tune, at));
 }
