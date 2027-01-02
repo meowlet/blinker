@@ -349,9 +349,9 @@ Số đo:
 
 | Task | Nội dung | Trạng thái | Commit |
 |---|---|---|---|
-| 1 | Bộ đo làn thành spec | chưa làm | |
-| 2 | Ghi luật về sử dụng làn vào bản thiết kế | chưa làm | |
-| 3 | Mũi tên làn ở cuối khúc cua, nhịp xe tải, dựng lại màn và replay | chưa làm | |
+| 1 | Bộ đo làn thành spec | xong | `0960fe1` |
+| 2 | Ghi luật về sử dụng làn vào bản thiết kế | xong | `83a844c` |
+| 3 | Mũi tên làn ở cuối khúc cua, nhịp xe tải, dựng lại màn và replay | dừng trước khi commit, chờ chủ dự án | |
 | 4 | Gợi ý làn trên HUD | chưa làm | |
 | 5 | Chốt đích, soát toàn bộ | chưa làm | |
 
@@ -372,3 +372,14 @@ Chủ dự án trả lời "duyệt hết" trước bảng các việc chờ quy
 | KR-9 | Dòng xe nhanh ở làn trái | Duyệt hoãn; trần 55 giữ nguyên |
 
 Skill đã dùng khi viết plan: `writing-plans`, `game-docs` (chỉ để biết cách các task sau sửa `game-design.md`: sửa tại chỗ, không đổi cấu trúc).
+
+### Task 1–2 xong, Task 3 dừng (2027-01-02)
+
+- Task 1 (`0960fe1`): `test-town-lanes.spec.ts` (6 test, 21 ca lệch), `Habits.keepsLeftUntilM`, `lanesFor`. Số khớp phép đo của plan: 129,2 / 131,3 / 135,3 s; 12 trên 21 lượt nằm làn trái ít nhất 5 s trên cao tốc khi làn phải trống. Ba chỗ lệch so với chữ của plan đã sửa tại chỗ (`380c294`).
+- Task 2 (`83a844c`): `docs/game-design.md` §9 và §5. Trích Nghị định 168 ghi "trích từ bản quét" vì không lấy được bản chữ sạch.
+- Người điều phối chạy lại ở `380c294` trong worktree sạch: typecheck, lint, prettier sạch; 211 file, 2011 test qua, 5 trượt có chủ đích; `replays:build` không lệch.
+- Task 3 đo 8 / 10 / 12 s với mũi tên mới rồi dừng, không commit gì. Chọn 12 s theo KR-4 (10 s: mốc giao lên 190, độ lệch 17,1 s, lợi không bị phạt 10,52 s, 28 test đỏ so với 17). Hai điều kiện dừng đều chạm ở 12 s:
+  - KR-8: người nằm làn trái rồi rẽ phải sai làn (+3 s) đạt trung bình 129,9 so với 130,0 của người lái đúng luật, thắng ở 5/21 ca (tới 10,17 s); thua người lái biết vượt (127,6). Người nằm làn trái không phạm luật thắng người đúng luật ở 13/21 ca.
+  - KR-5: sàn "trong khung" của cao tốc đo 0,795 (đã duyệt 0,81, vốn là số của 5 ca); "bị phạt ở ít nhất 4 ca" thành 0 ca; khoảng 120–140 s khớp (142,3) nhưng "không ca nào lệch quá 12" trượt ở 13,8 s. Ngoài danh sách: dao động theo pha đèn 18,85 s (giới hạn 8); đứng 15 s đầu mất 64,9 s (giới hạn 35); hai ca "không nhường, +4 km/h" không còn bị phạt `NO_YIELD`; "vượt xe tải ở làn phải ở mọi ca" hụt ca −2; xe con không còn sang làn trái trên cao tốc.
+- Được gì ở 12 s: có xe phía trước ở làn mình 28% cao tốc, 74% khúc cua, 20% major-w (hôm nay 0 / 0 / 0).
+- Số liệu: `/tmp/claude-1000/s/210277610991/scratchpad/kr-impl/`.

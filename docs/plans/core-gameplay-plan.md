@@ -914,3 +914,15 @@ CI chưa từng chạy trên nhánh này (workflow chỉ chạy khi push lên `m
 - Qua: cài đặt, typecheck, lint, prettier, bộ test, màn / lượt chạy mẫu / asset / kiểu dữ liệu không lệch. WebKit chạy được.
 - e2e: 61 qua, 1 chập chờn (WebKit, `delivery.e2e.ts:85`, qua khi thử lại), 4 trượt — cả bốn là test âm thanh trên Firefox (`sound-board.e2e.ts:83`, `:112`, `:125`, `sound-gate.e2e.ts:8`): sau khi bấm phím trạng thái vẫn là "bấm phím bất kỳ để bật", tức `AudioContext` của Firefox không chạy trên máy không có thiết bị âm thanh. Chromium và WebKit qua. Đã giao agent âm thanh tìm nguyên nhân và sửa.
 - Với 13 phút một lượt, chưa cần tách workflow thành hai job.
+
+### Chơi thử trên trình duyệt (2027-01-02, ở `50f1d96`, Chrome 159 và Firefox 162)
+
+Agent chỉ đọc, skill `web-game-playtest`. Lượt đúng luật về đích ở cả hai trình duyệt (0 phạt, 126,2 s, 3 sao); không lỗi console. Ảnh và kịch bản: `/tmp/claude-1000/s/210277610991/scratchpad/playtest/`.
+
+- Nặng: trên Firefox mọi hình SVG bị bóp dẹt (xe rộng khoảng 5 px) vì file dựng trong `public/assets/` có `viewBox` mà thiếu `width`/`height`. Đã giao sửa ở bước dựng asset kèm test.
+- Vượt đèn đỏ +30 s nhưng chỉ hiện thông báo "Không xi nhan +3": hai lỗi cùng bước thì chỉ lỗi sau có thông báo.
+- Lối ra làn trong vòng xuyến: phạt +30 s vì xe ngoài màn hình phía sau (16,2 m), mũi tên phải đang trống; khó gặp (901 lượt thử không dính, phải đứng 9,6 s ở lối ra).
+- Phút đầu: giữ W thì xe dừng ở cuối chỗ đỗ, không có chỉ dẫn xi nhan rồi nhập làn; đồng hồ chạy từ lúc tải trang.
+- Mũi tên phải báo trống khi còn xe bên cạnh ở chỗ vạch liền bắt đầu; thưởng xi nhan vòng xuyến trả cả lúc vào và lúc ra (−4 s, bản thiết kế ghi −2 s); biển rẽ ghi "Lối ra 3 · NGAY" 5,9 s từ lúc còn qua lối ra 2; lúc quay đầu màn hình gần như trống; màn dọc 390×844 bảng phím che HUD; người đi bộ khoảng 12 px.
+- Mũi tên cảnh báo mới: ba đợt bật trong lượt đúng luật (2,9 / 3,8 / 4,9 s), không nhấp nháy, xe gây cảnh báo luôn trên màn hình nhưng ở hai đợt cách khoảng 300 px phía trước.
+- Chưa kết luận: nhịp khung hình (máy bận lúc đo); xe khác đổi làn (không xảy ra); mất tiêu điểm và ẩn tab thật; WebKit.
