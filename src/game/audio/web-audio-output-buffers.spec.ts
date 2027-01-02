@@ -37,6 +37,23 @@ afterEach(() => {
 });
 
 describe("the rendered cues of the web audio output", () => {
+  it("a context that stays suspended is asked to resume once per key press, not per repeat of a held key", async () => {
+    const { output, statuses } = rig();
+    audio.faults.stuck = true;
+    audio.press();
+    for (let n = 0; n < 30; n++) audio.press(true);
+    await settled();
+    expect(audio.contexts.map(({ resumes }) => resumes)).toEqual([1]);
+    audio.press();
+    await settled();
+    expect(audio.contexts.map(({ resumes }) => resumes)).toEqual([2]);
+    expect(statuses).toEqual([]);
+    output.play({ id: "signalTick", delayMs: 0 });
+    expect(audio.sources().length).toBe(2);
+    expect(() => output.destroy()).not.toThrow();
+    expect(audio.contexts.map(({ closes }) => closes)).toEqual([1]);
+  });
+
   it("renders every cue once after the key press, at the rate of the context", async () => {
     rig();
     expect(audio.renders).toEqual([]);

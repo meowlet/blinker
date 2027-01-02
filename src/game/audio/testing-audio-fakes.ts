@@ -1,4 +1,4 @@
-export type Listener = () => void;
+export type Listener = (event: { repeat: boolean }) => void;
 
 export type FakeEvent = {
   kind: "set" | "linear" | "exponential" | "target" | "cancel";
@@ -54,6 +54,7 @@ export type FakeContext = {
   destination: object;
   nodes: FakeNode[];
   closes: number;
+  resumes: number;
   length: number;
   rendered: object | null;
   startRendering(): Promise<object>;

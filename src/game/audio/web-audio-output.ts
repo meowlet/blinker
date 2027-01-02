@@ -141,8 +141,11 @@ export function createWebAudioOutput(
     }
   }
 
+  const onKey = (event: KeyboardEvent) => {
+    if (!event.repeat) gesture();
+  };
   const onVisibility = () => gate.setHidden(document.hidden);
-  window.addEventListener("keydown", gesture);
+  window.addEventListener("keydown", onKey);
   window.addEventListener("pointerdown", gesture);
   document.addEventListener("visibilitychange", onVisibility);
 
@@ -168,7 +171,7 @@ export function createWebAudioOutput(
   }
 
   function release(): void {
-    window.removeEventListener("keydown", gesture);
+    window.removeEventListener("keydown", onKey);
     window.removeEventListener("pointerdown", gesture);
     document.removeEventListener("visibilitychange", onVisibility);
     const made = graph;

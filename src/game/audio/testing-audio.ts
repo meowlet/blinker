@@ -17,10 +17,11 @@ export type FakeAudio = {
     source: boolean;
     render: boolean;
     offline: boolean;
+    stuck: boolean;
     everything: boolean;
   };
   listeners(): number;
-  press(): void;
+  press(repeat?: boolean): void;
   sources(): FakeNode[];
   restore(): void;
 };
@@ -45,6 +46,7 @@ export function fakeAudio(): FakeAudio {
     source: false,
     render: false,
     offline: false,
+    stuck: false,
     everything: false,
   };
   const page = target();
@@ -119,7 +121,7 @@ export function fakeAudio(): FakeAudio {
       },
       addEventListener: (_name, listener) => void ended.add(listener),
       end() {
-        for (const listener of ended) listener();
+        for (const listener of ended) listener({ repeat: false });
       },
       getFloatTimeDomainData: guard,
     };
@@ -134,6 +136,7 @@ export function fakeAudio(): FakeAudio {
       destination: {},
       nodes: [],
       closes: 0,
+      resumes: 0,
       length: frames,
       rendered: null,
       startRendering() {
@@ -142,6 +145,8 @@ export function fakeAudio(): FakeAudio {
         return Promise.resolve(made.rendered);
       },
       resume() {
+        made.resumes += 1;
+        if (faults.stuck) return new Promise(() => undefined);
         made.state = "running";
         return Promise.resolve();
       },
@@ -202,8 +207,9 @@ export function fakeAudio(): FakeAudio {
         (sum, set) => sum + set.size,
         0,
       ),
-    press() {
-      for (const listener of [...(page.heard.get("keydown") ?? [])]) listener();
+    press(repeat = false) {
+      for (const listener of [...(page.heard.get("keydown") ?? [])])
+        listener({ repeat });
     },
     sources: () =>
       contexts.flatMap(({ nodes }) =>
