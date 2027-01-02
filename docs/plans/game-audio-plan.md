@@ -230,7 +230,7 @@ Lượt ẩu dừng ở −27,8 LUFS, chưa tới đích −24 ±2: muốn tới
 
 - **Không điều gì chỉ báo bằng tiếng.** Hình đi kèm từng tiếng: đèn xi nhan HUD và trên xe; thân xe nghiêng khi sang làn; mũi tên gạch chéo; nhãn "QUÁ n"; thông báo phạt và thưởng (vùng `<output>` đã có); biển lối rẽ ghi "Ngay"; bảng kết quả và hàng sao; biển "Tạm dừng". Hai nền `road` và `brake` lặp lại con số trên biển tốc độ.
 - Nút tiếng: `<button aria-pressed>` có nhãn chữ, `aria-keyshortcuts="M"`, `tabIndex={-1}` như nút bảng phím (Tab và Space là của xe). Ba trạng thái đọc được bằng chữ: "Tiếng: bấm phím bất kỳ để bật", "Tiếng bật", "Tiếng tắt"; hỏng thì "Không có tiếng".
-- **Lưu lựa chọn:** `localStorage`, khoá `blinker:sound`, giá trị `{"v":1,"muted":boolean}`, đọc bằng zod; hỏng, sai phiên bản hoặc trình duyệt chặn lưu trữ thì dùng mặc định (bật) và không báo lỗi. Đây là lựa chọn của thiết bị, không lên Supabase.
+- **Lưu lựa chọn:** `localStorage`, khoá `blinker:sound`, giá trị `{"v":1,"muted":boolean}`, đọc bằng `parseSoundPrefs` viết tay (không dùng zod, để zod không vào gói tải đầu của `/`); hỏng, sai phiên bản hoặc trình duyệt chặn lưu trữ thì dùng mặc định (bật) và không báo lỗi. Đây là lựa chọn của thiết bị, không lên Supabase.
 - `prefers-reduced-motion` **không liên quan**: nó nói về chuyển động. Âm thanh không đọc nó, và bật nó không tắt tiếng nào.
 - Tiếng phạt không biến tấu và không to dần khi lặp: người nhạy tiếng ồn tắt bằng M mà không mất thông tin.
 
@@ -287,17 +287,31 @@ Lượt ẩu dừng ở −27,8 LUFS, chưa tới đích −24 ±2: muốn tới
 
 **Skill:** `save-systems`, `game-ui-ux`, `vercel-react-best-practices`, `playwright-best-practices`, `next-dev-loop`.
 
-**Files:** sửa `src/game/create-game.ts` (`GameEvents` thêm `onSound(status: SoundStatus): void`; `Game` thêm `setMuted(muted: boolean): void`; gọi `tick` trong `advance`, `hud` và `frame` trong `draw`, `ended`, `setPaused`, `restarted`; `destroy` qua `release.beforeApp`), `src/features/play/game-stage.tsx`, `hud.tsx`, `src/styles/hud-panels.css`; tạo `src/features/play/sound-toggle.tsx`, `sound-prefs.ts`, `sound-prefs.spec.ts`, `e2e/sound.e2e.ts`; thêm dòng "M: tiếng" vào `KEYS` của `keys-legend.tsx` (test đang đếm 8 dòng: sửa thành 9).
+**Files:** sửa `src/game/create-game.ts` (`GameEvents` thêm `onSound(status: SoundStatus): void`; `Game` thêm `setMuted(muted: boolean): void` và `soundLevel(): number`; `createGame` nhận thêm `options: { muted }` để lựa chọn đã lưu có hiệu lực từ lúc tạo; đầu ra và đạo diễn tạo trong `start`, `destroy` qua `release.beforeApp`), `src/game/audio/sound-director.ts`, `src/features/play/game-stage.tsx`, `hud.tsx`, `src/styles/hud-panels.css`, `hud.css`; tạo `src/features/play/sound-toggle.tsx`, `sound-prefs.ts`, `sound-prefs.spec.ts`, `e2e/sound.e2e.ts`; thêm test vào `e2e/sound-gate.e2e.ts`; thêm dòng "M: tiếng" vào `KEYS` của `keys-legend.tsx` (test đếm 9 dòng; các e2e tìm nút bảng phím bằng tên "Phím K" vì nút tiếng khi khoá cũng có chữ "phím").
 
-- [ ] Test đỏ, `sound-prefs.spec.ts`: `parseSoundPrefs(null)`, chuỗi rác, `{"v":2,…}` → `{ muted: false }`; `{"v":1,"muted":true}` → `{ muted: true }`.
-- [ ] Test đỏ, `e2e/sound.e2e.ts`:
-  - `"the sound control waits for a key, then says sound is on"`: trước: nút có `data-sound="locked"`; bấm `KeyQ`; sau: `data-sound="on"`, chữ "Tiếng bật".
-  - `"M mutes and unmutes and the choice survives a reload"`: `aria-pressed` false → bấm `KeyM` → true, chữ "Tiếng tắt" → tải lại → vẫn true → bấm `KeyM` → false.
-  - `"Escape alone does not unlock the sound"`: bấm `Escape` → vẫn `locked`. Phải nằm trong file có `test.use({ trace: "off" })` và không gọi locator hay `evaluate` nào trước phím đầu tiên, như `e2e/sound-gate.e2e.ts`.
+```
+bước cố định: advance() ── step ──► sound.tick({state, laneBusy} trước, sau) ── hết lượt ──► sound.ended(result) một lần
+mỗi khung:    draw()    ── sound.hud(shown, hud) · sound.frame(state)
+tạm dừng:     setPaused(next, byPlayer) chỉ khi đổi ──► sound.setPaused   (Esc: byPlayer = true · mất tiêu điểm, ẩn tab, bỏ tạm dừng trong chơi lại: false)
+chơi lại:     sound.restarted() ──► draw ──► setPaused(false, false)
+nút / phím M: saveSoundMuted ──► game.setMuted ──► sound.setMuted
+```
+
+- Gọi đạo diễn một lần cho mỗi sự kiện: `ended` một lần khi lượt hết, `setPaused` chỉ khi trạng thái đổi.
+- Phím làn còn giữ qua lần chơi lại: bộ ghi phím phát lại "press" ở tick 1, nên đạo diễn bỏ riêng `laneBarred` của bước đầu sau `restarted()` (các tiếng khác của bước đó vẫn phát); lần bấm sau đó kêu như thường.
+- Số đọc cho test: khi `NODE_ENV !== "production"` hoặc `NEXT_PUBLIC_DEV_PAGES=1` (cùng cổng với trang dev), `game-stage.tsx` ghi đỉnh của master mỗi khung vào `data-sound-peak` trên phần tử chứa canvas. Bản phát hành không có vòng này và không có biến toàn cục nào.
+- Nút tiếng là `<button>` DOM ở góc dưới phải, trên bảng phím: "Tiếng: bấm phím bất kỳ để bật" / "Tiếng bật" / "Tiếng tắt" / "Không có tiếng" (khoá, không bấm được), `aria-pressed`, `data-sound`; ẩn cùng bảng phím khi bảng kết quả hiện.
+
+- [x] `sound-prefs.spec.ts`: `parseSoundPrefs(null)`, chuỗi rác, `{"v":2,…}` → `{ muted: false }`; `{"v":1,"muted":true}` → `{ muted: true }`; lưu dưới khoá có phiên bản; lưu trữ bị chặn thì giữ lựa chọn trong phiên và không ném lỗi.
+- [x] `e2e/sound.e2e.ts`:
+  - `"the sound control waits for a key, then the indicator it switched on ticks at the master"`: trước: `data-sound="locked"`, đỉnh 0; bấm `KeyQ`; sau: `data-sound="on"`, chữ "Tiếng bật", đỉnh master > 0,05; không lỗi console.
+  - `"M mutes and unmutes, the master goes silent, and the choice survives a reload"`: `aria-pressed` false → `KeyM` → true, "Tiếng tắt", đỉnh < 0,001 → tải lại → vẫn true, xi nhan chạy mà master im → `KeyM` → false, có tiếng lại → bấm chuột vào nút → true, nút không giữ tiêu điểm.
+  - `"a pause holds the road sound and the indicator, and running again brings them back"`: đang chạy có tiếng → `Escape` → đỉnh < 0,001 → `Escape` → có tiếng lại.
   - `"the game runs when audio cannot start"`: `addInitScript` thay `AudioContext` bằng hàm ném lỗi; bấm `KeyW`; tốc độ tăng, nút ghi "Không có tiếng", không có lỗi console.
-  - `"a run leaves no open audio context behind"`: `addInitScript` đếm context tạo và đóng; sau một lần bấm phím đếm là 1; chơi lại 3 lần vẫn 1.
-- [ ] Viết code. Trong `bun run dev` (StrictMode) dùng `next-devtools` đếm context đang mở: phải là 1.
-- [ ] `typecheck`, `lint`, `test`, `test:e2e`. Commit `feat(play): play sound cues and add the sound control`. **Cổng soát.**
+  - `"a run and three restarts leave one open audio context"`: `addInitScript` đếm context tạo và đóng; sau một lần bấm phím đếm là 1; chơi lại 3 lần vẫn 1.
+- [x] `e2e/sound-gate.e2e.ts` (`test.use({ trace: "off" })`, không locator hay `evaluate` nào trước phím đầu tiên): `"in the game Escape alone leaves the sound locked and a letter key turns it on"`.
+- [x] StrictMode: `next dev` của bản này trên cổng 3291, một script Playwright đếm context và canvas trong Chrome và Firefox: 1 context, 1 canvas, không lỗi (`agent-browser` không có trên máy nên không dùng được `next-devtools` cho việc đếm; `get_compilation_issues` trả rỗng).
+- [x] `typecheck`, `lint`, `test`, `test:e2e`. Commit `feat(play): play sound cues and add the sound control`. **Cổng soát.**
 
 ### Task 5: Bộ tiếng đầy đủ, nền, ép nền (cỡ M: ~150 dòng dữ liệu)
 
