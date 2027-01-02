@@ -386,3 +386,16 @@ Một agent khác soát chỉ đọc (skill `audio-design`, `web-security-review
 - Không đạt hai yêu cầu của người điều phối: khoảng trễ 45 ms vượt mốc 40 ms (40 ms: 5/80 lần còn thấp 2,5–3,7 dB sau 33 ms bận); tiếng trễ hơn khoảng đó vẫn mất (50 ms bận: 9/10 tiếng ở −46 dBFS).
 - Giá: mọi tiếng trên Chrome trễ thêm 45 ms dù Chrome không cần; tắt tiếng và tạm dừng cũng trễ thêm 45 ms. Chờ chủ dự án nghe và quyết: giữ khoảng trễ cố định, hay đổi sang tiếng dựng sẵn thành `AudioBuffer` (không cần trễ, tiếng muộn vẫn phát trọn), hay ước lượng theo `performance.now()` (trễ 15–25 ms, phức tạp hơn).
 - Người điều phối tự chạy lại ở `e2eedf4`: typecheck, lint, prettier sạch; 202 file, 1961 test qua, 5 trượt có chủ đích; `replays:build` không lệch; e2e 44 qua.
+
+### Soát các bản sửa âm thanh (2027-01-02, ở `9370963`)
+
+Một agent khác soát chỉ đọc 12 commit sửa (skill `audio-design`). Không có gì chặn buổi nghe thử. Máy rảnh: 202 file, 1961 test qua, 5 trượt có chủ đích; e2e hai file âm thanh 120/120 qua 10 lần lặp.
+
+- Vừa: bấm tắt tiếng hoặc tạm dừng lần hai trong lúc lần trước chưa xong tạo bước nhảy âm lượng tới 0,8 (`web-audio-output.ts:66-71`, `glide` đọc giá trị hiện tại nhưng ghi ở `now + lead`). Lỗi có từ trước khoảng trễ (chỉ giữa đoạn dốc); khoảng trễ nới cửa sổ từ 10/50 ms lên khoảng 55/95 ms.
+- Vừa, giới hạn thiết kế: khoảng trễ khớp với bước 10,67 ms của Firefox trên máy này và có vách: đủ tới 42 ms bận, mất từ 46 ms. 42,67 ms (16 khối) tốt ngang 45,33 ms; 40 ms thiếu vì dưới bốn bước, không phải do làm tròn (25/80 lần thấp, không phải 5/80). Cả lượt xử lý được tính, gồm phần vẽ sau `play()`.
+- Nhẹ–vừa: tiếng bị dừng (chơi lại, kết thúc lượt) bị cắt ngang, tạo tiếng "tách" ở mức của chính nó (`uiPause` bước 0,119); tiếng thay thế đến sau 45 ms nên không che.
+- Nhẹ: test chưa ghim việc bỏ qua khi context không chạy và việc tiếng `ui*` đi bus riêng; cờ `broken` thừa sau khi có `release()`; e2e "trang bận" chỉ chứng minh khoảng trễ > 0 (đặt 20 ms vẫn qua); ba kẽ hở nhỏ của bấm làn trong một bước (không đáng kể khi chơi thật); luật lint còn hở `@/game/audio` không đường dẫn con và `react/**`, `react-dom/**`.
+- Plan ghi lệch so với đo: tiếng đơn nhỏ hơn 0,15 dB so với trước bộ giới hạn mới (không phải "không đổi"); độ trễ tới đầu ra là 51,35 ms vì bộ nén nhìn trước 6 ms; trần 8 tiếng không bao giờ chạm trong lượt thật (nhiều nhất 4).
+- Ổn: mọi thời điểm đặt lịch đều từ `currentTime + lead`; khoảng cách 150 ms giữ đúng; mức Chrome của bảy công thức không đổi so với trước khoảng trễ; đường hỏng im và vô hại trên trình duyệt thật; số tiếng trên ba lượt chạy mẫu không đổi.
+- Ý kiến người soát về lựa chọn để ngỏ: dựng sẵn tiếng thành `AudioBuffer` (Firefox đủ mức 24/24 ở 0–100 ms bận, Chrome không trễ, khoảng 60–80 dòng, dựng 22 tiếng mất 8–38 ms), chỉ giữ khoảng trễ cho thay đổi âm lượng. Chủ dự án quyết.
+- Kịch bản và số liệu: `/tmp/claude-1000/s/210277610991/scratchpad/audio-rev2/`.
