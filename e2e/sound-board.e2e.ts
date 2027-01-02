@@ -6,7 +6,7 @@ const PEAK_CEILING = 0.5;
 const LONGEST_MS = 1300;
 const MASTER_GAIN = 0.8;
 const UNITY_SHARE = 0.1;
-const BUSY_MS = process.env.CI ? 20 : 36;
+const BUSY_MS = 50;
 const FULL_WITHIN_DB = 3;
 const PRESSES = [1, 2, 3];
 
@@ -122,7 +122,7 @@ test("the road bed is silent at rest and sounds once it is raised", async ({
   await expect(signal).toHaveText("có");
 });
 
-test("an indicator tick played after a busy main thread arrives at full level", async ({
+test("an indicator tick played after 50 ms of busy main thread arrives at full level", async ({
   page,
 }) => {
   await open(page);
