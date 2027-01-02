@@ -903,3 +903,7 @@ CI chưa từng chạy trên nhánh này (workflow chỉ chạy khi push lên `m
 
 - `c98643a`: danh sách xe theo nút giao chuyển sang `sim/traffic-near.ts` (69 dòng); `traffic.ts` 249 → 202 dòng. `f4fe128`: thêm vào cuối danh sách thay vì chèn có sắp xếp (thứ tự chỉ chọn tốc độ của xe thắng khi cách đều, giá trị mà `gapAhead` bỏ đi; vết 193 lượt trùng khớp kể cả khi đảo ngược danh sách). `9a85466`: 12 test trực tiếp ở `sim/traffic-near.spec.ts`.
 - Người điều phối tự chạy lại ở `9a85466`: typecheck, lint, prettier sạch; 209 file, 1998 test qua, 5 trượt có chủ đích, 105 s; `replays:build` không lệch; e2e 44 qua. `SIM_VERSION` 25.
+
+### Chủ dự án duyệt (2027-01-02)
+
+"Duyệt hết" trước bảng các việc chờ quyết. Phần thuộc plan này, theo cách hiểu của người điều phối: mở PR nháp để có một lượt CI thật; thời gian CI thì tách workflow thành hai job song song sau khi có số đo thật (không bỏ test nào); lỗ cảnh báo 10–16 m ở lối ra làn trong của vòng xuyến được sửa. Plan "đi làn phải" và âm thanh: xem quyết định ghi ở hai plan đó.

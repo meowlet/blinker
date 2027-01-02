@@ -407,3 +407,12 @@ Một agent khác soát chỉ đọc 12 commit sửa (skill `audio-design`). Kh�
 - `c9d05b6`: e2e "trang bận" phát ba tiếng sau 36 ms bận; đặt khoảng trễ 40 ms thì Firefox trượt 20/20. Trên CI test vẫn dùng 20 ms bận (vách mới chỉ đo trên máy này): chủ dự án quyết có bỏ điều kiện đó không.
 - `96dd5db`, `e63be1b`: test cho việc bỏ qua khi context không chạy và cho bus `ui*`; bỏ cờ `broken` thừa. `04eee69`: luật lint thêm `**/audio`, `react/**`, `react-dom/**`. `be9dfb9`: plan.
 - Người điều phối tự chạy lại ở `be9dfb9`: typecheck, lint, prettier sạch; 205 file, 1971 test qua, 5 trượt có chủ đích; `replays:build` không lệch; e2e 44 qua (lượt e2e đầu không in kết quả, chạy lại riêng thì qua).
+
+### Chủ dự án duyệt (2027-01-02)
+
+Chủ dự án trả lời "duyệt hết" trước bảng các việc chờ quyết. Cách hiểu của người điều phối, để chủ dự án sửa nếu khác ý:
+
+- Khoảng trễ 45 ms: đổi sang tiếng dựng sẵn thành `AudioBuffer` như người soát khuyên; chỉ giữ khoảng trễ cho thay đổi âm lượng.
+- Âm lượng: áp đề xuất của người soát (`BEDS.road.gain` 0,05 → khoảng 0,15–0,2; đỉnh các tiếng +6–10 dB, hướng tới khoảng −24 LUFS cho lượt chạy bận), đo lại bằng LUFS; chủ dự án chỉnh tiếp sau khi nghe trong game.
+- Task 4 (nối vào game, nút tắt tiếng, lưu lựa chọn) được làm, không chờ buổi nghe thử riêng.
+- Tiếng phạt nhỏ và vừa, ba tiếng khi đổi xi nhan: giữ nguyên, chờ chủ dự án nghe trong game.

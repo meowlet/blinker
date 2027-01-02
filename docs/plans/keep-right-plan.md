@@ -354,6 +354,20 @@ Số đo:
 | 4 | Gợi ý làn trên HUD | chưa làm | |
 | 5 | Chốt đích, soát toàn bộ | chưa làm | |
 
-KR-1 tới KR-9: chờ chủ dự án duyệt.
+### Chủ dự án duyệt (2027-01-02)
+
+Chủ dự án trả lời "duyệt hết" trước bảng các việc chờ quyết. Người điều phối hiểu là duyệt theo mục "Đề xuất" của plan này; chỗ plan để ngỏ lựa chọn thì ghi rõ cách hiểu bên dưới để chủ dự án sửa nếu khác ý.
+
+| Mã | Context | Note |
+|---|---|---|
+| KR-1 | Phạt người chơi nằm làn trái | Duyệt: không phạt |
+| KR-2 | Chọn phương án | Duyệt: (d) rồi (a) |
+| KR-3 | Mũi tên làn cuối khúc cua: làn trái chỉ rẽ trái và quay đầu | Duyệt |
+| KR-4 | Nhịp xe tải làn phải | Duyệt theo đề xuất: nghiêng về 12 s, Task 3 đo 8, 10, 12 s rồi chốt; chọn 8 s thì phải hỏi lại |
+| KR-5 | Ngưỡng test đổi theo KR-3 | Duyệt bộ số của 12 s: sàn "trong khung" của cao tốc 0,85 → 0,81; "bị phạt ở ít nhất 4 ca"; khoảng 120–140 s của người lái không vượt (đo 142,3). Task 3 ghi từng số trước và sau; số nào ngoài danh sách này thì dừng và báo |
+| KR-6 | Đích "ít nhất 3 quyết định mỗi lượt" | Plan không đề xuất; cách hiểu của người điều phối: giữ dạng `it.fails` (ít đổi nhất) |
+| KR-7 | Gợi ý làn trên HUD | Duyệt |
+| KR-8 | Mức phạt sai làn +3 s | Cách hiểu: không đổi mức phạt, theo nhánh 12 s; nếu với 12 s người rẽ sai làn vẫn thắng người lái mẫu thì dừng và báo |
+| KR-9 | Dòng xe nhanh ở làn trái | Duyệt hoãn; trần 55 giữ nguyên |
 
 Skill đã dùng khi viết plan: `writing-plans`, `game-docs` (chỉ để biết cách các task sau sửa `game-design.md`: sửa tại chỗ, không đổi cấu trúc).
