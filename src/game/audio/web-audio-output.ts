@@ -85,11 +85,8 @@ export function createWebAudioOutput(
   let muted = false;
   let held = false;
   let beds: BedLevels = { road: 0, brake: 0 };
-  let broken = false;
 
   function fail(): void {
-    if (broken) return;
-    broken = true;
     release();
     onStatus("failed");
   }
@@ -98,12 +95,12 @@ export function createWebAudioOutput(
     () => new AudioContext({ latencyHint: "interactive" }),
     (status) => {
       if (status === "failed") fail();
-      else if (!broken) onStatus(status);
+      else onStatus(status);
     },
   );
 
   function guarded(work: (graph: Graph) => void): void {
-    if (graph === null || broken) return;
+    if (graph === null) return;
     try {
       work(graph);
     } catch {
@@ -112,7 +109,6 @@ export function createWebAudioOutput(
   }
 
   function gesture(): void {
-    if (broken) return;
     gate.gesture();
     const context = gate.context();
     if (context === null || graph !== null) return;
