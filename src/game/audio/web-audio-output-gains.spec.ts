@@ -75,6 +75,30 @@ describe("the gain changes of the web audio output", () => {
     ]);
   });
 
+  it("plays no cue while muted, and a cue asked for right after unmuting starts when the master opens", async () => {
+    const { output, context } = await openOutput(audio);
+    const lead = leadOf(context.sampleRate);
+    const cues = () =>
+      audio
+        .sources()
+        .slice(2)
+        .map(({ startedAt }) => startedAt);
+    context.currentTime = 7;
+    output.setMuted(true);
+    output.play({ id: "fineLarge", delayMs: 0 });
+    output.play({ id: "uiPause", delayMs: 300 });
+    expect(cues()).toEqual([]);
+    context.currentTime = 9;
+    output.setMuted(false);
+    output.play({ id: "uiResume", delayMs: 0 });
+    context.currentTime = 9.5;
+    output.play({ id: "signalTick", delayMs: 0 });
+    output.play({ id: "fineSmall", delayMs: 1000 * lead + 400 });
+    context.currentTime = 9 + lead;
+    output.play({ id: "signalTick", delayMs: 0 });
+    expect(cues()).toEqual([9 + lead, 9 + lead, 9.5 + lead + 0.4, 0]);
+  });
+
   it("a hold released early does the same on the world bus, five times slower", async () => {
     const { output, context } = await openOutput(audio);
     const lead = leadOf(context.sampleRate);

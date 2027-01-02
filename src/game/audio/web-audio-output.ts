@@ -71,10 +71,11 @@ function quietly(work: () => void): void {
   }
 }
 
-function glide(graph: Graph, node: GainNode, to: number, over: number): void {
+function glide(graph: Graph, node: GainNode, to: number, over: number): number {
   const now = soon(graph.context);
   node.gain.cancelScheduledValues(now);
   node.gain.setTargetAtTime(to, now, over / GLIDE_CONSTANTS);
+  return now;
 }
 
 export function createWebAudioOutput(
@@ -87,6 +88,7 @@ export function createWebAudioOutput(
   let running = false;
   let muted = false;
   let held = false;
+  let opensAt = 0;
   let beds: BedLevels = { road: 0, brake: 0 };
 
   function fail(): void {
@@ -189,7 +191,8 @@ export function createWebAudioOutput(
     play(cue) {
       guarded(({ context, ui, sfx }) => {
         const buffer = buffers?.get(cue.id);
-        if (context.state !== "running" || buffer === undefined) return;
+        if (context.state !== "running" || buffer === undefined || muted)
+          return;
         for (const oldest of voices.splice(0, voices.length + 1 - MAX_VOICES))
           silence(context, oldest);
         const voice = playBuffer(
@@ -197,7 +200,7 @@ export function createWebAudioOutput(
           cue.id.startsWith("ui") ? ui : sfx,
           buffer,
           RECIPES[cue.id].detune,
-          cue.delayMs / 1000,
+          Math.max(cue.delayMs / 1000, opensAt - context.currentTime),
         );
         voices.push(voice);
         voice.source.addEventListener("ended", () => ended(voice));
@@ -220,13 +223,13 @@ export function createWebAudioOutput(
     },
     setWorldHeld(next) {
       held = next;
-      guarded((made) => glide(made, made.world, next ? 0 : 1, HOLD_S));
+      guarded((made) => void glide(made, made.world, next ? 0 : 1, HOLD_S));
     },
     setMuted(next) {
       muted = next;
-      guarded((made) =>
-        glide(made, made.master, next ? 0 : MASTER_GAIN, MUTE_S),
-      );
+      guarded((made) => {
+        opensAt = glide(made, made.master, next ? 0 : MASTER_GAIN, MUTE_S);
+      });
     },
     stopAll() {
       guarded(fadeAll);

@@ -42,6 +42,6 @@ describe("where a cue of the web audio output goes", () => {
     for (const id of CUE_IDS)
       expect([id, heard(id).every(Boolean)]).toEqual([id, id.startsWith("ui")]);
     output.setMuted(true);
-    expect(heard("uiPause")).toEqual([false]);
+    expect(heard("uiPause")).toEqual([]);
   });
 });
