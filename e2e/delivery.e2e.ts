@@ -116,7 +116,7 @@ test("Space still brakes after Tab, and the keys legend never takes the keyboard
   await expect(penalty).toHaveText("0");
 
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "Phím" })).not.toBeFocused();
+  await expect(page.getByRole("button", { name: "Phím K" })).not.toBeFocused();
   await page.keyboard.press("Space");
 
   await expect(penalty).toHaveText("3");

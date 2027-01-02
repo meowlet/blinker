@@ -7,7 +7,7 @@ test("on a short screen the keys legend starts closed, and K or its button opens
   await page.goto("/");
   await expect(page.locator(".stage")).toHaveAttribute("data-ready", "true");
   const list = page.getByRole("list", { name: "Phím điều khiển" });
-  const button = page.getByRole("button", { name: "Phím" });
+  const button = page.getByRole("button", { name: "Phím K" });
 
   await expect(button).toHaveAttribute("aria-expanded", "false");
   await expect(list).toBeHidden();
@@ -15,7 +15,7 @@ test("on a short screen the keys legend starts closed, and K or its button opens
   await page.keyboard.press("KeyK");
   await expect(list).toBeVisible();
   await expect(button).toHaveAttribute("aria-expanded", "true");
-  await expect(list.getByRole("listitem")).toHaveCount(8);
+  await expect(list.getByRole("listitem")).toHaveCount(9);
 
   await page.keyboard.press("KeyK");
   await expect(list).toBeHidden();

@@ -23,6 +23,7 @@ const KEYS: [string[], string][] = [
   [["A", "D"], "sang làn trái, phải"],
   [["←", "→"], "chọn lối ra"],
   [["R"], "chơi lại"],
+  [["M"], "tiếng"],
   [["Esc"], "tạm dừng"],
 ];
 

@@ -1,9 +1,11 @@
+import type { SoundStatus } from "@/game/audio/cues";
 import type { Hud as HudValues } from "@/game/hud";
 
 import { DriveCluster } from "./drive-cluster";
 import { clockText } from "./format";
 import { KeysLegend } from "./keys-legend";
 import { Notices } from "./notices";
+import { SoundToggle } from "./sound-toggle";
 
 export const IDLE_HUD: HudValues = {
   kmh: 0,
@@ -70,17 +72,26 @@ export function Hud({
   hud,
   paused,
   inert,
+  sound,
+  muted,
+  onMuted,
 }: {
   hud: HudValues;
   paused: boolean;
   inert: boolean;
+  sound: SoundStatus;
+  muted: boolean;
+  onMuted: (muted: boolean) => void;
 }) {
   return (
     <div className="hud" data-paused={paused} inert={inert}>
       <RunRecord hud={hud} />
       <Notices hud={hud} />
       <DriveCluster hud={hud} />
-      <KeysLegend />
+      <div className="hud-corner">
+        <SoundToggle status={sound} muted={muted} onMuted={onMuted} />
+        <KeysLegend />
+      </div>
     </div>
   );
 }

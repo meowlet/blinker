@@ -21,7 +21,7 @@ test("the game mounts with its hud and the car speeds up while W is held", async
 
   const keys = page.getByRole("list", { name: "Phím điều khiển" });
   await expect(keys).toBeVisible();
-  const toggle = page.getByRole("button", { name: "Phím" });
+  const toggle = page.getByRole("button", { name: "Phím K" });
   await toggle.click();
   await expect(keys).toBeHidden();
 

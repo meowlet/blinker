@@ -50,12 +50,48 @@
   animation: hud-stamp 0.5s steps(2, jump-none) 2;
 }
 
-.hud-keys {
+.hud-corner {
   position: absolute;
   right: var(--edge-x);
   bottom: var(--edge-y);
-  padding: 0.4em 0.7em 0.5em;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.4em;
   font-size: max(12px, 0.8em);
+}
+
+.hud-keys {
+  padding: 0.4em 0.7em 0.5em;
+}
+
+.hud-sound {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.4em 0.7em 0.45em;
+  color: var(--on-dark-2);
+  font: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.hud-sound[aria-pressed="true"],
+.hud-sound:disabled {
+  color: var(--plate-white);
+}
+
+.hud-sound:disabled {
+  cursor: default;
+}
+
+.hud-sound:focus-visible {
+  outline: 3px solid var(--guide);
+  outline-offset: 3px;
+}
+
+.hud-sound kbd {
+  font-size: 0.95em;
 }
 
 .hud-keys-toggle {

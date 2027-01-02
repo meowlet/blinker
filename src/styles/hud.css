@@ -8,7 +8,7 @@
   pointer-events: none;
 }
 
-.hud[inert] :is(.hud-drive, .hud-notices, .hud-keys) {
+.hud[inert] :is(.hud-drive, .hud-notices, .hud-corner) {
   visibility: hidden;
 }
 
