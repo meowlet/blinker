@@ -30,17 +30,21 @@ export function leaderIn(
   at: Place,
   others: Others,
   self: number,
+  among: readonly number[] | null = null,
 ): Leader | null {
+  const count = among === null ? others.length : among.length;
   let leader: Leader | null = null;
-  others.forEach((other, n) => {
-    if (!other || n === self) return;
+  for (let index = 0; index < count; index++) {
+    const n = among === null ? index : (among[index] ?? -1);
+    const other = others[n];
+    if (!other || n === self) continue;
     const front = frontOn(level, at, other);
-    if (front === null || front < at.pos) return;
-    if (front === at.pos && n > self) return;
+    if (front === null || front < at.pos) continue;
+    if (front === at.pos && n > self) continue;
     const gap = front - CAR_LENGTH - FOLLOW_GAP - at.pos;
     if (leader === null || gap < leader.gap)
       leader = { gap, speed: other.speed };
-  });
+  }
   return leader;
 }
 
@@ -50,8 +54,9 @@ export function gapAhead(
   at: Place,
   others: Others,
   self: number,
+  among: readonly number[] | null = null,
 ): number {
-  const own = leaderIn(level, at, others, self)?.gap ?? FAR;
+  const own = leaderIn(level, at, others, self, among)?.gap ?? FAR;
   const { place, laneChange } = npc;
   const changing =
     laneChange !== null &&
@@ -60,7 +65,8 @@ export function gapAhead(
     at.id === place.id;
   if (!changing) return own;
   const lane = at.lane === laneChange.to ? place.lane : laneChange.to;
-  const beside = leaderIn(level, { ...at, lane }, others, self)?.gap ?? FAR;
+  const beside =
+    leaderIn(level, { ...at, lane }, others, self, among)?.gap ?? FAR;
   return Math.min(own, beside);
 }
 
