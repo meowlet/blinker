@@ -43,7 +43,9 @@
                   "pixi.js/**",
                   "@pixi/*",
                   "react",
+                  "react/**",
                   "react-dom",
+                  "react-dom/**",
                   "next",
                   "next/*",
                   "@supabase/*"
@@ -51,7 +53,7 @@
                 "message": "The simulation and its input are plain TypeScript: no renderer, UI or network imports."
               },
               {
-                "group": ["**/audio/**"],
+                "group": ["**/audio", "**/audio/**"],
                 "message": "Sound only reads the run state: the simulation, the loop and the input never import it."
               },
               {
@@ -76,7 +78,9 @@
                   "pixi.js/**",
                   "@pixi/*",
                   "react",
+                  "react/**",
                   "react-dom",
+                  "react-dom/**",
                   "next",
                   "next/*",
                   "@supabase/*"
@@ -256,7 +260,9 @@
                   "pixi.js/**",
                   "@pixi/*",
                   "react",
+                  "react/**",
                   "react-dom",
+                  "react-dom/**",
                   "next",
                   "next/*",
                   "@supabase/*"
@@ -264,7 +270,7 @@
                 "message": "The simulation and its input are plain TypeScript: no renderer, UI or network imports."
               },
               {
-                "group": ["**/audio/**"],
+                "group": ["**/audio", "**/audio/**"],
                 "message": "Sound only reads the run state: the simulation, the loop and the input never import it."
               }
             ]
