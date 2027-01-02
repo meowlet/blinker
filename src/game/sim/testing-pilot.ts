@@ -15,7 +15,7 @@ import {
   type Habits,
 } from "./testing-gate";
 import { closedFromBehind, laneToPass } from "./testing-pass";
-import { lanesToTake, nextOnGuide } from "./testing-route";
+import { lanesFor, nextOnGuide } from "./testing-route";
 import {
   ease,
   entering,
@@ -85,7 +85,7 @@ function onRoad(
     ? [laneExists(road, kerb, place.pos) ? kerb : kerb - 1]
     : jumps !== undefined
       ? [jumps]
-      : lanesToTake(level, place.id);
+      : lanesFor(level, place.id, place.pos, habits);
   const late = habits.cutsInLateOn?.[place.id];
   const staysFor = metres(late ?? habits.keepsLaneUntilM ?? 0);
   const passing =

@@ -34,6 +34,7 @@ export type Habits = {
   trustsSignals?: boolean;
   passes?: boolean;
   cutsInLateOn?: Readonly<Record<number, number>>;
+  keepsLeftUntilM?: number;
 };
 
 export const SIGNAL_READY = SIGNAL_MIN_TICKS + 2;
