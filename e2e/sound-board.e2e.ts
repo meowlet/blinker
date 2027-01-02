@@ -6,6 +6,8 @@ const PEAK_CEILING = 0.5;
 const LONGEST_MS = 1300;
 const MASTER_GAIN = 0.8;
 const UNITY_SHARE = 0.1;
+const BUSY_MS = 20;
+const FULL_WITHIN_DB = 3;
 
 function collectErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -117,4 +119,33 @@ test("the road bed is silent at rest and sounds once it is raised", async ({
 
   await page.getByLabel("nền road").fill("1");
   await expect(signal).toHaveText("có");
+});
+
+test("an indicator tick played after a busy main thread arrives at full level", async ({
+  page,
+}) => {
+  await open(page);
+  const heard = page.getByTestId("heard");
+  const plays = page.getByTestId("plays");
+  const listen = page.getByRole("button", { name: "Nghe signalTick" });
+  await page.keyboard.press("KeyQ");
+  await expect(page.getByTestId("sound-status")).toHaveText("Tiếng bật");
+  const dry =
+    (await numberOf(page.locator('tr[data-cue="signalTick"]'), "data-peak")) *
+    MASTER_GAIN;
+  await page.evaluate((busy) => {
+    document.addEventListener(
+      "click",
+      () => {
+        const from = performance.now();
+        while (performance.now() - from < busy);
+      },
+      true,
+    );
+  }, BUSY_MS);
+
+  await listen.click();
+  await expect(plays).toHaveAttribute("data-finished", "1");
+  const lost = 20 * Math.log10((await numberOf(heard, "data-peak")) / dry);
+  expect(Math.abs(lost)).toBeLessThan(FULL_WITHIN_DB);
 });
