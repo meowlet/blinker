@@ -56,7 +56,7 @@ Vì sao đề xuất Web Audio thuần: game chỉ điều khiển bằng phím 
 - **PixiJS sau một dynamic import duy nhất.** `src/game/audio/` không import `pixi.js` (kể cả đường dẫn con), `render/`, React, Next hay Supabase (thêm override oxlint); nó được nạp qua `create-game.ts`, tức cùng chunk động.
 - **`destroy()` giải phóng hết**: listener, node, `AudioContext.close()`. StrictMode mount hai lần thì còn đúng một context; lần mount đầu không tạo context nào vì chưa có phím bấm.
 - **Mất tiếng không bao giờ làm hỏng game**: không `await` nào của game chờ âm thanh; mọi lỗi của lớp phát bị nuốt và hiện thành trạng thái `failed` trên nút.
-- Tiếng trễ hẹn bằng đồng hồ của `AudioContext` (`currentTime + delayMs / 1000`), không dùng `setTimeout`.
+- Mọi thứ hẹn giờ bằng đồng hồ của `AudioContext`, không dùng `setTimeout`, và không bao giờ hẹn đúng `currentTime`: tiếng bắt đầu ở `currentTime + lead + delayMs / 1000` (`delayMs` âm tính là 0), còn tắt tiếng, giữ `world`, ép nền và mức nền bắt đầu trượt ở `currentTime + lead` (`soon()` trong `voice.ts`). `lead` là 45 ms làm tròn lên số nguyên khối 128 mẫu của context (`leadOf`: 45,33 ms ở 48 kHz, 46,44 ms ở 44,1 kHz). Lý do: ở Firefox `currentTime` đứng yên suốt một task của luồng chính và lệnh chỉ tới luồng âm thanh khi task xong, nên thứ hẹn "ngay bây giờ" sau khi luồng chính bận đã nằm trong quá khứ: tiếng tách xi nhan (12 ms, đỉnh trong 2,4 ms đầu) mất hẳn, đoạn trượt 10 ms của tắt tiếng thành một bậc. Đo trên máy này (Firefox 162, 48 kHz, mỗi vòng của luồng âm thanh 512 mẫu = 10,67 ms): độ chậm bằng thời gian bận làm tròn lên theo bước 10,67 ms, tới 42,67 ms sau 33 ms bận; với 45 ms mọi tiếng đủ mức sau 33 ms bận, với 40 ms còn 5 trên 80 lần hụt 2,5–3,7 dB. Bận quá 33 ms thì tiếng tách vẫn có thể mất (luồng chính không có cách nào biết mình chậm bao nhiêu). Chrome đọc `currentTime` mới ngay trong task nên không cần, nhưng nhận cùng khoản trễ; làm tròn theo khối để tiếng ở Chrome vẫn bắt đầu đúng đầu khối như trước (mức không đổi).
 - `Math.random` chỉ được dùng trong `voice.ts` (biến tấu cao độ). Nhiễu sinh bằng LCG hạt giống cố định để số đo lặp lại được.
 - Không `any`, không `as unknown as`, không comment, file dưới khoảng 250 dòng (`create-game.ts` đang 200 dòng: chỉ nhận các dòng gọi), commit một dòng Conventional Commits theo đường dẫn, test viết trước và thấy đỏ.
 - Không bịa số: mọi tần số, độ dài, mức trong plan là **giá trị khởi điểm chưa ai nghe**; số đo thật ghi vào "Tiến độ".
@@ -302,7 +302,7 @@ Mức: tổng `peak` của một công thức ≤ 0,5; nền `road` ≤ 0,05, `b
 | Tiếng phạt lặp mỗi 2 giây gây bực | Đúng ý (đang phạm luật liên tục); nếu chơi thử thấy quá, giảm mức từ lần lặp thứ ba, không bỏ |
 | Tiếng "trợ lái" làm người chơi nghe thay vì nhìn | D7 im lặng; D8 chỉ báo điều đã hiện trên HUD |
 | `page.clock.install()` trong e2e ảnh hưởng đồng hồ của `AudioContext` | Chưa xác minh; các test tiếng không cài đồng hồ giả |
-| Tiếng lệch hình tới một khung (16 ms) | Chấp nhận; hình cũng cập nhật theo khung |
+| Tiếng tới sau hình: khoản hẹn trước 45 ms (xem "Ràng buộc chung"), cộng độ trễ ra loa của trình duyệt (`outputLatency` đo trên máy này: Firefox 55 ms, Chrome 24–48 ms) | Chấp nhận; đèn xi nhan cũng chỉ hiện ở khung kế tiếp. Người nghe quyết có cần giảm không; cách bỏ hẳn khoản này là dựng sẵn từng tiếng thành `AudioBuffer` (tiếng phát từ bộ đệm không mất phần đầu khi bắt đầu muộn) |
 
 ## Ngoài phạm vi
 
